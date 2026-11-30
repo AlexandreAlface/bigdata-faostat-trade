@@ -55,3 +55,4 @@ Todos os comandos correm a partir da raiz do projeto. Os dados não estão no Gi
 4. `analises/03_validacao_01_02.py` — validação independente dos scripts 01 e 02
 5. `analises/04_viabilidade_casos.py` — cobertura dos dados para os casos de estudo propostos
 6. `analises/05_cobertura_brics.py` — anos em que BRICS e EUA declaram, e cobertura por dados espelhados
+7. `analises/06_viabilidade_perguntas_v2.py` — produtos e cobertura para pandemia, cereais e guerra na Ucrânia

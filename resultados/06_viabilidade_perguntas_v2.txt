@@ -1,0 +1,62 @@
+== 1. Produtos de trigo, milho, arroz e girassol
+ item_code                                                                                                                        item  registos_valor
+        91                                                                                                           Bran of buckwheat               4
+        59                                                                                                               Bran of maize           20085
+        35                                                                                                                Bran of rice            5345
+        17                                                                                                               Bran of wheat           34137
+        89                                                                                                                   Buckwheat           24679
+        61                                                                                                               Cake of maize            2415
+        37                                                                                                           Cake of rice bran             674
+       269                                                                                                      Cake of sunflower seed           21050
+       110 Communion wafers, empty cachets of a kind suitable for pharmaceutical use, sealing wafers, rice paper and similar products.          107589
+        90                                                                                                          Flour of buckwheat             369
+        58                                                                                                              Flour of maize           84055
+        38                                                                                                               Flour of rice           32973
+       636                                                                                                    Forage and silage, maize             386
+        57                                                                                                               Germ of maize           14146
+        19                                                                                                               Germ of wheat           13430
+       446                                                                                                          Green corn (maize)           21258
+        28                                                                                                                 Husked rice           64520
+        56                                                                                                                Maize (corn)          115530
+        60                                                                                                                Oil of maize           51239
+        36                                                                                                            Oil of rice bran            1708
+        27                                                                                                                        Rice           37387
+        32                                                                                                                Rice, broken           47313
+        31                                                                                                                Rice, milled          133806
+        29                                                                                                       Rice, milled (husked)            9072
+        30                                                                                        Rice, paddy (rice milled equivalent)          166361
+        39                                                                                                    Rice-fermented beverages            6488
+       267                                                                                                              Sunflower seed           83179
+       268                                                                                                   Sunflower-seed oil, crude          100999
+        15                                                                                                                       Wheat           87741
+        16                                                                                                      Wheat and meslin flour          135884
+
+== 2. Ucrânia e Rússia: declararam? quantos parceiros declaram comércio com elas?
+              pais  ano  declarou  parceiros_declaram
+Russian Federation 2018      True                 150
+Russian Federation 2019      True                 150
+Russian Federation 2020      True                 151
+Russian Federation 2021      True                 152
+Russian Federation 2022     False                 149
+Russian Federation 2023     False                 141
+Russian Federation 2024     False                 109
+           Ukraine 2018      True                 152
+           Ukraine 2019      True                 155
+           Ukraine 2020      True                 153
+           Ukraine 2021      True                 153
+           Ukraine 2022      True                 151
+           Ukraine 2023      True                 143
+           Ukraine 2024      True                 112
+
+== 3. Nº de países que declaram importar cada cereal (Import value), por ano
+ year  arroz  milho  trigo
+ 2015    148    146    140
+ 2016    155    153    148
+ 2017    162    159    157
+ 2018    160    156    153
+ 2019    160    157    152
+ 2020    158    156    151
+ 2021    159    157    155
+ 2022    158    157    155
+ 2023    152    151    148
+ 2024    117    117    116
