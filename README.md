@@ -53,3 +53,4 @@ Todos os comandos correm a partir da raiz do projeto. Os dados não estão no Gi
 2. `analises/01_csv_para_parquet.py` — converte o CSV longo (8 GB) em `dados/processados/tm_long.parquet`
 3. `analises/02_perfil.py` — perfil dos dados (elementos, flags, anos, declarantes, só-parceiros)
 4. `analises/03_validacao_01_02.py` — validação independente dos scripts 01 e 02
+5. `analises/04_viabilidade_casos.py` — cobertura dos dados para os casos de estudo propostos
