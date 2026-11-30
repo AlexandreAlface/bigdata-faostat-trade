@@ -1,0 +1,32 @@
+== Países encontrados nos dados: Brazil (21), China, mainland (41), Egypt (59), Ethiopia (238), India (100), Indonesia (101), Iran (Islamic Republic of) (102), Russian Federation (185), Saudi Arabia (194), South Africa (202), United Arab Emirates (225), United States of America (231)
+== Nomes não encontrados: nenhum
+
+== Anos 2000–2024 em que o próprio país NÃO declarou
+Brazil                        0 anos em falta: -
+China, mainland               0 anos em falta: -
+Egypt                         6 anos em falta: [2008, 2010, 2012, 2014, 2015, 2016]
+Ethiopia                      1 anos em falta: [2024]
+India                         0 anos em falta: -
+Indonesia                     0 anos em falta: -
+Iran (Islamic Republic of)   11 anos em falta: [2006, 2007, 2008, 2009, 2011, 2012, 2013, 2015, 2019, 2023, 2024]
+Russian Federation            3 anos em falta: [2022, 2023, 2024]
+Saudi Arabia                  0 anos em falta: -
+South Africa                  0 anos em falta: -
+United Arab Emirates         10 anos em falta: [2000, 2001, 2004, 2006, 2009, 2010, 2011, 2012, 2013, 2024]
+United States of America      0 anos em falta: -
+
+== Nº de parceiros que declaram comércio com cada país (dados espelhados), anos selecionados
+year                        2000  2010  2015  2020  2021  2022  2023  2024
+pais                                                                      
+Brazil                       122   130   145   155   156   153   150   116
+China, mainland              127   133   147   157   158   157   151   116
+Egypt                        104   126   136   151   153   151   146   114
+Ethiopia                      76    96   116   118   126   125   121    98
+India                        124   132   146   157   157   156   151   115
+Indonesia                    122   131   147   157   157   155   150   115
+Iran (Islamic Republic of)   100   114   127   126   132   127   119   100
+Russian Federation           108   124   136   151   152   149   141   109
+Saudi Arabia                 105   115   133   150   147   148   144   111
+South Africa                 115   128   143   155   154   155   148   114
+United Arab Emirates         111   130   139   153   155   153   148   116
+United States of America     130   134   147   157   158   157   151   116
