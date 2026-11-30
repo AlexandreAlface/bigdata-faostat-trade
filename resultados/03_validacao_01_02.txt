@@ -1,0 +1,21 @@
+== 1. Contagem de linhas
+Quebras de linha no CSV: 52,410,631 (cabeçalho + 52,410,630 registos)
+Linhas no Parquet: 52,410,630 -> IGUAL
+
+== 2. Value (DOUBLE) vs texto original
+Linhas com diferença a 6 casas decimais: 0
+
+== 3. Nomes de declarantes vs tabela ReporterCountries
+Declarantes comparados: 195 | nome diferente: 4 | diferente além de ';' vs ',': 0
+
+== 4. Declarantes só com flag A (100% oficiais)
+0
+
+== 5. Emparelhamento quantidade / valor (mesmo declarante, parceiro, produto, ano e sentido)
+Linhas de quantidade: 26,097,172
+Linhas de valor: 26,313,458
+Valor sem quantidade: 318,128
+Quantidade sem valor: 0
+Fluxos com 2+ linhas de quantidade: 101,842 (203,684 linhas)
+  unidades ['An', 't']: 66,776 fluxos
+  unidades ['1000 An', 't']: 35,066 fluxos

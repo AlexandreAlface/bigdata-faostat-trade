@@ -1,0 +1,10 @@
+== Conversão CSV longo -> Parquet (DuckDB 2.0.1)
+CSV: 8,488,396,197 bytes
+Parquet (zstd): 423,607,071 bytes  (rácio CSV/Parquet = 20.0x)
+Tempo de conversão: 6.7 s
+Linhas de dados: 52,410,630
+Falhas de conversão em códigos/ano: 0
+Falhas de conversão em Value (texto não numérico): 0
+Value vazio (NULL): 0
+Flag vazia (NULL): 0
+Linhas com algum campo da chave natural vazio: 0

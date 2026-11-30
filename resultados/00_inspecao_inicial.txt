@@ -1,0 +1,54 @@
+== Elements
+Element Code,Element
+5907,Export quantity
+5908,Export quantity
+5909,Export quantity
+5910,Export quantity
+5922,Export value
+5607,Import quantity
+5608,Import quantity
+5609,Import quantity
+5610,Import quantity
+5622,Import value
+
+== Flags
+Flag, Description
+A,Official figure
+E,Estimated value
+I,Value imputed by a receiving agency
+X,Figure from external organization
+
+== ItemCodes (572 linhas)
+Item Code,CPC Code,Item
+809,'01929.07,Abaca; manila hemp; raw
+221,'01371,Almonds; in shell
+231,'21422,Almonds; shelled
+== PartnerCountries (255 linhas)
+Partner Country Code,M49 Code,Partner Countries
+2,'004,Afghanistan
+5100,'002,Africa
+3,'008,Albania
+== ReporterCountries (232 linhas)
+Reporter Country Code,M49 Code,Reporter Countries
+2,'004,Afghanistan
+5100,'002,Africa
+3,'008,Albania
+== Item 231 na tabela de códigos
+231,'21422,Almonds; shelled
+== CSV longo: cabeçalho + 15 linhas
+Reporter Country Code,Reporter Country Code (M49),Reporter Countries,Partner Country Code,Partner Country Code (M49),Partner Countries,Item Code,Item Code (CPC),Item,Element Code,Element,Year Code,Year,Unit,Value,Flag
+"2","'004","Afghanistan","9","'032","Argentina","341","'21910.90","Cake, oilseeds nes","5610","Import quantity","2017","2017","t","463.110000","A"
+"3","'008","Albania","3","'008","Albania","828","'25020.01","Cigarettes","5610","Import quantity","2004","2004","t","12.000000","A"
+"2","'004","Afghanistan","9","'032","Argentina","341","'21910.90","Cake, oilseeds nes","5610","Import quantity","2019","2019","t","1192.620000","A"
+"3","'008","Albania","3","'008","Albania","828","'25020.01","Cigarettes","5622","Import value","2004","2004","1000 USD","104.000000","A"
+"2","'004","Afghanistan","9","'032","Argentina","341","'21910.90","Cake, oilseeds nes","5622","Import value","2017","2017","1000 USD","85.000000","A"
+"4","'012","Algeria","2","'004","Afghanistan","231","'21422","Almonds, shelled","5610","Import quantity","2005","2005","t","3.000000","A"
+"2","'004","Afghanistan","9","'032","Argentina","341","'21910.90","Cake, oilseeds nes","5622","Import value","2019","2019","1000 USD","217.000000","A"
+"4","'012","Algeria","2","'004","Afghanistan","231","'21422","Almonds, shelled","5622","Import value","2005","2005","1000 USD","3.000000","A"
+"7","'024","Angola","2","'004","Afghanistan","515","'01341","Apples","5610","Import quantity","2024","2024","t","0.100000","A"
+"3","'008","Albania","3","'008","Albania","56","'0112","Maize (corn)","5610","Import quantity","2005","2005","t","52.000000","A"
+"7","'024","Angola","2","'004","Afghanistan","515","'01341","Apples","5622","Import value","2024","2024","1000 USD","0.000000","A"
+"3","'008","Albania","3","'008","Albania","56","'0112","Maize (corn)","5622","Import value","2005","2005","1000 USD","6.000000","A"
+"8","'028","Antigua and Barbuda","2","'004","Afghanistan","517","'24230.03","Cider and other fermented beverages","5610","Import quantity","2012","2012","t","0.000000","A"
+"4","'012","Algeria","2","'004","Afghanistan","711","'01654","Anise, badian, coriander, cumin, caraway, fennel and juniper berries, raw","5610","Import quantity","1996","1996","t","171.000000","A"
+"2","'004","Afghanistan","9","'032","Argentina","1232","'F1232","Food preparations n.e.c.","5610","Import quantity","2011","2011","t","1.000000","A"

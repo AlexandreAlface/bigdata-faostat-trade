@@ -1,0 +1,312 @@
+######## A. Reprodução das medições anteriores
+
+== Registos no formato longo
+ registos
+ 52410630
+
+== Séries (declarante, parceiro, produto, elemento) — preenchimento sobre 39 anos (1986–2024)
+ series  anos_com_valor_por_serie  pct_preenchimento_1986_2024
+6640547                      7.89                         20.2
+
+== Elementos e unidades presentes nos dados
+(tabela completa em resultados/02_elementos_unidades.csv; 10 linhas)
+ element_code         element     unit        n
+         5607 Import quantity       No     3357
+         5608 Import quantity       An    96543
+         5609 Import quantity  1000 An    43776
+         5610 Import quantity        t 12992700
+         5622    Import value 1000 USD 13255349
+         5907 Export quantity       No     3009
+         5908 Export quantity       An   104047
+         5909 Export quantity  1000 An    53858
+         5910 Export quantity        t 12799882
+         5922    Export value 1000 USD 13058109
+
+== Flags
+flag                           descricao        n   pct
+   A                     Official figure 51748350 98.74
+   E                     Estimated value   336136  0.64
+   I Value imputed by a receiving agency   185994  0.35
+   X   Figure from external organization   140150  0.27
+
+== Anos
+ ano_min  ano_max  anos  linhas_year_diferente_year_code
+    1986     2024    39                              0.0
+
+== Declarante = parceiro
+ linhas_declarante_igual_parceiro
+                            63949
+
+== Agregados (código >= 5000) nas linhas de dados
+ linhas_declarante_agregado  linhas_parceiro_agregado
+                        0.0                       0.0
+
+== Agregados (código >= 5000) nas listas de códigos
+ agreg_lista_declarantes  agreg_lista_parceiros
+                      34                     34
+
+== Cardinalidades
+ declarantes  parceiros  produtos
+         195        220       558
+
+== Países/territórios que só aparecem como parceiro
+(tabela completa em resultados/02_so_parceiros.csv; 26 linhas)
+  c                                         nome  linhas  ano_min  ano_max
+123                                      Liberia   84363     1986     2024
+ 93                                        Haiti   61818     1986     2024
+ 61                            Equatorial Guinea   53206     1986     2024
+213                                 Turkmenistan   50912     1992     2024
+116        Democratic People's Republic of Korea   44612     1986     2024
+201                                      Somalia   44079     1986     2024
+127                             Marshall Islands   33880     1991     2024
+175                                Guinea-Bissau   29385     1986     2024
+ 39                                         Chad   26937     1986     2024
+ 51                               Czechoslovakia   23642     1986     1992
+178                                      Eritrea   18150     1993     2024
+148                                        Nauru   17138     1986     2024
+177                                  Puerto Rico   12512     1986     2004
+160                                         Niue   11892     1986     2024
+277                                  South Sudan   11711     2012     2024
+218                                      Tokelau    3879     1986     2024
+140                                       Monaco     553     1986     2004
+232         United States Minor Outlying Islands     130     1992     1999
+ 31                                Bouvet Island      50     1990     2003
+242                                  Wake Island      48     1991     1998
+139                                Midway Island      38     1991     1999
+260               Svalbard and Jan Mayen Islands      38     1993     2000
+ 34                 Canton and Enderbury Islands      20     1987     1999
+ 92            Heard Island and McDonald Islands      14     1994     2003
+111                              Johnston Island      14     1991     2008
+271 South Georgia and the South Sandwich Islands       4     2007     2008
+
+== Listas de códigos (sem agregados) vs códigos com dados
+ declarantes_na_lista  parceiros_na_lista  declarantes_com_dados  parceiros_com_dados
+                  198                 221                    195                  220
+
+== Declarantes na lista sem nenhuma linha como declarante
+ codigo             nome
+     51   Czechoslovakia
+    175    Guinea-Bissau
+    127 Marshall Islands
+
+== Parceiros na lista sem nenhuma linha como parceiro
+ codigo  nome
+    180 Palau
+
+== Declarantes que nunca aparecem como parceiro
+ reporter_code  nome
+           180 Palau
+
+== Codificação: linhas com caracteres não-ASCII em nomes
+ linhas_com_nao_ascii
+            2207616.0
+
+######## B. Controlos de qualidade
+
+== Duplicados na chave natural (declarante, parceiro, produto, elemento, ano)
+ chaves_duplicadas  linhas_envolvidas
+                 0                0.0
+
+== Zeros e negativos por elemento
+        element     zeros  negativos  pct_zeros  minimo       maximo
+Export quantity 1443204.0        0.0      11.14     0.0 2579549000.0
+   Export value 1452593.0        0.0      11.12     0.0   38917721.0
+Import quantity 1763672.0        0.0      13.43     0.0  871686800.0
+   Import value 1802289.0        0.0      13.60     0.0   40954090.0
+
+== Coerência quantidade vs valor na mesma observação
+ pares_qtd_valor  qtd_pos_valor_zero  qtd_zero_valor_pos
+        26097172           1485072.0           1468110.0
+
+== Valores não inteiros por elemento (PDF diz quantidades arredondadas à tonelada)
+        element        n  nao_inteiros  pct_nao_inteiros  entre_0_e_1
+Export quantity 12960796     5022915.0             38.75    1424060.0
+   Export value 13058109           0.0              0.00          0.0
+Import quantity 13136376     5191229.0             39.52    1586540.0
+   Import value 13255349           0.0              0.00          0.0
+
+== Casas decimais no texto de Value
+ casas_decimais_texto
+                    6
+
+== Produtos com mais de um CPC ou nome nos dados
+Empty DataFrame
+Columns: [item_code, n_cpc, n_nomes]
+Index: []
+
+== CPC partilhado por mais de um Item Code
+Empty DataFrame
+Columns: [item_cpc_raw, n_item_code]
+Index: []
+
+== Formato dos códigos CPC e M49
+ cpc_com_apostrofo     cpc_F  produtos_cpc_F  m49_rep_com_apostrofo
+        52410630.0 7186305.0              23             52410630.0
+
+== Nomes de produtos: dados vs tabela ItemCodes
+ produtos_nos_dados  sem_codigo_na_tabela  nome_diferente_da_tabela  diferenca_so_ponto_e_virgula
+                558                   0.0                     235.0                         230.0
+
+== Produtos na tabela de códigos vs com dados
+ produtos_na_tabela  produtos_nos_dados
+                572                 558
+
+== Nomes de países: consistência código-nome
+ pares_codigo_nome  codigos  nome_diferente_tabela_parceiros
+               221      221                              4.0
+
+== Países com nome diferente da tabela
+  c            nome_nos_dados            nome_na_tabela
+ 41           China, mainland           China; mainland
+ 96      China, Hong Kong SAR      China; Hong Kong SAR
+128          China, Macao SAR          China; Macao SAR
+214 China, Taiwan Province of China; Taiwan Province of
+
+== Produtos com nome diferente da tabela (além de ';' vs ',')
+ item_code                                                                                                                                                                                                               nome_nos_dados                                                                                                                                                                                                               nome_na_tabela
+       160                                                                                                      Refined cane or beet sugar, in solid form, containing added flavouring or colouring matter; maple sugar and maple syrup                                                                                                      Refined cane or beet sugar; in solid form; containing added flavouring or colouring matter; maple sugar and maple syrup
+       634                                                                                          Undenatured ethyl alcohol of an alcoholic strength by volume of less than 80% vol; spirits, liqueurs and other spirituous beverages                                                                                          Undenatured ethyl alcohol of an alcoholic strength by volume of less than 80% vol; spirits; liqueurs and other spirituous beverages
+       831                                                                                     Other manufactured tobacco and manufactured tobacco substitutes; 'homogenized' or 'reconstituted' tobacco; tobacco extracts and essences                                                                                     Other manufactured tobacco and manufactured tobacco substitutes; "homogenized" or "reconstituted" tobacco; tobacco extracts and essences
+      1164                                                                                                           Other meat and edible meat offal, salted, in brine, dried or smoked; edible flours and meals of meat or meat offal                                                                                                           Other meat and edible meat offal; salted; in brine; dried or smoked; edible flours and meals of meat or meat offal
+      1274 Animal or vegetable fats and oils and their fractions, chemically modified, except those hydrogenated, inter-esterified, re-esterified or elaidinized; inedible mixtures or preparations of animal or vegetable fats or oils Animal or vegetable fats and oils and their fractions; chemically modified; except those hydrogenated; inter-esterified; re-esterified or elaidinized; inedible mixtures or preparations of animal or vegetable fats or oils
+
+== Produtos na tabela sem dados
+item_code       cpc                                  Item
+       86 '24310.04               Beer of sorghum; malted
+       96 '39120.10                         Bran of fonio
+      640 '01919.03                    Clover; for forage
+       95 '23120.08                        Flour of fonio
+     1136 '02959.08               Hides of camels; n.e.c.
+      538 '21439.06                         Juice of plum
+      312 '01499.07                    Kapokseed; shelled
+      639 '01919.91             Other grasses; for forage
+      643 '01919.92             Other legumes; for forage
+      957 '02951.03      Raw hides and skins of buffaloes
+     1025    '02954  Raw hides and skins of goats or kids
+      995    '02953 Raw hides and skins of sheep or lambs
+      908 '22110.03                    Reconstituted milk
+      241 '23999.03                             Soya curd
+
+== Produtos com CPC 'F' (códigos FAO, não CPC oficial)
+ item_code item_cpc_raw                                   item
+        20       'F0020                                  Bread
+        22       'F0022                                 Pastry
+        30       'F0030   Rice, paddy (rice milled equivalent)
+       235       'F0235                          Prepared nuts
+       262       'F0262                       Olives preserved
+       472       'F0472 Vegetables preserved nes (o/t vinegar)
+       473       'F0473                      Vegetables frozen
+       475       'F0475          Vegetables preserved (frozen)
+       623       'F0623                  Fruit prepared n.e.c.
+       665       'F0665                  Cocoa powder and cake
+       666       'F0666                 Chocolate products nes
+       769       'F0769                           Cotton waste
+       875       'F0875         Beef and veal preparations nes
+       994       'F0994                Wool grease and lanolin
+      1009       'F1009                       Wool, hair waste
+      1042       'F1042                  Pig meat preparations
+      1061       'F1061              Poultry meat preparations
+      1172       'F1172                   Meat prepared n.e.c.
+      1217       'F1217                   Leather used & waste
+      1232       'F1232               Food preparations n.e.c.
+      1243       'F1243                Fat preparations n.e.c.
+      1275       'F1275             hydrogenated oils and fats
+      1293       'F1293          Crude organic material n.e.c.
+
+######## C. Distribuições
+
+== Registos por ano
+(tabela completa em resultados/02_por_ano.csv; 39 linhas)
+ year  registos  declarantes  parceiros  produtos  registos_por_declarante
+ 1986    424770           87        177       524                   4882.0
+ 1987    435161           84        177       528                   5180.0
+ 1988    478510           81        178       528                   5908.0
+ 1989    500606           81        178       525                   6180.0
+ 1990    502941           76        179       527                   6618.0
+ 1991    574333           87        183       526                   6602.0
+ 1992    636894           90        203       526                   7077.0
+ 1993    693325           87        205       519                   7969.0
+ 1994    782128           94        206       520                   8321.0
+ 1995    837366           93        205       514                   9004.0
+ 1996    856419           93        203       517                   9209.0
+ 1997    902395           99        203       518                   9115.0
+ 1998    971269          109        204       521                   8911.0
+ 1999   1010902          117        206       527                   8640.0
+ 2000   1125048          131        199       524                   8588.0
+ 2001   1222274          140        195       524                   8731.0
+ 2002   1278565          147        195       525                   8698.0
+ 2003   1308396          143        200       523                   9150.0
+ 2004   1357522          136        197       521                   9982.0
+ 2005   1407994          142        195       521                   9915.0
+ 2006   1400120          134        196       517                  10449.0
+ 2007   1476177          140        197       514                  10544.0
+ 2008   1468968          136        198       515                  10801.0
+ 2009   1484494          136        196       514                  10915.0
+ 2010   1523798          136        196       510                  11204.0
+ 2011   1557141          129        196       508                  12071.0
+ 2012   1680273          143        197       523                  11750.0
+ 2013   1737056          138        197       520                  12587.0
+ 2014   1839878          145        198       530                  12689.0
+ 2015   1879391          148        198       527                  12699.0
+ 2016   1969137          157        198       527                  12542.0
+ 2017   2066571          162        198       525                  12757.0
+ 2018   2086038          160        198       525                  13038.0
+ 2019   2131797          160        198       526                  13324.0
+ 2020   2140087          158        198       522                  13545.0
+ 2021   2248948          159        198       526                  14144.0
+ 2022   2230150          158        198       524                  14115.0
+ 2023   2202832          152        198       524                  14492.0
+ 2024   1980956          117        198       523                  16931.0
+
+== Registos por declarante (top 15)
+(tabela completa em resultados/02_por_declarante.csv; 195 linhas)
+ reporter_code                                           declarante  registos  anos  ano_min  ano_max
+           150                         Netherlands (Kingdom of the)   2026807    39     1986     2024
+            68                                               France   1911690    39     1986     2024
+            79                                              Germany   1788505    34     1991     2024
+           231                             United States of America   1667440    39     1986     2024
+           106                                                Italy   1517337    39     1986     2024
+           229 United Kingdom of Great Britain and Northern Ireland   1471204    39     1986     2024
+           203                                                Spain   1318343    39     1986     2024
+           255                                              Belgium   1034911    25     2000     2024
+            33                                               Canada    970185    39     1986     2024
+            11                                              Austria    885146    39     1986     2024
+            41                                      China, mainland    877245    38     1987     2024
+            54                                              Denmark    853722    39     1986     2024
+           223                                              Türkiye    850010    39     1986     2024
+           211                                          Switzerland    834727    39     1986     2024
+           100                                                India    817859    39     1986     2024
+Quota top-1: 3.87% | top-10: 27.84% | top-20: 43.36% | mediana: 134,363 | mínimo: 2,434 | máximo: 2,026,807 (n=195)
+
+== Flags por ano
+(tabela completa em resultados/02_flags_por_ano.csv; 131 linhas)
+
+== Flags por quinquénio
+quinquenio        A     E     I     X
+ 1986-1989  1827771 11276     0     0
+ 1990-1994  3169680 19838     0   103
+ 1995-1999  4546440 29344     0  2567
+ 2000-2004  6213771 42464     2 35568
+ 2005-2009  7142276 45924    10 49543
+ 2010-2014  8232406 53947 10578 41215
+ 2015-2019  9980985 65497 76323 10129
+ 2020-2024 10635021 67846 99081  1025
+
+== Declarantes com dados não oficiais (top 15)
+(tabela completa em resultados/02_flags_por_declarante.csv; 195 linhas)
+ reporter_code                       declarante  registos  pct_nao_oficial
+           145 Micronesia (Federated States of)      5670            100.0
+           103                             Iraq     12573             76.0
+           180                            Palau      7128             50.8
+           299                        Palestine     14888             12.9
+           105                           Israel    272216             10.3
+           237                         Viet Nam    162835              8.9
+           120 Lao People's Democratic Republic     21356              8.4
+            25                  Solomon Islands     21556              7.4
+            28                          Myanmar     52551              6.1
+           159                          Nigeria     11250              5.6
+           197                     Sierra Leone      5497              5.3
+           115                         Cambodia     77556              4.5
+           227                           Tuvalu      3324              4.5
+           144                       Mozambique     62687              4.4
+           235                       Uzbekistan     53687              3.9

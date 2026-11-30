@@ -1,0 +1,15 @@
+# Dados: grandes demais para o Git (13 GB brutos; GitHub recusa ficheiros > 100 MB).
+# Cada pessoa descarrega os brutos da FAOSTAT e gera os processados (ver README).
+dados/brutos/
+dados/processados/
+
+# Ambiente Python (recriar com requirements.txt)
+.venv/
+__pycache__/
+*.pyc
+
+# Lixo de editores/sistema
+.DS_Store
+.vscode/
+.idea/
+*.swp
