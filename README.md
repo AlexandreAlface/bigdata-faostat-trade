@@ -61,3 +61,4 @@ Todos os comandos correm a partir da raiz do projeto. Os dados não estão no Gi
 7. `analises/06_viabilidade_perguntas_v2.py` — produtos e cobertura para pandemia, cereais e guerra na Ucrânia
 8. `analises/07_portugal_exportacoes.py` — principais exportações de Portugal e nichos (quota mundial)
 9. `analises/08_viabilidade_azeite.py` — quantidade e valor de azeite/azeitona de Portugal (valor unitário)
+10. `analises/09_unidades_animais.py` — unidades dos animais vivos e peso nas exportações de Portugal

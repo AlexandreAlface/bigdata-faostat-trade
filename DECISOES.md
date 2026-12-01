@@ -68,6 +68,17 @@ Estados: **em aberto** · **decidida** · **revista** (nunca apagar uma decisão
     6 blocos de 4 anos (mais ruído); só início vs fim (esconde quando se deu a mudança).
   - Fontes M1–M5 lidas pelo grupo (estado "verificada" em `REFERENCIAS.md`).
   - Pendentes: limiar de dimensão de mercado (valor) e justificação; produtos em cabeças no ranking em toneladas.
+- **Atualização v7 (2026-12-01) — P2 fechada:**
+  - **Animais vivos incluídos, ranking em cabeças** (unidade do próprio produto; o top 5 compara países dentro do
+    mesmo produto). Em todos os animais vivos há mais declarantes em cabeças do que em toneladas (ex.: ovinos 137 vs
+    115; bovinos 152 vs 132) e pesam 2,48% das exportações agrícolas de Portugal 2000–2023
+    (`resultados/09_unidades_animais.txt`). Alternativa rejeitada: excluir — perderia os ovinos, candidato a nicho
+    no script 07 (4.º mundial, 6,2% em valor).
+  - **Limiar de dimensão de mercado: A + B.** A — sem limiar fixo; cada nicho é apresentado com a dimensão do
+    mercado mundial do produto. B — análise de sensibilidade com limiares de 0, 10, 50 e 100 M USD/ano, verificando
+    se a lista de nichos muda. Porquê: as fórmulas (top 5, RCA) não exigem limiar; um valor fixo seria arbitrário;
+    em mercados pequenos as quotas são instáveis (ex.: azeitonas, mercado mundial de 92 M USD/ano).
+    Alternativa rejeitada: um limiar fixo (ex.: 50 M USD do script 07).
 
 ## D2 — Medida para a limitação de Velocidade
 - Estado: **em aberto** (proposta: ingestão incremental + reprodução cronológica com Change Streams)
@@ -103,3 +114,4 @@ Estados: **em aberto** · **decidida** · **revista** (nunca apagar uma decisão
 | 2026-11-30 | D1 fechada (P1 pandemia, P2 dependência do trigo russo/ucraniano, P3 exportações russas via dados espelhados); D6 decidida (só factos, sem causas); scripts 04–06 de viabilidade |
 | 2026-12-01 | P2 substituída por nichos de Portugal (opção C); cortiça e produção de azeitona excluídas (scripts 07–08); critérios da P2: RCA + top 5, cada medida na sua unidade, intervalos de tempo; criados `docs/fontes/REFERENCIAS.md` e `ia/REGISTO_USO_IA.md` |
 | 2026-12-01 | P2: intervalos de 6 anos (4 blocos); fontes M1–M5 verificadas pelo grupo; TM_e.pdf (D2) junto às fontes |
+| 2026-12-01 | P2 fechada: animais vivos incluídos com ranking em cabeças (script 09); limiar de mercado = transparência + sensibilidade (0/10/50/100 M USD) |

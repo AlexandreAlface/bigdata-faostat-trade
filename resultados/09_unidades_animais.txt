@@ -1,0 +1,43 @@
+== 1. Produtos com quantidade em cabeças: unidades usadas nas exportações e nº de declarantes
+ item_code                       item    unit  declarantes  registos
+      1107                      Asses      An           82      1425
+      1107                      Asses       t           62       601
+      1181                       Bees      No           79      2568
+       946                    Buffalo      An           57       679
+       946                    Buffalo       t           47       532
+      1126                     Camels      An           57      1013
+      1126                     Camels       t           51       713
+       866                     Cattle      An          152     16025
+       866                     Cattle       t          132      7816
+      1057                   Chickens 1000 An          156     21089
+      1057                   Chickens       t          132      9045
+      1068                      Ducks 1000 An          109      2959
+      1068                      Ducks       t           72      1639
+      1072                      Geese 1000 An           48       924
+      1072                      Geese       t           33       509
+      1016                      Goats      An          134      4260
+      1016                      Goats       t          113      2085
+      1096                     Horses      An          156     24664
+      1096                     Horses       t          133     10428
+      1110          Mules and hinnies      An           94      1690
+      1110          Mules and hinnies       t           66      1130
+      1083                Other birds 1000 An           59      3235
+      1083                Other birds       t           39      1864
+      1157             Other camelids      An           13       183
+      1157             Other camelids       t           11       152
+      1171 Other live animals, n.e.c.      An          115      6848
+      1150              Other rodents 1000 An            1         1
+      1150              Other rodents      An           13       304
+      1150              Other rodents       t           13       304
+      1140          Rabbits and hares 1000 An           96      3524
+      1140          Rabbits and hares       t           87      2138
+       976                      Sheep      An          137      7183
+       976                      Sheep       t          115      3536
+      1034               Swine / pigs      An          127      9095
+      1034               Swine / pigs       t           96      4117
+      1079                    Turkeys 1000 An           94      4732
+      1079                    Turkeys       t           70      2060
+
+== 2. Peso destes produtos nas exportações de Portugal (Export value, 2000–2023)
+ animais_1000usd  total_1000usd  pct
+       3097294.0    125137853.0 2.48
