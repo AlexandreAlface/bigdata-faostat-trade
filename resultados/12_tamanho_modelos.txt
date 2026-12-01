@@ -1,0 +1,8 @@
+== Modelo B2 (declarante, parceiro, produto, sentido)
+Documentos: 3,319,673 | anos por documento: média 7.93, máximo 39
+
+== Modelo C (exportador, importador, produto, ano), sem declarante = parceiro
+Documentos: 18,740,781
+  com os dois lados declarados: 7,540,643 (40.2%)
+  só o exportador declarou:     5,506,784 (29.4%)
+  só o importador declarou:     5,693,354 (30.4%)

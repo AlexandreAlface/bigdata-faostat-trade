@@ -26,6 +26,13 @@ Estados: **a ler** (encontrada, ainda não lida na íntegra) · **verificada** (
 | M4 | World Bank Blogs, The Trade Post — *Does your country export what it should?* | https://blogs.worldbank.org/en/trade/does-your-country-export-what-it-should | 2026-12-01 | Uso do RCA na prática | verificada (grupo, 2026-12-01) |
 | M5 | UNCTADstat — RCA Radar. | https://unctadstat.unctad.org/EN/RcaRadar.html | 2026-12-01 | Exemplo institucional de RCA | verificada (grupo, 2026-12-01) |
 
+## MongoDB — modelação
+
+| ID | Referência | URL | Acesso | Para que serviu | Estado |
+|---|---|---|---|---|---|
+| G1 | Coupal, D. & Alger, K. (2019). *Building with Patterns: The Extended Reference Pattern*. MongoDB Blog. | https://mongodb.com/blog/post/building-with-patterns-the-extended-reference-pattern | 2026-12-01 | Embeber vs referenciar nomes de países/produtos (D5, pergunta 5 da ficha) | a ler |
+| G2 | MongoDB University — *Schema Design Patterns and Antipatterns* (aplicar padrões). | https://learn.mongodb.com/learn/course/schema-design-patterns-and-antipatterns/schema-design-patterns-and-anti-patterns/apply-schema-design-patterns?page=7 | 2026-12-01 | Aplicar o padrão a dados existentes com aggregation pipeline | a ler |
+
 ## Enunciado e regras
 
 | ID | Referência | Local | Para que serviu | Estado |

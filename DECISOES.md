@@ -91,17 +91,72 @@ Estados: **em aberto** · **decidida** · **revista** (nunca apagar uma decisão
 ## D4 — CAP/BASE durante cargas incrementais
 - Estado: **em aberto**
 - Dúvida: é aceitável ler dados misturados de dois releases? Efeito de cada documento saber o seu release.
+- Exemplo real de *soft state* já decidido: a coleção derivada C fica desatualizada face a B2 até ser regenerada após cada carga (D5).
+  (a) troca frescura por velocidade; (b) troca velocidade por frescura — escolhida (a), ver argumento na D5.
 
 ## D5 — Granularidade do documento
-- Estado: **em aberto**
+- Estado: **decidida** (2026-12-01) — ver "Decisão" no fim desta secção; o histórico fica abaixo.
 - Alternativas: por observação (52 M) · por série (6,6 M) · por fluxo bilateral · outros agrupamentos
 - Depende de: D1, análises de unicidade da chave, ordem do ficheiro e tamanhos.
+- **Em análise (2026-12-01)** — ficha `modelacao/padroes_de_acesso.md`, respostas v1/v2:
+  - Medido (`resultados/12_tamanho_modelos.txt`): A = 52.410.630 docs; B1 = 6.640.547; **B2 = 3.319.673** (7,93 anos
+    em média, máx. 39); **C = 18.740.781** (40,2% com os dois lados declarados).
+  - Inclinação do grupo: **B2 como coleção principal** (serve P1, P2 e P3); **C só para a Veracidade**
+    (comparar as duas declarações do mesmo fluxo). Trade-off registado: B2 lê 2 documentos por fluxo ao longo dos
+    anos mas tem de os alinhar; C lê 1 documento por ano já emparelhado.
+  - Por confirmar: C como coleção própria (derivada de B2) ou calculada a pedido; representação das duas unidades
+    de quantidade; nomes só em coleções de referência (proposta do tutor, a confirmar pelo grupo).
+- **Decisão (2026-12-01):**
+  - **Coleção principal = modelo B2:** um documento por declarante + parceiro + produto + sentido (Import/Export),
+    com a quantidade e o valor de cada ano dentro do documento (3.319.673 documentos; máx. 39 anos por documento).
+    Serve as três perguntas: P1 (um só sentido, todos os documentos), P2 (sentido Export, todos os exportadores),
+    P3 (sentido Import, parceiro = Rússia).
+  - **Coleção derivada = modelo C (opção a):** um documento por fluxo exportador + importador + produto + ano com as
+    duas declarações, **gerada a partir de B2 depois de cada carga** (ex.: aggregation pipeline com `$merge`).
+    Usada para a Veracidade (só 40,2% dos fluxos têm os dois lados declarados).
+  - Alternativa rejeitada para C — **opção b, calcular a pedido:** em cada consulta, uma agregação sobre B2 emparelha as
+    declarações de exportação e de importação. Está sempre atualizada (sem atraso face a B2), mas cada consulta
+    repete um trabalho pesado sobre os 3,3 M documentos e não fica nada guardado.
+    Porquê (a): as comparações da Veracidade são consultadas muitas vezes e os dados só mudam quando chega uma carga
+    nova; vale a pena calcular uma vez e guardar. Custo aceite: entre a carga em B2 e a regeneração de C, C está
+    desatualizada → **soft state / consistência eventual (BASE)** — usar como exemplo na D4.
+  - Modelos rejeitados como coleção principal: A (52 M documentos; quantidade e valor separados); B1 (quantidade e
+    valor em documentos diferentes).
+  - **Argumento CAP/BASE para o relatório:** a opção (a) troca **frescura por velocidade**; a opção (b) troca
+    **velocidade por frescura**. Escolheu-se (a) porque os dados só mudam quando chega uma carga nova (uma vez por
+    ano), e um atraso de horas na regeneração de C não muda as conclusões. É um caso real de *soft state* /
+    consistência eventual no próprio sistema, não um exemplo teórico.
 
 ## D6 — Natureza das conclusões: só factos, sem causas
 - Estado: **decidida** (2026-11-30)
 - Decisão: o relatório constata factos medidos (ex.: "a quota passou de X para Y"); não atribui causas.
 - Porquê: os dados mostram fluxos de comércio, não os motivos; a atribuição causal exigiria outros dados e métodos.
 - Consequência: acontecimentos (pandemia, guerra, tarifas) servem para delimitar períodos de comparação, não como explicação.
+
+## D7 — Representação da quantidade (duas unidades)
+- Estado: **decidida** (2026-12-01)
+- Decisão: em cada ano do documento, `quantidade: { t, cabecas }` e `valor_1000usd`; valores em `1000 An` são
+  multiplicados por 1000 e guardados em cabeças; o produto Bees (unidade `No`) fica num campo próprio.
+- Porquê: 101.842 fluxos têm quantidade em toneladas **e** em cabeças (`resultados/03_validacao_01_02.txt`);
+  um só campo `quantidade_t` perdia as cabeças. Uma unidade única para cabeças permite somar e comparar.
+- Alternativa rejeitada: lista `[{valor, unidade}]` com as unidades originais (mais fiel ao CSV, mais difícil de
+  consultar e somar).
+- Consequência: a conversão `1000 An` → cabeças é um passo da **preparação dos dados** (descrever no relatório).
+
+## D8 — Nomes de países e produtos: referenciar, não embeber
+- Estado: **decidida** (2026-12-01)
+- Decisão: os documentos de dados guardam **só os códigos** (país, produto); nomes, M49 e CPC ficam em coleções de
+  referência (`paises`, `produtos`). Os nomes juntam-se **no fim** das agregações com `$lookup`.
+- Porquê:
+  1. A junção é barata porque acontece depois de agregar: as perguntas reduzem milhões de documentos a poucos
+     resultados (ex.: top 5 → 5 junções), e as coleções de referência são minúsculas (~15 KB de nomes no total).
+  2. Documentos menores: os nomes repetidos custariam até ~2,4 GiB de texto no modelo A
+     (`resultados/11_custo_nomes.txt`); documentos menores cabem melhor em memória.
+  3. Mudar um nome (ex.: a FAO renomear um país) altera 1 documento de referência, em vez de milhões.
+  4. A coleção de referência é o sítio natural para os dados fixos do país/produto (M49, CPC).
+- Alternativa rejeitada: *Extended Reference pattern* [G1] — copiar o nome para cada documento evita o `$lookup`,
+  mas duplica dados que as perguntas só usam no resultado final.
+- Proposta do tutor (IA), confirmada pelo grupo.
 
 ---
 
@@ -116,3 +171,5 @@ Estados: **em aberto** · **decidida** · **revista** (nunca apagar uma decisão
 | 2026-12-01 | P2: intervalos de 6 anos (4 blocos); fontes M1–M5 verificadas pelo grupo; TM_e.pdf (D2) junto às fontes |
 | 2026-12-01 | P2 fechada: animais vivos incluídos com ranking em cabeças (script 09); limiar de mercado = transparência + sensibilidade (0/10/50/100 M USD) |
 | 2026-12-01 | Dicionário de dados (script 10) e ficha de trabalho `modelacao/padroes_de_acesso.md` (guia dos campos, exemplos reais dos modelos A/B1/B2/C, fichas P1–P3 para preencher) |
+| 2026-12-01 | Ficha de padrões de acesso: respostas v1/v2 do grupo com comentários; medidos B2 (3,3 M docs) e C (18,7 M; 40,2% com os dois lados) — script 12; custo dos nomes — script 11; D5 em análise |
+| 2026-12-01 | D5 decidida (B2 principal + C derivada, opção a); D7 (quantidade em t e cabeças) e D8 (nomes em coleções de referência) decididas; D4 ligada ao exemplo de soft state |

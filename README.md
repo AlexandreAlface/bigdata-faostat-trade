@@ -64,3 +64,5 @@ Todos os comandos correm a partir da raiz do projeto. Os dados não estão no Gi
 9. `analises/08_viabilidade_azeite.py` — quantidade e valor de azeite/azeitona de Portugal (valor unitário)
 10. `analises/09_unidades_animais.py` — unidades dos animais vivos e peso nas exportações de Portugal
 11. `analises/10_dicionario_dados.py` — dicionário de dados → `resultados/10_dicionario_dados.md`
+12. `analises/11_custo_nomes.py` — espaço ocupado pelos nomes repetidos (embeber vs referenciar)
+13. `analises/12_tamanho_modelos.py` — nº de documentos dos modelos B2 e C; fluxos com um ou dois lados declarados

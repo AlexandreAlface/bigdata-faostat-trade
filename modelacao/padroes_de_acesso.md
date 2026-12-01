@@ -115,6 +115,32 @@ Exemplo 2 — só um lado declarou (o caso do Afeganistão, 2017):
    CIF devia ser maior — mas aqui até as quantidades diferem. Que modelo torna este tipo de verificação mais fácil?
 7. Qual destes modelos serve melhor **cada uma** das vossas perguntas (P1, P2, P3)? Algum penaliza alguma?
 
+#### Respostas do grupo — v1 (2026-12-01) e comentários do tutor (IA)
+
+| # | Resposta do grupo | Comentário do tutor | Estado |
+|---|---|---|---|
+| 1 | Inserem-se documentos novos; vantagem de ter várias fontes temporais. | Só é verdade em **A** e **C**. Em **B1/B2** um ano novo **atualiza** documentos existentes (acrescenta um ano à série). Em **C**, o primeiro lado a declarar cria o documento e o segundo lado, se declarar mais tarde, **atualiza-o**. O que querem dizer com "várias fontes temporais"? | rever: responder modelo a modelo |
+| 2 | Modelo C (exemplo 1). | Certo — e também **B2**. Em A e B1 a quantidade e o valor estão em documentos diferentes. | ✔ (C e B2) |
+| 3 | Modelo B2. | Não: em B2 cada documento pertence a **um** declarante — o "PT exporta para ES" e o "ES importa de PT" são dois documentos. Só em **C** as duas declarações estão no mesmo documento. | corrigido: C |
+| 4 | Guardar as duas unidades. | Concordo com a ideia, mas como fica no JSON? No exemplo C o campo chama-se `quantidade_t` — onde entram as cabeças? Escrever o excerto. | rever: escrever o JSON |
+| 5 | Só o código + coleção de países à parte; mais rápido, documentos menores. | Medido (`resultados/11_custo_nomes.txt`): no modelo A os nomes somam ~2,4 GiB (49,4 bytes/linha) vs ~15 KB em coleções à parte. Mas "mais rápido" não é garantido: os gráficos precisam dos nomes → `$lookup` em cada consulta. Há um meio-termo documentado pelo MongoDB (*Extended Reference pattern*, fonte G1 em `docs/fontes/REFERENCIAS.md`) — ler e citar. E se a FAO mudar um nome, quantos documentos têm de atualizar em cada opção? | rever: pesar os dois lados |
+| 6 | C (ex. 1) para um ano; B2 se for ao longo dos anos. | Bom raciocínio. Para a diferença ao longo dos anos: B2 lê **2** documentos (um por lado, com todos os anos) mas tem de os alinhar; C lê **~24** documentos (um por ano) já emparelhados. | ✔ — registar o trade-off |
+| 7 | B2 e C (ex. 1). | Falta dizer **qual serve cada pergunta** (P1, P2, P3) e porquê. E: têm de escolher **um** só modelo, ou podem ter duas coleções? O que custa ter os mesmos dados duas vezes (espaço, manter as duas iguais quando chega um ano novo → liga à D4, CAP/BASE)? | rever: uma linha por pergunta |
+
+#### Respostas do grupo — v2 (2026-12-01) e comentários do tutor (IA)
+
+Medido (`resultados/12_tamanho_modelos.txt`): **B2 = 3.319.673 documentos** (7,93 anos em média, máx. 39 — longe dos
+16 MB); **C = 18.740.781 documentos**, dos quais só **40,2%** têm os dois lados declarados (29,4% só o exportador,
+30,4% só o importador).
+
+| # | Resposta do grupo | Comentário do tutor | Estado |
+|---|---|---|---|
+| 1 | Em C, se o outro lado declarar mais tarde, atualiza-se. | Certo para C. Completo: **A** = insere; **B1/B2** = atualiza (acrescenta o ano à série; insere só se a série for nova); **C** = insere e depois atualiza quando chega o 2.º lado. Com B2, os eventos de um ano novo nos Change Streams (D2) são sobretudo *updates*. | ✔ |
+| 4 | Acrescentar um campo para a outra unidade. | Proposta do tutor (a confirmar): em cada ano, `quantidade: { t, cabecas }`, convertendo `1000 An` × 1000 para cabeças e mantendo `No` (abelhas) num campo próprio. A conversão é um passo de **preparação dos dados** a registar. | ✔ decidida (D7) |
+| 5 | Pedem ao tutor a melhor forma (grupo sem experiência). | Proposta do tutor (a confirmar): **só códigos nos documentos de dados; nomes, M49 e CPC em coleções de referência** (`paises`, `produtos`); os nomes juntam-se **no fim** das agregações com `$lookup`, quando já só há poucas linhas (ex.: top 5 → 5 junções). Alternativa: *Extended Reference* [G1] (código + nome copiado) — dispensável porque as perguntas só precisam dos nomes no resultado final. | ✔ decidida (D8) |
+| 6 | Registar o trade-off; talvez um documento/coleção para cada tipo de uso. | Registado. Ver 7. | ✔ |
+| 7 | B2 para P1–P3; C quando necessário. | Certo. P1: B2 com um só sentido. P2: B2 com sentido Export (todos os exportadores). P3: B2 com sentido Import e **parceiro = Rússia** — não precisa de C. C só é precisa para comparar as duas declarações (Veracidade). Falta decidir: C como **coleção própria** (gerada a partir de B2 após cada carga, ex.: `$merge`) ou **calculada quando é precisa**? Se for coleção, enquanto não é regenerada fica desatualizada face a B2 → é um exemplo de *soft state* / consistência eventual (D4). | ✔ decidida: opção (a) (D5) |
+
 ### Quem declara
 
 **1. `reporter_code` — código do país declarante.** O país que enviou o número à FAO; é ele que "conta a história".

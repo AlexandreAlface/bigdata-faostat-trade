@@ -1,0 +1,10 @@
+== Custo dos nomes repetidos (só o texto, sem overhead BSON)
+Linhas: 52,410,630
+Nomes de declarante: 561 MiB (11.2 bytes/linha)
+Nomes de parceiro:   568 MiB (11.4 bytes/linha)
+Nomes de produto:    1,338 MiB (26.8 bytes/linha)
+Total dos nomes:     2,467 MiB (49.4 bytes/linha)
+
+== Se os nomes ficassem em coleções à parte (uma vez cada)
+Países (nomes distintos): 2,413 bytes
+Produtos (nomes distintos): 12,945 bytes
