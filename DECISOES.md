@@ -115,3 +115,4 @@ Estados: **em aberto** · **decidida** · **revista** (nunca apagar uma decisão
 | 2026-12-01 | P2 substituída por nichos de Portugal (opção C); cortiça e produção de azeitona excluídas (scripts 07–08); critérios da P2: RCA + top 5, cada medida na sua unidade, intervalos de tempo; criados `docs/fontes/REFERENCIAS.md` e `ia/REGISTO_USO_IA.md` |
 | 2026-12-01 | P2: intervalos de 6 anos (4 blocos); fontes M1–M5 verificadas pelo grupo; TM_e.pdf (D2) junto às fontes |
 | 2026-12-01 | P2 fechada: animais vivos incluídos com ranking em cabeças (script 09); limiar de mercado = transparência + sensibilidade (0/10/50/100 M USD) |
+| 2026-12-01 | Dicionário de dados (script 10) e ficha de trabalho `modelacao/padroes_de_acesso.md` (guia dos campos, exemplos reais dos modelos A/B1/B2/C, fichas P1–P3 para preencher) |

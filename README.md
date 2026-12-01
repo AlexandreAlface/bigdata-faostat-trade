@@ -13,6 +13,7 @@
 | `dados/processados/` | Dados derivados (ex.: `tm_long.parquet`), sempre regeneráveis por um script de `analises/` |
 | `analises/` | Scripts de exploração, numerados pela ordem de execução |
 | `resultados/` | Saídas dos scripts (texto/CSV), com o mesmo prefixo numérico do script |
+| `modelacao/` | Fichas de trabalho da modelação (ex.: `padroes_de_acesso.md` — guia dos campos e padrões de acesso P1–P3) |
 | `mongodb/` | Scripts de criação, carregamento, CRUD e consultas |
 | `relatorio/` | Relatório e apresentação |
 | `.venv/` | Ambiente Python (não mover) |
@@ -62,3 +63,4 @@ Todos os comandos correm a partir da raiz do projeto. Os dados não estão no Gi
 8. `analises/07_portugal_exportacoes.py` — principais exportações de Portugal e nichos (quota mundial)
 9. `analises/08_viabilidade_azeite.py` — quantidade e valor de azeite/azeitona de Portugal (valor unitário)
 10. `analises/09_unidades_animais.py` — unidades dos animais vivos e peso nas exportações de Portugal
+11. `analises/10_dicionario_dados.py` — dicionário de dados → `resultados/10_dicionario_dados.md`
