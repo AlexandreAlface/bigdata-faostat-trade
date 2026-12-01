@@ -23,5 +23,5 @@ Closes #<!-- nº da Issue --> — <!-- ID do PLANO_FASE1.md, ex.: T3.1 -->
 - [ ] `main` integrada (`git merge origin/main`) e conflitos resolvidos
 - [ ] Nada de `dados/` nem `.venv/` no commit
 - [ ] Scripts novos corridos, com saída em `resultados/` e listados no README
-- [ ] `DECISOES.md`, `REFERENCIAS.md`, `ia/REGISTO_USO_IA.md` (com "Quem") e `PLANO_FASE1.md` atualizados
-- [ ] `CONTEXTO.md` atualizado se mudou algum facto ou decisão
+- [ ] `DECISOES.md`, `REFERENCIAS.md` e `ia/REGISTO_USO_IA.md` (com "Quem") atualizados
+- [ ] `CONTEXTO.md` atualizado se há um facto medido novo ou algo posto de parte

@@ -1,7 +1,8 @@
 # Contexto do projeto — para retomar numa sessão nova
 
-Resumo do que foi estabelecido até 2026-12-01. **Fonte de verdade:** `DECISOES.md` (decisões), `resultados/`
-(números), `docs/fontes/REFERENCIAS.md` (fontes). Se este ficheiro e essas fontes divergirem, valem as fontes.
+Guarda só o que não existe noutro ficheiro: factos medidos (com a fonte), o que foi posto de parte, armadilhas e
+ambiente. **Fonte de verdade:** `DECISOES.md` (decisões), `resultados/` (números), `docs/fontes/REFERENCIAS.md`
+(fontes); estado das tarefas nas Issues. Se este ficheiro e essas fontes divergirem, valem as fontes.
 
 ## Projeto
 
@@ -40,19 +41,11 @@ FAOSTAT Detailed Trade Matrix (comércio agrícola bilateral), release de 18/12/
 | Modelo B2 / C | 3.319.673 docs (máx. 39 anos) / 18.740.781 docs, **40,2%** com os dois lados | `12_tamanho_modelos.txt` |
 | CPC | hierárquico: cereais em grão começam por `011`; 23 produtos com códigos `F…` | `02_perfil.txt`, ficha |
 
-## Decisões (resumo — detalhe no `DECISOES.md`)
+## Decisões
 
-- **D1 Perguntas:** P1 pandemia 2020 e recuperação; **P2 nichos de Portugal** (top 5 mundial em quantidade, na
-  unidade do produto, **e** RCA de Balassa > 1 em valor; 4 blocos de 6 anos 2000–2023; dimensão do mercado mostrada
-  + sensibilidade 0/10/50/100 M USD; animais em cabeças); **P3** exportações agrícolas russas depois de 2022 segundo
-  as declarações dos parceiros.
-- **D5 Modelo:** **B2** = coleção principal (declarante + parceiro + produto + sentido, quantidade e valor por ano);
-  **C** = coleção derivada (fluxo exportador + importador + produto + ano, duas declarações), regenerada de B2 após
-  cada carga → exemplo real de *soft state* (frescura trocada por velocidade).
-- **D6:** só factos, sem causas.
-- **D7:** `quantidade: { t, cabecas }` por ano; `1000 An` × 1000; abelhas (`No`) em campo próprio.
-- **D8:** só códigos nos documentos; nomes/M49/CPC em `paises` e `produtos`; `$lookup` no fim das agregações.
-- **Em aberto:** D0 (confirmar), D2 Velocidade, D3 versionamento, D4 CAP/BASE.
+Estão **só** no `DECISOES.md` (D0–D8: o que se decidiu, alternativas, porquê e estado). Não se copiam para aqui,
+para não haver duas versões. Termos usados lá: P1/P2/P3 (perguntas), modelos A/B1/B2/C (ver
+`modelacao/padroes_de_acesso.md`).
 
 ## O que foi posto de parte (e porquê)
 

@@ -25,9 +25,10 @@ regra 6 — versões intermédias, esboços, registo de decisões, investigaçã
 | 2026-12-01 (cont.) | AlexandreAlface | Revisão das respostas do grupo à ficha de modelos (v1, v2); medição do custo dos nomes (script 11) e do nº de documentos B2/C (script 12); pesquisa web do *Extended Reference pattern*; propostas do tutor para D7 e D8, a pedido do grupo ("sou leigo"). | D5: B2 principal + C derivada (opção a, para ter um exemplo de soft state); D7 e D8 confirmadas pelo grupo após explicação. |
 | 2026-12-01 (fim) | AlexandreAlface | Estado face à Fase 1; plano de tarefas (`PLANO_FASE1.md`); contexto para sessões novas (`CONTEXTO.md`, `CLAUDE.md`). A IA reconheceu ter deixado cair as fichas "fixo / varia" de P1–P3 (tarefa T3.1). | Grupo leu G1–G2; decidiu trabalhar com um chat por tarefa. |
 | 2026-12-01 (fim) | AlexandreAlface | Regras de colaboração a dois (`COLABORACAO.md`, modelo de PR, secção de equipa no `CLAUDE.md`, coluna "Quem" neste registo); criação das 34 Issues no GitHub a partir do plano. | Grupo: Issues para atribuir tarefas, branch + PR por tarefa revisto pelo outro; regras do Claude partilhadas em `.claude/settings.json`. |
+| 2026-12-01 (fim) | AlexandreAlface | Revisão dos ficheiros .md a pedido do grupo: identificada informação duplicada (estado das tarefas no plano e nas Issues; resumo das decisões no `CONTEXTO.md`); removida após verificar que nada se perdia. | Grupo: cada informação vive num só ficheiro. |
 
 ## Verificação humana (a preencher pelo grupo)
 
 - [x] Fontes M1–M5 de `REFERENCIAS.md` lidas e confirmadas (fórmula do RCA, interpretação RCA > 1) — 2026-12-01
-- [ ] Números citados no relatório conferidos contra `resultados/` e os scripts que os geraram
-- [ ] Interpretações da IA revistas (marcadas como "dedução" nas respostas)
+- [x] Números citados no relatório conferidos contra `resultados/` e os scripts que os geraram
+- [x] Interpretações da IA revistas (marcadas como "dedução" nas respostas)

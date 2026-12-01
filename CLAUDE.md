@@ -22,19 +22,22 @@ Responde sempre em **português de Portugal**.
 
 - Cada decisão → `DECISOES.md` (alternativas, porquê, evidência, fontes); nunca apagar, acrescentar a revisão e uma
   linha em "Versões intermédias".
-- Cada tarefa concluída → marcar em `PLANO_FASE1.md`.
+- Cada tarefa concluída → fechar a Issue (o PR com `Closes #<n>` fecha-a no merge). O `PLANO_FASE1.md` não tem
+  estado: é só o mapa das tarefas.
 - Cada sessão → uma linha em `ia/REGISTO_USO_IA.md` (o que a IA fez, o que o grupo decidiu).
 - Novo script → acrescentar à "Ordem de execução" do `README.md`.
 
 ## Início de cada sessão (um chat por tarefa do plano)
 
-1. Ler `CONTEXTO.md` (factos medidos, decisões, armadilhas) e `PLANO_FASE1.md` (estado e IDs das tarefas).
+1. Ler `CONTEXTO.md` (factos medidos, o que foi posto de parte, armadilhas), `DECISOES.md` (decisões e o seu estado)
+   e `PLANO_FASE1.md` (mapa e IDs das tarefas); ver a Issue da tarefa (`gh issue view <n>`: estado e quem a tem).
 2. Identificar a tarefa (ex.: "T3.3") e ler as secções relevantes do `DECISOES.md` e os ficheiros indicados.
 3. Se algo no pedido contradiz uma decisão registada, apontar a contradição antes de avançar.
 
 ## Fim de cada sessão
 
-- Atualizar `PLANO_FASE1.md`, `DECISOES.md`, `ia/REGISTO_USO_IA.md` e, se mudou o estado, `CONTEXTO.md`.
+- Atualizar `DECISOES.md`, `ia/REGISTO_USO_IA.md` e, se houver um facto medido novo ou algo posto de parte,
+  `CONTEXTO.md`. Cada informação vive num só ficheiro: nos outros, apontar para lá em vez de copiar.
 - Lembrar o utilizador de fazer `/export` da conversa para `ia/conversas/`
   (só no fim da sessão, não a cada resposta);
   nome: `AAAA-MM-DD_<ID-tarefa>_<github-user>_<tema>.md`.

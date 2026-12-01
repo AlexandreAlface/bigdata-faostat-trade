@@ -5,8 +5,8 @@
 | Pasta / ficheiro | Conteúdo |
 |---|---|
 | `DECISOES.md` | Registo de decisões, alternativas e porquê (exigido pelo enunciado) |
-| `PLANO_FASE1.md` | Tarefas da Fase 1 por critério de avaliação (IDs T*.*), estado e ordem sugerida |
-| `CONTEXTO.md` | Resumo do projeto para retomar numa sessão nova (factos medidos, decisões, armadilhas) |
+| `PLANO_FASE1.md` | Mapa das tarefas da Fase 1 por critério de avaliação (IDs T*.*, Issues #n) e ordem sugerida; o estado vive nas Issues |
+| `CONTEXTO.md` | Para retomar numa sessão nova: factos medidos (com a fonte), o que foi posto de parte, armadilhas, ambiente |
 | `CLAUDE.md` | Instruções lidas automaticamente pelo Claude Code em cada sessão (papel de tutor, regras, registo) |
 | `COLABORACAO.md` | Como os dois membros trabalham: Issues, uma branch por tarefa, PRs revistos pelo outro, checklist |
 | `docs/enunciado/` | Enunciado da UC |

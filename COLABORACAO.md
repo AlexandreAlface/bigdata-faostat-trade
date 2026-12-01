@@ -35,7 +35,7 @@ gh pr create --fill                         # usa o modelo .github/pull_request_
 - [ ] Decisões novas em `DECISOES.md` (com alternativas e porquê) + linha em "Versões intermédias"
 - [ ] Fontes novas em `docs/fontes/REFERENCIAS.md` (URL, data de acesso, estado)
 - [ ] Linha da sessão em `ia/REGISTO_USO_IA.md` com **quem** (coluna "Quem")
-- [ ] Tarefa marcada em `PLANO_FASE1.md`; `CONTEXTO.md` atualizado se mudou algum facto ou decisão
+- [ ] `CONTEXTO.md` atualizado se há um facto medido novo ou algo posto de parte (o estado da tarefa fica na Issue)
 - [ ] Conversa exportada (`/export`) para `ia/conversas/` se a sessão terminou
 
 ## Ficheiros partilhados (onde os conflitos acontecem)
