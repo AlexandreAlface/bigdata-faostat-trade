@@ -45,6 +45,9 @@ Todos os comandos correm a partir da raiz do projeto. Os dados não estão no Gi
 
 - Script `analises/NN_nome.*` → resultados `resultados/NN_*`.
 - Só se reportam números que saíram de um script em `analises/`; deduções marcadas como "dedução:".
+- Cada decisão (com alternativas e porquê) vai para `DECISOES.md`; nunca se apaga, acrescenta-se a revisão.
+- Cada fonte consultada (incluindo web, com data de acesso) vai para `docs/fontes/REFERENCIAS.md`; só se cita no relatório com estado "verificada".
+- Uso de IA: `ia/REGISTO_USO_IA.md`; no fim de cada sessão exportar a conversa (`/export`) para `ia/conversas/`.
 - Correr os scripts com o Python da venv: `.venv/bin/python analises/NN_nome.py`
 
 ## Ordem de execução
@@ -56,3 +59,5 @@ Todos os comandos correm a partir da raiz do projeto. Os dados não estão no Gi
 5. `analises/04_viabilidade_casos.py` — cobertura dos dados para os casos de estudo propostos
 6. `analises/05_cobertura_brics.py` — anos em que BRICS e EUA declaram, e cobertura por dados espelhados
 7. `analises/06_viabilidade_perguntas_v2.py` — produtos e cobertura para pandemia, cereais e guerra na Ucrânia
+8. `analises/07_portugal_exportacoes.py` — principais exportações de Portugal e nichos (quota mundial)
+9. `analises/08_viabilidade_azeite.py` — quantidade e valor de azeite/azeitona de Portugal (valor unitário)

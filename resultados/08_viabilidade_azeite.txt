@@ -1,0 +1,15 @@
+== 1. Produtos de azeitona/azeite nos dados
+ item_code       cpc                  item  registos
+       260    '01450                Olives     35082
+       261     '2167             Olive oil    235498
+       262    'F0262      Olives preserved    195194
+       273 '21910.09        Olive residues      5206
+       274    '21673 Oil of olive residues     76108
+
+== 2. Portugal exportador: por produto, anos com quantidade e valor emparelhados, e unidades
+ item_code                  item  anos_com_valor  anos_com_qtd_e_valor  ano_min  ano_max unidades_qtd
+       260                Olives              39                    39     1986     2024            t
+       261             Olive oil              39                    39     1986     2024            t
+       262      Olives preserved              39                    39     1986     2024            t
+       273        Olive residues              34                    34     1986     2024            t
+       274 Oil of olive residues              37                    37     1988     2024            t

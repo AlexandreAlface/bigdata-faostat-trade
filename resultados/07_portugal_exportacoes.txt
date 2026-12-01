@@ -1,0 +1,50 @@
+== 1. Produtos com 'cork' no nome (em toda a tabela de dados)
+Empty DataFrame
+Columns: [item_code, item]
+Index: []
+
+== 2. Top 20 produtos exportados por Portugal (média anual 2019–2023, milhares de USD)
+ item_code                                   item  media_anual_1000usd  pct_exportacoes_pt
+       564                                   Wine             981629.0                11.6
+       261                              Olive oil             844695.0                 9.9
+       828                             Cigarettes             736879.0                 8.7
+        22                                 Pastry             286309.0                 3.4
+       391                      Paste of tomatoes             282719.0                 3.3
+      1293          Crude organic material n.e.c.             268369.0                 3.2
+      1232               Food preparations n.e.c.             260758.0                 3.1
+       547                            Raspberries             205336.0                 2.4
+       633  Other non-alcoholic caloric beverages             166319.0                 2.0
+        51                 Beer of barley, malted             154868.0                 1.8
+       237                          Soya bean oil             138451.0                 1.6
+       866                                 Cattle             135527.0                 1.6
+       164                          Refined sugar             114254.0                 1.3
+       490                                Oranges             113825.0                 1.3
+       657       Coffee, decaffeinated or roasted             106029.0                 1.2
+       623                  Fruit prepared n.e.c.             103370.0                 1.2
+       521                                  Pears              98137.0                 1.2
+       473                      Vegetables frozen              87736.0                 1.0
+       472 Vegetables preserved nes (o/t vinegar)              86094.0                 1.0
+       388                               Tomatoes              83439.0                 1.0
+
+== 3. Nichos: maior quota de Portugal nas exportações mundiais (média 2019–2023; mundo >= 50 M USD/ano)
+ item_code                                          item  pt_1000usd  mundo_1000usd  quota_pt_pct  posicao_pt_no_mundo
+       260                                        Olives     33551.0        92120.0          36.4                    1
+       547                                   Raspberries    205336.0      1716481.0          12.0                    4
+       261                                     Olive oil    844695.0      8841636.0           9.6                    3
+       220                           Chestnuts, in shell     26425.0       311628.0           8.5                    5
+        38                                 Flour of rice     10642.0       134621.0           7.9                    5
+       391                             Paste of tomatoes    282719.0      3935013.0           7.2                    4
+       274                         Oil of olive residues     36048.0       527275.0           6.8                    4
+       976                                         Sheep     73553.0      1184344.0           6.2                    4
+      1277                  Residues of fatty substances      7280.0       137326.0           5.3                    9
+       460       Vegetable products, fresh or dry n.e.c.     54499.0      1030540.0           5.3                    2
+       521                                         Pears     98137.0      2680478.0           3.7                   10
+       828                                    Cigarettes    736879.0     22486705.0           3.3                    8
+      1091 Eggs from other birds in shell, fresh, n.e.c.     15875.0       519158.0           3.1                    8
+       564                                          Wine    981629.0     37351635.0           2.6                    9
+       221                             Almonds, in shell     39243.0      1550980.0           2.5                    4
+       869                        Cattle fat, unrendered      7449.0       312786.0           2.4                   11
+      1103                      Hides, horse, wet salted      1230.0        54271.0           2.3                    5
+       490                                       Oranges    113825.0      5260273.0           2.2                    9
+       340   Other oil of vegetable origin, crude n.e.c.     46168.0      2121767.0           2.2                   14
+       658                            Coffee substitutes      1792.0        81799.0           2.2                   17
