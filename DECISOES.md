@@ -173,3 +173,4 @@ Estados: **em aberto** · **decidida** · **revista** (nunca apagar uma decisão
 | 2026-12-01 | Dicionário de dados (script 10) e ficha de trabalho `modelacao/padroes_de_acesso.md` (guia dos campos, exemplos reais dos modelos A/B1/B2/C, fichas P1–P3 para preencher) |
 | 2026-12-01 | Ficha de padrões de acesso: respostas v1/v2 do grupo com comentários; medidos B2 (3,3 M docs) e C (18,7 M; 40,2% com os dois lados) — script 12; custo dos nomes — script 11; D5 em análise |
 | 2026-12-01 | D5 decidida (B2 principal + C derivada, opção a); D7 (quantidade em t e cabeças) e D8 (nomes em coleções de referência) decididas; D4 ligada ao exemplo de soft state |
+| 2026-12-01 | Fontes G1–G2 lidas pelo grupo; criados `PLANO_FASE1.md` (tarefas por critério), `CONTEXTO.md` e `CLAUDE.md` para sessões novas por tarefa |
