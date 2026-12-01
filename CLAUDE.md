@@ -35,10 +35,22 @@ Responde sempre em **português de Portugal**.
 ## Fim de cada sessão
 
 - Atualizar `PLANO_FASE1.md`, `DECISOES.md`, `ia/REGISTO_USO_IA.md` e, se mudou o estado, `CONTEXTO.md`.
-- Lembrar o utilizador de fazer `/export` da conversa para `ia/conversas/AAAA-MM-DD_TX.Y_tema.md`
-  (só no fim da sessão, não a cada resposta).
+- Lembrar o utilizador de fazer `/export` da conversa para `ia/conversas/`
+  (só no fim da sessão, não a cada resposta);
+  nome: `AAAA-MM-DD_<ID-tarefa>_<github-user>_<tema>.md`.
+
+## Trabalho em equipa (dois membros, cada um com o seu Claude Code) — ver `COLABORACAO.md`
+
+- No início: ver **quem** está a trabalhar (`git config user.name` / `gh api user --jq .login`) e em que branch.
+- Tarefa = Issue no GitHub com o ID do plano; confirmar que está atribuída a este utilizador antes de começar.
+  Se estiver atribuída ao outro membro, avisar e não avançar sem confirmação.
+- **Nunca fazer commit na `main`.** Trabalhar numa branch `tX.Y-descricao` criada a partir da `main` atualizada.
+- Antes de push/PR: correr a checklist do `COLABORACAO.md` (inclui `git merge origin/main`) e mostrar o resultado.
+- PR com `gh pr create`, usando o modelo `.github/pull_request_template.md` e `Closes #<n>`. Não fazer merge do
+  próprio PR — quem revê é o outro membro.
+- Registar sempre **quem** na linha de `ia/REGISTO_USO_IA.md`.
 
 ## Git
 
-- Repositório privado no GitHub, partilhado com o colega. **Commit e push só quando o utilizador pedir.**
+- Repositório privado no GitHub, partilhado entre os dois membros. **Commit, push e PR só quando o utilizador pedir.**
 - `dados/` e `.venv/` nunca vão para o Git (ver `.gitignore`).

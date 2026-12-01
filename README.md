@@ -8,6 +8,7 @@
 | `PLANO_FASE1.md` | Tarefas da Fase 1 por critério de avaliação (IDs T*.*), estado e ordem sugerida |
 | `CONTEXTO.md` | Resumo do projeto para retomar numa sessão nova (factos medidos, decisões, armadilhas) |
 | `CLAUDE.md` | Instruções lidas automaticamente pelo Claude Code em cada sessão (papel de tutor, regras, registo) |
+| `COLABORACAO.md` | Como os dois membros trabalham: Issues, uma branch por tarefa, PRs revistos pelo outro, checklist |
 | `docs/enunciado/` | Enunciado da UC |
 | `docs/fontes/` | Documentação e fontes citáveis (FAO, MongoDB, artigos) |
 | `ia/` | Prompts e exportações das conversas com IA (Declaração de Uso de IA, regras 1 e 6) |
