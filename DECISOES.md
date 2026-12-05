@@ -82,6 +82,19 @@ Estados: **em aberto** · **decidida** · **revista** (nunca apagar uma decisão
     se a lista de nichos muda. Porquê: as fórmulas (top 5, RCA) não exigem limiar; um valor fixo seria arbitrário;
     em mercados pequenos as quotas são instáveis (ex.: azeitonas, mercado mundial de 92 M USD/ano).
     Alternativa rejeitada: um limiar fixo (ex.: 50 M USD do script 07).
+- **Atualização v8 (2026-12-05) — P1 em parte definida (T3.1, #13; adianta parte da T3.2, #14):**
+  - **Sentido Import** (declarações dos importadores). Alternativa rejeitada: Export (proposta mppc-dev, FOB) — a
+    Rússia não declara em 2022–2024 e desapareceria nos anos da recuperação (`resultados/05_cobertura_brics.txt`).
+  - **Quantidade e valor**: a diferença entre os dois mostra o efeito dos preços.
+  - **Produtos: subconjunto alimentar pelo CPC**, critério e fonte por encontrar. Alternativa rejeitada: os 558
+    (proposta mppc-dev) — inclui produtos não alimentares, com quantidades suspeitas (ex.: *Crude organic material
+    n.e.c.*, Colômbia 3.570 Mt exportadas em 2004 — `resultados/14_tendencia_pre_pandemia.txt`).
+  - **Anos 2016–2023** (base 2016–2019); painel constante = declarantes de Import value em todos esses anos
+    (130). Alternativas: 2015 (124 países; base com a queda de −8,3% em valor e +4,7% em toneladas de 2015);
+    2017 (135 países; base de 3 anos); 1986–2024 (proposta mppc-dev; 2024 incompleto).
+  - Medido, a ter em conta: com todos os produtos e o painel 2010–2023, o total de 2020 **não caiu** (+4,2% em
+    valor, +3,7% em toneladas — `14_…`). O impacto mede-se na Fase 2 com o subconjunto.
+  - Pendentes (Fase 2, T3.2): prefixos CPC e fonte; definição de "recuperação".
 
 ## D2 — Medida para a limitação de Velocidade
 - Estado: **em aberto** (proposta: ingestão incremental + reprodução cronológica com Change Streams)
@@ -181,6 +194,28 @@ Estados: **em aberto** · **decidida** · **revista** (nunca apagar uma decisão
   como proposta, porque os Change Streams exigem replica set (D2).
 - Alternativa rejeitada: manter as 34 tarefas como estavam (adiantar trabalho da Fase 2).
 
+## D10 — Índices da coleção principal (B2) e campos exigidos pelas perguntas
+- Estado: **decidida** (2026-12-05) — T3.1 (#13), comparação das propostas dos dois membros
+  (`modelacao/T3.1_propostas/comparacao.md`).
+- Confirma a **D5 (B2)** a partir dos padrões de acesso: P1, P2 e P3 usam quantidade **e** valor do mesmo fluxo; A e
+  B1 separam-nos; C não é precisa para P1–P3.
+- Documentos B2 lidos pelos filtros (`resultados/13_documentos_por_filtro.txt`, de 3.319.673): P1 Import 1.742.699
+  (52,5%, máximo — subconjunto por definir); P2 Export 1.576.974 (47,5%); P3 Import + Rússia (185) 15.628 (0,5%).
+- Índices:
+  1. **`{partner_code, sentido}`** — P3 (a única seletiva). Alternativa rejeitada: `{sentido, partner_code}` (mppc-dev);
+     com `partner_code` à frente serve também "Rússia nos dois sentidos" (prefixo — confirmar no manual do MongoDB).
+  2. **Chave única `{reporter_code, partner_code, item_code, sentido}`** (proposta mppc-dev): impede duplicados e
+     acelera as atualizações em cada carga anual (D2). Se passa a ser o `_id`: T3.5.
+  3. `{sentido, item_code}` — **candidato** só para a P1 (filtra por lista de produtos); o ganho depende do tamanho
+     do subconjunto. Alternativa rejeitada: para a P2 (agrupa por produto mas não filtra). Um índice que nenhuma
+     consulta usa só custa espaço e escritas.
+  4. Anos da lista (`anos.year`) — **candidato**; reduz a P1 de 52,5% para ~32% dos documentos (1.075.527, script 13).
+     Cria-se só se a medição com `explain` (T5.3) mostrar que compensa.
+- **`flag` guardada no esquema**: a P3 usa-a para a Veracidade (oficial vs estimado/imputado) — argumento de mppc-dev.
+- Nomes só no fim (D8); `element_code`/`unit` implícitos nos campos do esquema (D7).
+- Correção registada: o tutor disse que no B2 o ano "não escolhe documentos"; não é exato — exclui os documentos sem
+  nenhum ano no intervalo (script 13).
+
 ---
 
 ## Versões intermédias
@@ -201,3 +236,4 @@ Estados: **em aberto** · **decidida** · **revista** (nunca apagar uma decisão
 | 2026-12-01 | Menos duplicação: estado das tarefas só nas Issues (`PLANO_FASE1.md` passa a mapa, histórico mantido com ✔); resumo das decisões retirado do `CONTEXTO.md` (tudo já estava no `DECISOES.md`, verificado) |
 | 2026-12-05 | D9 decidida (âmbito da Fase 1): 4 tarefas passam para a Fase 2, 3 novas Issues (#35–#37) e #38 (Fase 2), 3 fechadas (#3, #12, #16); D2: Change Streams exigem replica set |
 | 2026-12-05 | D0 decidida (manter o dataset); D1: alterações às perguntas comunicadas à professora (T0.1) |
+| 2026-12-05 | T3.1: propostas paralelas (AlexandreAlface, mppc-dev) e comparação; D1 v8 (P1: Import, quantidade e valor, subconjunto CPC, 2016–2023); D10 (índices e `flag`); scripts 13–14 |
