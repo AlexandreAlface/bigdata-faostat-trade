@@ -104,7 +104,7 @@ Estados: **em aberto** · **decidida** · **revista** (nunca apagar uma decisão
   a D2 é a proposta (desenho); a implementação fica para a Fase 2, quando houver replica set (ver D9).
 - **Decisão (2026-12-05)** — T3.3 (#15), propostas paralelas e comparação
   (`modelacao/T3.3_propostas/comparacao.md`); G3 e D3 verificadas:
-  - **Problema (medido):** a FAO publica a TM uma vez por ano (`full` em dezembro desde 2020), com `revision` /
+  - **Problema (medido):** a FAO publica um `full` da TM em dezembro todos os anos desde 2020 (dois em 2020 e em 2023), com `revision` /
     `partial` em alguns anos que mexem também em anos antigos [D3]. O release de 23/12/2025 traz até 2024
     (~1 ano de atraso) e 2024 chega incompleto (117 declarantes vs 152 em 2023, `02_por_ano.csv`).
   - **Ingestão incremental idempotente:** cada release carrega-se por *upsert* sobre a chave única da D10; dentro do
@@ -131,7 +131,8 @@ Estados: **em aberto** · **decidida** · **revista** (nunca apagar uma decisão
     C atualizada mais cedo, apanha alterações fora da carga (CRUD), a carga não precisa de conhecer C; *resume
     tokens*. Com uma carga por ano o ganho de rapidez é pequeno. **Alertas de qualidade** (ideia de mppc-dev) como
     ideia da Fase 2, com o critério do valor unitário padrão [M6, a ler] — só assinalar, não corrigir (D6);
-    proposta do tutor, confirmada pelo grupo.
+    proposta do tutor, confirmada pelo grupo. Nível do teste: o M6 agrega ao parceiro Mundo; **inclinação do grupo:
+    bilateral** (adaptação), a decidir na Fase 2 depois de medir os dois níveis (`comparacao.md`, secção 5).
   - **Limitação (dois atrasos):** o atraso da **fonte** (~1 ano, FAO) não muda; a proposta reduz o atraso de
     **ingestão** (publicação → base atualizada), sem recarga completa nem duplicados.
 
@@ -280,3 +281,4 @@ Estados: **em aberto** · **decidida** · **revista** (nunca apagar uma decisão
 | 2026-12-05 | T3.1: propostas paralelas (AlexandreAlface, mppc-dev) e comparação; D1 v8 (P1: Import, quantidade e valor, subconjunto CPC, 2016–2023); D10 (índices e `flag`); scripts 13–14 |
 | 2026-12-05 | Revisão do PR #41 (mppc-dev): D10 com o nº de documentos da P1 para 2016–2023 (script 13 atualizado); fontes G4/G5; registo de uso de IA de mppc-dev |
 | 2026-12-05 | T3.3: propostas paralelas de Velocidade e comparação; D2 decidida (ingestão incremental idempotente, release e data de carga por ano, *soft delete*, demonstração por ano de referência, Change Streams e alertas na Fase 2); D3 decidida; D4 com o contributo da T3.3; script 15; fontes D3 e G3 verificadas, M6 nova |
+| 2026-12-05 | Revisão do PR #44 (mppc-dev): D2 com dois `full` em 2020 e 2023; alertas — M6 agrega ao parceiro Mundo, inclinação do grupo bilateral, a decidir na Fase 2; registo de uso de IA com a tabela reparada |

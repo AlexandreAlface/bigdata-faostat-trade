@@ -63,11 +63,20 @@ tutor, confirmada por mppc-dev", com a correção do membro "temos de falar a ve
 - **Proposta:** entram como **ideia para a Fase 2** (consumidor dos Change Streams ou *aggregation pipeline* após a
   carga), **não** na Fase 1: o enunciado não os pede para a Fase 1 (D9) e a Fase 2 avalia agregação e Veracidade.
 - **Critério com fonte, em vez de um "salto" arbitrário:** o método da FAO, UNSD e ITC [M6, pp. 5–6] compara o
-  **valor unitário** (valor / quantidade) de cada fluxo com um **valor unitário padrão** do produto (mediana dos
-  países declarantes no ano anterior, sem os extremos) e considera extremo o que fica fora de **×100 / ÷100** desse
-  padrão — um critério conservador (~0,1% dos registos na UN Comtrade, p. 5).
+  **valor unitário** (valor / quantidade) dos fluxos de cada declarante por produto e sentido **agregados ao
+  parceiro Mundo** com um **valor unitário padrão** do produto (mediana dos países declarantes no ano anterior, sem
+  os extremos) e considera extremo o que fica fora de **×100 / ÷100** desse padrão — um critério conservador
+  (mediana de 0,099% dos registos entre os conjuntos de dados da UN Comtrade, com grande dispersão — p. 5).
 - **Diferença para nós:** a UNSD apaga os extremos e trata-os como em falta; nós só **assinalamos** (não corrigimos
-  dados da FAO — D6, só factos). O nosso B2 tem quantidade e valor no mesmo ano do mesmo documento (D5), por isso
-  o valor unitário calcula-se sem juntar documentos.
+  dados da FAO — D6, só factos).
+- **Nível do teste — inclinação do grupo: bilateral**, decide-se na Fase 2. Bilateral (declarante + parceiro +
+  produto + sentido): encaixa no B2/C, aponta o parceiro e apanha extremos que o total esconde; mas é uma
+  **adaptação** do M6, os fluxos pequenos dão mais falsos alarmes e sem quantidade (ou com zero) não há valor
+  unitário (318.128 linhas de valor sem quantidade; 11–14% de zeros — `CONTEXTO.md`). "Mundo": é o método da fonte,
+  mas não diz que parceiro tem o valor estranho. Na Fase 2 medem-se os dois níveis (nº de alertas, se apanham a
+  Colômbia 2004, fluxos sem teste) e escolhe-se com esses números.
+- *Revisão (2026-12-05, revisão do PR #44 por mppc-dev):* antes dizia "de cada fluxo" e que no B2 "o valor
+  unitário calcula-se sem juntar documentos" — errado para o método da fonte, que agrega ao parceiro Mundo (p. 5);
+  ao nível Mundo é preciso somar os documentos B2 do mesmo declarante, produto e sentido.
 - **Por medir (Fase 2):** quantos valores do dataset o critério assinala (ex.: se apanha *Crude organic material
   n.e.c.*, Colômbia 2004 — `resultados/14_…`). Fonte M6 em estado **a ler**.

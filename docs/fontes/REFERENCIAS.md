@@ -14,7 +14,7 @@ Estados: **a ler** (encontrada, ainda não lida na íntegra) · **verificada** (
 |---|---|---|---|---|---|
 | D1 | FAO (2025). FAOSTAT — Detailed Trade Matrix (TM), release de 23/12/2025 (publicação, D3; ficheiros dos zips com data de 18/12/2025). | Bulk download FAOSTAT; ficheiros em `dados/brutos/zips-originais/` (sha256 em `sha256_zips_faostat.txt`) | 2026-11-21 (download) | Dataset do projeto | verificada |
 | D2 | FAO (2015). Detailed Trade Matrix — notas metodológicas (TM_e.pdf, 1 página). | `docs/fontes/TM_e.pdf` | — | FOB/CIF (fator 12%, intervalo 10–35%), dados não reconciliados e motivos, arredondamento à tonelada | verificada |
-| D3 | FAOSTAT — histórico de atualizações (*Update History — Detailed trade matrix*, 1 página, 2015–2025). | `docs/fontes/FAOSTAT_history_updates.pdf` | — | Releases / Velocidade (D2): `full` anual, em dezembro desde 2020; `revision`/`partial` em alguns anos | verificada (AlexandreAlface, 2026-12-05) |
+| D3 | FAOSTAT — histórico de atualizações (*Update History — Detailed trade matrix*, 1 página, 2015–2025). | `docs/fontes/FAOSTAT_history_updates.pdf` | — | Releases / Velocidade (D2): `full` em dezembro todos os anos desde 2020 (dois em 2020 e 2023); `revision`/`partial` em alguns anos | verificada (AlexandreAlface, 2026-12-05) |
 
 ## Métodos e indicadores
 
@@ -25,7 +25,7 @@ Estados: **a ler** (encontrada, ainda não lida na íntegra) · **verificada** (
 | M3 | Wikipedia — *Revealed comparative advantage*. | https://en.wikipedia.org/wiki/Revealed_comparative_advantage | 2026-12-01 | Ponto de partida; variantes (ex.: RSCA simétrico). Não citar como fonte primária | verificada (grupo, 2026-12-01) |
 | M4 | World Bank Blogs, The Trade Post — *Does your country export what it should?* | https://blogs.worldbank.org/en/trade/does-your-country-export-what-it-should | 2026-12-01 | Uso do RCA na prática | verificada (grupo, 2026-12-01) |
 | M5 | UNCTADstat — RCA Radar. | https://unctadstat.unctad.org/EN/RcaRadar.html | 2026-12-01 | Exemplo institucional de RCA | verificada (grupo, 2026-12-01) |
-| M6 | FAO, UNSD & ITC (2019). *Trade data processing and validation methodology — Part: UN Comtrade* (joint paper). | https://comtradeapi.un.org/files/v1/app/wiki/UNSD_Method_trade_data_processing_v6-17_Jun_2019.pdf | 2026-12-05 | Critério de valores extremos para os alertas de qualidade (D2, Fase 2): valor unitário (valor/quantidade) comparado com um valor unitário padrão (SUV = mediana dos países declarantes no ano anterior, sem extremos), intervalo SUV ×100 / ÷100 (pp. 5–6); extremos ~0,1% dos registos (p. 5) | a ler |
+| M6 | FAO, UNSD & ITC (2019). *Trade data processing and validation methodology — Part: UN Comtrade* (joint paper). | https://comtradeapi.un.org/files/v1/app/wiki/UNSD_Method_trade_data_processing_v6-17_Jun_2019.pdf | 2026-12-05 | Critério de valores extremos para os alertas de qualidade (D2, Fase 2): valor unitário (valor/quantidade) dos fluxos de cada declarante por produto e sentido **agregados ao parceiro Mundo**, comparado com um valor unitário padrão (SUV = mediana dos países declarantes no ano anterior, sem extremos), intervalo SUV ×100 / ÷100 (pp. 5–6); extremos: mediana de 0,099% (quantidades) entre conjuntos de dados, com grande dispersão (p. 5, fig. 1 p. 6) | a ler |
 
 ## MongoDB — modelação
 
