@@ -65,5 +65,8 @@ para não haver duas versões. Termos usados lá: P1/P2/P3 (perguntas), modelos 
 ## Ambiente
 
 - Python: `.venv/bin/python` (duckdb, pandas, pyarrow, pymongo; ver `requirements.txt`).
-- MongoDB **ainda não instalado**; Docker e Podman disponíveis. Máquina: 31 GiB RAM, 20 CPUs, ~880 GB livres.
+- MongoDB **8.0.38** (medido 2026-12-05, máquina do AlexandreAlface): contentor Podman `mongodb` (imagem `mongo:8.0`,
+  volume `mongodb-data`), em `127.0.0.1:27017`, **sem autenticação**; `pymongo` 4.20.2 liga-se. Já existe uma base
+  `mestrado` que não é deste projeto — usar um nome próprio (T3.5). Contentor criado à mão: o colega precisa do seu
+  (→ `docker-compose`, T5.2). Docker e Podman disponíveis. Máquina: 31 GiB RAM, 20 CPUs, ~880 GB livres.
 - Repositório: GitHub privado `AlexandreAlface/bigdata-faostat-trade`, colaborador `mppc-dev`.

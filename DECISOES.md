@@ -7,11 +7,13 @@ Estados: **em aberto** · **decidida** · **revista** (nunca apagar uma decisão
 ---
 
 ## D0 — Manter o dataset FAOSTAT TM
-- Estado: **em aberto** (a confirmar pelo grupo)
+- Estado: **decidida** (2026-12-05) — ver "Decisão" no fim desta secção; o resto fica como histórico.
 - Alternativas: manter / trocar de dataset
 - A favor: Veracidade rica (declarações espelhadas, flags, FOB/CIF), perguntas com valor, dados reais e aprovados pela professora.
 - Contra: Velocidade fraca (atualização anual, um só release); Variedade baixa (esquema tabular uniforme).
 - Evidência: `resultados/00_inspecao_inicial.txt`
+- **Decisão (2026-12-05):** manter o dataset (grupo). A professora aprovou-o com a condição de propor medidas para
+  a Velocidade (D2); o trabalho dos scripts 00–12 assenta nele.
 
 ## D1 — Perguntas de interesse prioritárias
 - Estado: **decidida** (2026-11-30) — versão final no fim desta secção; as anteriores ficam como histórico.
@@ -39,6 +41,7 @@ Estados: **em aberto** · **decidida** · **revista** (nunca apagar uma decisão
   - Porquê estas: cobrem três padrões de acesso diferentes (agregação global por ano; importador × produto;
     por parceiro) e ligam-se aos Vs (Valor; Veracidade via dados espelhados).
   - Alterações face às perguntas enviadas à professora: **comunicar-lhe**.
+  - **Comunicado à professora** (o grupo confirmou em 2026-12-05 que está feito — T0.1, #1).
 - **Revisão v4 (2026-12-01) — P2 substituída** (a dependência do trigo sai; P3 mantém a geopolítica):
   - **P2 Nichos de Portugal:** em que produtos agrícolas entrou ou saiu Portugal do top 5 mundial de
     exportadores entre 2000 e 2023? (opção C; alternativas A — fotografia 2019–2023, B — evolução só dos
@@ -83,6 +86,8 @@ Estados: **em aberto** · **decidida** · **revista** (nunca apagar uma decisão
 ## D2 — Medida para a limitação de Velocidade
 - Estado: **em aberto** (proposta: ingestão incremental + reprodução cronológica com Change Streams)
 - Dúvida: reproduzir por ano de referência ou assumir atraso de publicação (sem fonte)?
+- Restrição (2026-12-05): os Change Streams só funcionam em replica set ou sharded cluster [G3, a ler] → na Fase 1
+  a D2 é a proposta (desenho); a implementação fica para a Fase 2, quando houver replica set (ver D9).
 
 ## D3 — Versionamento / revisões
 - Estado: **em aberto**
@@ -158,6 +163,24 @@ Estados: **em aberto** · **decidida** · **revista** (nunca apagar uma decisão
   mas duplica dados que as perguntas só usam no resultado final.
 - Proposta do tutor (IA), confirmada pelo grupo.
 
+## D9 — Âmbito da Fase 1: só o que o enunciado pede
+- Estado: **decidida** (2026-12-05, grupo: "só o que o enunciado pede para a Fase 1")
+- Origem: revisão das 34 Issues face ao enunciado (secção 3, Fase 1; secção 5, critérios), feita pelo tutor (IA).
+- Decisão:
+  1. **Passam para a Fase 2** (Issues abertas com a etiqueta `fase-2`): respostas completas a P1–P3 (#38, antes na
+     T3.13), geração de C com `$merge` (T3.10, #22 — é aggregation pipeline), definições pendentes de P1/P3
+     (T3.2, #14), comparação das declarações espelhadas (T1.7, #10). Na Fase 1 a T3.13 fica com consultas de
+     demonstração que usam os índices.
+  2. **Acrescentadas à Fase 1** (o enunciado pede e não tinham tarefa): diagrama da arquitetura Big Data (T1.8, #35 —
+     critério "Vs. Arquitetura"); administração (T5.2, #36); desempenho com e sem índice (T5.3, #37); validação das
+     contagens da carga (na T3.9); validação `$jsonSchema` (na T3.5).
+  3. **Fechadas**: T0.3 (#3, regra de cada sessão, não tarefa); T2.2 (#12, junta-se à T2.1); T3.4 (#16, D3 resolve-se
+     com um campo de release na T3.5).
+- Porquê: a Fase 2 avalia Aggregation/MapReduce (25%) e avaliação experimental/visualização (25%); fazer já as
+  respostas completas deixaria a Fase 2 sem material novo. A Velocidade (condição da professora) continua na Fase 1
+  como proposta, porque os Change Streams exigem replica set (D2).
+- Alternativa rejeitada: manter as 34 tarefas como estavam (adiantar trabalho da Fase 2).
+
 ---
 
 ## Versões intermédias
@@ -176,3 +199,5 @@ Estados: **em aberto** · **decidida** · **revista** (nunca apagar uma decisão
 | 2026-12-01 | Fontes G1–G2 lidas pelo grupo; criados `PLANO_FASE1.md` (tarefas por critério), `CONTEXTO.md` e `CLAUDE.md` para sessões novas por tarefa |
 | 2026-12-01 | Trabalho em equipa: `COLABORACAO.md` (Issues, uma branch por tarefa, PR revisto pelo outro), modelo de PR, `.claude/settings.json` partilhado; 34 Issues (#1–#34) criadas a partir do plano |
 | 2026-12-01 | Menos duplicação: estado das tarefas só nas Issues (`PLANO_FASE1.md` passa a mapa, histórico mantido com ✔); resumo das decisões retirado do `CONTEXTO.md` (tudo já estava no `DECISOES.md`, verificado) |
+| 2026-12-05 | D9 decidida (âmbito da Fase 1): 4 tarefas passam para a Fase 2, 3 novas Issues (#35–#37) e #38 (Fase 2), 3 fechadas (#3, #12, #16); D2: Change Streams exigem replica set |
+| 2026-12-05 | D0 decidida (manter o dataset); D1: alterações às perguntas comunicadas à professora (T0.1) |
