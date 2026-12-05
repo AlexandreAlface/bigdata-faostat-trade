@@ -13,7 +13,7 @@ Notas de revisão pós-merge do PR #41 com 3 nuances menores detetadas, para cor
   - A tabela `## Sessões` não tem ainda a linha da sessão individual de `mppc-dev` na T3.1 (em que foi elaborada `modelacao/T3.1_propostas/mppc-dev.md`).
   - Falta também exportar a conversa correspondente para `ia/conversas/2026-12-05_T3.1_mppc-dev_fichas.md`.
 - **Porquê importa:** Regras 1 e 6 do enunciado (Declaração de Uso de IA e partilha das sessões/esboços).
-- **Como corrigir:** acrescentar a ferramenta e a linha de sessão (`Quem: mppc-dev`) em `ia/REGISTO_USO_IA.md` e colocar a conversa em `ia/conversas/` no próximo PR.
+- **Estado:** **resolvido nesta branch** (adicionados ferramenta + linha de sessão em `ia/REGISTO_USO_IA.md` e conversa exportada em `ia/conversas/2026-12-05_T3.1_mppc-dev_fichas.md`).
 
 ---
 
@@ -34,4 +34,4 @@ Notas de revisão pós-merge do PR #41 com 3 nuances menores detetadas, para cor
 - **Nuance:**
   - Na D10, a justificação de `{partner_code, sentido}` face a `{sentido, partner_code}` menciona *"prefixo — confirmar no manual do MongoDB"*, mas essa página ainda não consta em `docs/fontes/REFERENCIAS.md`.
 - **Porquê importa:** Regra 4 do enunciado e regra interna do projeto (só fontes com estado `verificada` em `REFERENCIAS.md` entram no relatório).
-- **Como corrigir:** adicionar a documentação oficial de *Compound Indexes / Index Prefixes* do MongoDB (`https://www.mongodb.com/docs/manual/core/indexes/index-types/index-compound/`) a `docs/fontes/REFERENCIAS.md`, ler e passar o estado para `verificada`.
+- **Estado:** **fontes G4 e G5 adicionadas nesta branch** a `docs/fontes/REFERENCIAS.md` (Compound Indexes e Multikey Indexes, estado `a ler` até leitura e verificação pelo grupo).
