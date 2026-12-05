@@ -257,7 +257,7 @@ Propostas de cada membro e comparação: `modelacao/T3.1_propostas/` (`Alexandre
 | `value` | | | sim | o número que se soma |
 | `flag` | (todas) | | talvez | não é filtro (A = 98,74%); guardada no esquema (D10) |
 
-Documentos B2 lidos: até 1.742.699 (52,5%) só com o sentido; 1.075.527 com algum ano no intervalo 2017–2023
+Documentos B2 lidos: até 1.742.699 (52,5%) só com o sentido; 1.124.305 (33,9%) com algum ano em 2016–2023
 (`resultados/13_documentos_por_filtro.txt`; o subconjunto de produtos ainda reduz).
 
 ---
