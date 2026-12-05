@@ -1,7 +1,8 @@
 == Documentos B2: 3,319,673
 
 == Documentos selecionados pelos filtros ao nível do documento
-P1: sentido = Import (todos os produtos, máximo)      1,742,699 ( 52.5% do total) | com algum ano em 2017-2023: 1,075,527
+P1: sentido = Import (todos os produtos, máximo)      1,742,699 ( 52.5% do total) | com algum ano em 2016-2023: 1,124,305
+P1 (janela antiga, antes da D1 v8)                    1,742,699 ( 52.5% do total) | com algum ano em 2017-2023: 1,075,527
 P2: sentido = Export                                  1,576,974 ( 47.5% do total) | com algum ano em 2000-2023: 1,403,953
 P3: sentido = Import e partner_code = 185                15,628 (  0.5% do total) | com algum ano em 2017-2023: 10,792
 (confirmação: nome do parceiro 185 = [('Russian Federation',)])
