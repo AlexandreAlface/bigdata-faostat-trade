@@ -52,7 +52,7 @@ FAOSTAT Detailed Trade Matrix (comércio agrícola bilateral), release de **23/1
 
 ## Decisões
 
-Estão **só** no `DECISOES.md` (D0–D8: o que se decidiu, alternativas, porquê e estado). Não se copiam para aqui,
+Estão **só** no `DECISOES.md` (D0–D10: o que se decidiu, alternativas, porquê e estado). Não se copiam para aqui,
 para não haver duas versões. Termos usados lá: P1/P2/P3 (perguntas), modelos A/B1/B2/C (ver
 `modelacao/padroes_de_acesso.md`).
 
