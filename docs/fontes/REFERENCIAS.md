@@ -32,6 +32,7 @@ Estados: **a ler** (encontrada, ainda não lida na íntegra) · **verificada** (
 |---|---|---|---|---|---|
 | G1 | Coupal, D. & Alger, K. (2019). *Building with Patterns: The Extended Reference Pattern*. MongoDB Blog. | https://mongodb.com/blog/post/building-with-patterns-the-extended-reference-pattern | 2026-12-01 | Embeber vs referenciar nomes de países/produtos (D5, pergunta 5 da ficha) | verificada (grupo, 2026-12-01) |
 | G2 | MongoDB University — *Schema Design Patterns and Antipatterns* (aplicar padrões). | https://learn.mongodb.com/learn/course/schema-design-patterns-and-antipatterns/schema-design-patterns-and-anti-patterns/apply-schema-design-patterns?page=7 | 2026-12-01 | Aplicar o padrão a dados existentes com aggregation pipeline | verificada (grupo, 2026-12-01) |
+| G3 | MongoDB Manual — *Change Streams* (disponibilidade: só replica sets e sharded clusters). | https://www.mongodb.com/docs/manual/changeStreams/ | 2026-12-05 | Restrição da D2: implementação da Velocidade com Change Streams só na Fase 2 | a ler |
 
 ## Enunciado e regras
 
