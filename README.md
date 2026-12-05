@@ -13,7 +13,7 @@
 | `docs/fontes/` | Documentação e fontes citáveis (FAO, MongoDB, artigos) |
 | `ia/` | Prompts e exportações das conversas com IA (Declaração de Uso de IA, regras 1 e 6) |
 | `dados/brutos/` | Ficheiros originais da FAO — **não alterar** |
-| `dados/brutos/zips-originais/` | Zips descarregados da FAOSTAT (release 18/12/2025) |
+| `dados/brutos/zips-originais/` | Zips descarregados da FAOSTAT (release de 23/12/2025; ficheiros com data de 18/12/2025) |
 | `dados/processados/` | Dados derivados (ex.: `tm_long.parquet`), sempre regeneráveis por um script de `analises/` |
 | `analises/` | Scripts de exploração, numerados pela ordem de execução |
 | `resultados/` | Saídas dos scripts (texto/CSV), com o mesmo prefixo numérico do script |
@@ -26,7 +26,7 @@
 
 Todos os comandos correm a partir da raiz do projeto. Os dados não estão no Git (`dados/` está no `.gitignore`).
 
-1. Descarregar da FAOSTAT, domínio **Detailed Trade Matrix**, release de 18/12/2025, os zips
+1. Descarregar da FAOSTAT, domínio **Detailed Trade Matrix**, release de 23/12/2025 (ficheiros com data de 18/12/2025), os zips
    `Trade_DetailedTradeMatrix_E_All_Data_(Normalized).zip` e `Trade_DetailedTradeMatrix_E_All_Data.zip`
    para `dados/brutos/zips-originais/`. Confirmar que é o mesmo release:
    ```bash
@@ -72,3 +72,4 @@ Todos os comandos correm a partir da raiz do projeto. Os dados não estão no Gi
 13. `analises/12_tamanho_modelos.py` — nº de documentos dos modelos B2 e C; fluxos com um ou dois lados declarados
 14. `analises/13_documentos_por_filtro.py` — nº de documentos B2 que os filtros de P1, P2 e P3 selecionam (T3.1)
 15. `analises/14_tendencia_pre_pandemia.py` — painel constante por ano de início, tendência de Import/Export antes de 2020 e origem dos saltos em toneladas (base da P1)
+16. `analises/15_ingestao_incremental.py` — carga incremental no B2 por ano de referência (documentos criados vs alterados por ano) e documentos da coleção C por ano (T3.3, D2)

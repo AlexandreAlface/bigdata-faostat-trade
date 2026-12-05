@@ -97,20 +97,60 @@ Estados: **em aberto** · **decidida** · **revista** (nunca apagar uma decisão
   - Pendentes (Fase 2, T3.2): prefixos CPC e fonte; definição de "recuperação".
 
 ## D2 — Medida para a limitação de Velocidade
-- Estado: **em aberto** (proposta: ingestão incremental + reprodução cronológica com Change Streams)
+- Estado: **decidida** (2026-12-05) — ver "Decisão" no fim desta secção; o resto fica como histórico.
+- Estado anterior: em aberto (proposta: ingestão incremental + reprodução cronológica com Change Streams)
 - Dúvida: reproduzir por ano de referência ou assumir atraso de publicação (sem fonte)?
 - Restrição (2026-12-05): os Change Streams só funcionam em replica set ou sharded cluster [G3, a ler] → na Fase 1
   a D2 é a proposta (desenho); a implementação fica para a Fase 2, quando houver replica set (ver D9).
+- **Decisão (2026-12-05)** — T3.3 (#15), propostas paralelas e comparação
+  (`modelacao/T3.3_propostas/comparacao.md`); G3 e D3 verificadas:
+  - **Problema (medido):** a FAO publica um `full` da TM em dezembro todos os anos desde 2020 (dois em 2020 e em 2023), com `revision` /
+    `partial` em alguns anos que mexem também em anos antigos [D3]. O release de 23/12/2025 traz até 2024
+    (~1 ano de atraso) e 2024 chega incompleto (117 declarantes vs 152 em 2023, `02_por_ano.csv`).
+  - **Ingestão incremental idempotente:** cada release carrega-se por *upsert* sobre a chave única da D10; dentro do
+    documento, cada ano é **substituído se existir, acrescentado se não existir** (o mesmo passo serve ano novo e
+    revisão; repetir a carga não duplica). Alternativa rejeitada: acrescentar sempre o ano (mppc-dev) — duplica se a
+    carga correr duas vezes, e num `full` o carregador não sabe se o ano é novo ou revisto. Medido (script 15):
+    2024 altera 941.016 documentos B2 (94,5%) e cria 55.294.
+  - **Rastreabilidade (→ T3.5):** `release` e **data de carga em cada ano** da lista `anos` (26.313.458 entradas)
+    + coleção **`cargas`** (data, release, documentos criados/alterados, duração). Alternativa rejeitada: `release`
+    só no documento (perde a origem dos anos não revistos). A data de carga é precisa porque todos os valores da
+    demonstração vêm do mesmo release.
+  - **Valores que deixam de vir** num `full` ou removidos por revisão: **mantidos e marcados** (*soft delete*:
+    "já não vem no release X"), encontrados pelas entradas que a última carga completa não tocou. Alternativas
+    rejeitadas: apagar (perde histórico); adiar para a Fase 2. Ponto levantado por mppc-dev.
+  - **Coleção C:** regenera-se **só o que mudou** (2024 = 718.345 de 18.740.781 documentos, 3,8%), escolhido pela
+    data de carga; durante a regeneração há mistura → *soft state* (D4). Alternativa rejeitada: reconstruir C
+    inteira ao lado e trocar (100% reescrito).
+  - **Demonstração:** por **ano de referência**, sem simular datas de atraso. Fase 1: carregar 1986–2023 e fazer
+    chegar 2024 (AlexandreAlface). Fase 2: *replay* ano a ano 1986→2024 com medições (débito, latência B2→C,
+    `w:1` vs `w:"majority"`) (mppc-dev). Frase de honestidade: *"A demonstração usa dados reais do release de
+    23/12/2025 … Não reproduz a história real das publicações da FAO: os anos anteriores já estão nas versões
+    revistas em 2025."* (texto completo em `modelacao/T3.3_propostas/AlexandreAlface.md`, secção 4).
+  - **Fase 2 — Change Streams** [G3]: um consumidor do B2 regenera C; vantagens face a regenerar no fim da carga:
+    C atualizada mais cedo, apanha alterações fora da carga (CRUD), a carga não precisa de conhecer C; *resume
+    tokens*. Com uma carga por ano o ganho de rapidez é pequeno. **Alertas de qualidade** (ideia de mppc-dev) como
+    ideia da Fase 2, com o critério do valor unitário padrão [M6, a ler] — só assinalar, não corrigir (D6);
+    proposta do tutor, confirmada pelo grupo. Nível do teste: o M6 agrega ao parceiro Mundo; **inclinação do grupo:
+    bilateral** (adaptação), a decidir na Fase 2 depois de medir os dois níveis (`comparacao.md`, secção 5).
+  - **Limitação (dois atrasos):** o atraso da **fonte** (~1 ano, FAO) não muda; a proposta reduz o atraso de
+    **ingestão** (publicação → base atualizada), sem recarga completa nem duplicados.
 
 ## D3 — Versionamento / revisões
-- Estado: **em aberto**
-- Problema: só existe um release; não se podem inventar revisões.
+- Estado: **decidida** (2026-12-05) — resolvida pela D2: `release` e data de carga em cada ano + coleção `cargas`;
+  valores que deixam de vir ficam marcados (*soft delete*). Nomes e tipos dos campos: T3.5.
+- Estado anterior: em aberto.
+- Problema: só existe um release; não se podem inventar revisões. Mantém-se: as revisões citam-se da fonte D3,
+  não se demonstram com os nossos dados.
 
 ## D4 — CAP/BASE durante cargas incrementais
 - Estado: **em aberto**
 - Dúvida: é aceitável ler dados misturados de dois releases? Efeito de cada documento saber o seu release.
 - Exemplo real de *soft state* já decidido: a coleção derivada C fica desatualizada face a B2 até ser regenerada após cada carga (D5).
   (a) troca frescura por velocidade; (b) troca velocidade por frescura — escolhida (a), ver argumento na D5.
+- Contributo da T3.3 (2026-12-05, D2): durante uma carga, B2 tem documentos com e sem o ano novo, e durante a
+  regeneração parcial C também — aceite pelo grupo como consistência eventual (BASE), porque os dados mudam uma
+  vez por ano. Cada valor sabe o seu release e data de carga. Termo corrigido: é BASE, não CAP. Fecha na T4.1.
 
 ## D5 — Granularidade do documento
 - Estado: **decidida** (2026-12-01) — ver "Decisão" no fim desta secção; o histórico fica abaixo.
@@ -240,3 +280,5 @@ Estados: **em aberto** · **decidida** · **revista** (nunca apagar uma decisão
 | 2026-12-05 | D0 decidida (manter o dataset); D1: alterações às perguntas comunicadas à professora (T0.1) |
 | 2026-12-05 | T3.1: propostas paralelas (AlexandreAlface, mppc-dev) e comparação; D1 v8 (P1: Import, quantidade e valor, subconjunto CPC, 2016–2023); D10 (índices e `flag`); scripts 13–14 |
 | 2026-12-05 | Revisão do PR #41 (mppc-dev): D10 com o nº de documentos da P1 para 2016–2023 (script 13 atualizado); fontes G4/G5; registo de uso de IA de mppc-dev |
+| 2026-12-05 | T3.3: propostas paralelas de Velocidade e comparação; D2 decidida (ingestão incremental idempotente, release e data de carga por ano, *soft delete*, demonstração por ano de referência, Change Streams e alertas na Fase 2); D3 decidida; D4 com o contributo da T3.3; script 15; fontes D3 e G3 verificadas, M6 nova |
+| 2026-12-05 | Revisão do PR #44 (mppc-dev): D2 com dois `full` em 2020 e 2023; alertas — M6 agrega ao parceiro Mundo, inclinação do grupo bilateral, a decidir na Fase 2; registo de uso de IA com a tabela reparada |
