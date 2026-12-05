@@ -209,7 +209,9 @@ Estados: **em aberto** · **decidida** · **revista** (nunca apagar uma decisão
   3. `{sentido, item_code}` — **candidato** só para a P1 (filtra por lista de produtos); o ganho depende do tamanho
      do subconjunto. Alternativa rejeitada: para a P2 (agrupa por produto mas não filtra). Um índice que nenhuma
      consulta usa só custa espaço e escritas.
-  4. Anos da lista (`anos.year`) — **candidato**; reduz a P1 de 52,5% para ~32% dos documentos (1.075.527, script 13).
+  4. Anos da lista (`anos.year`) — **candidato**; reduz a P1 de 52,5% para 33,9% dos documentos (1.124.305 com algum
+     ano em 2016–2023, script 13). *Revisão (2026-12-05, revisão do PR #41 por mppc-dev): antes citava 1.075.527
+     (~32%), medido para 2017–2023, a janela anterior à D1 v8.* Fontes: G4 (prefixo), G5 (índices sobre listas), a ler.
      Cria-se só se a medição com `explain` (T5.3) mostrar que compensa.
 - **`flag` guardada no esquema**: a P3 usa-a para a Veracidade (oficial vs estimado/imputado) — argumento de mppc-dev.
 - Nomes só no fim (D8); `element_code`/`unit` implícitos nos campos do esquema (D7).
@@ -237,3 +239,4 @@ Estados: **em aberto** · **decidida** · **revista** (nunca apagar uma decisão
 | 2026-12-05 | D9 decidida (âmbito da Fase 1): 4 tarefas passam para a Fase 2, 3 novas Issues (#35–#37) e #38 (Fase 2), 3 fechadas (#3, #12, #16); D2: Change Streams exigem replica set |
 | 2026-12-05 | D0 decidida (manter o dataset); D1: alterações às perguntas comunicadas à professora (T0.1) |
 | 2026-12-05 | T3.1: propostas paralelas (AlexandreAlface, mppc-dev) e comparação; D1 v8 (P1: Import, quantidade e valor, subconjunto CPC, 2016–2023); D10 (índices e `flag`); scripts 13–14 |
+| 2026-12-05 | Revisão do PR #41 (mppc-dev): D10 com o nº de documentos da P1 para 2016–2023 (script 13 atualizado); fontes G4/G5; registo de uso de IA de mppc-dev |
