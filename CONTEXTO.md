@@ -15,7 +15,7 @@ de **Velocidade**.
 
 ## Dados
 
-FAOSTAT Detailed Trade Matrix (comércio agrícola bilateral), release de 18/12/2025.
+FAOSTAT Detailed Trade Matrix (comércio agrícola bilateral), release de **23/12/2025** (publicação, D3; os ficheiros dos zips têm data de 18/12/2025).
 - CSV longo em `dados/brutos/…(Normalized)/` (8,5 GB) → Parquet `dados/processados/tm_long.parquet` (404 MB, script 01).
 - Dados **não estão no Git**; o README explica como os obter e verificar (sha256).
 - Campos explicados em `resultados/10_dicionario_dados.md` e `modelacao/padroes_de_acesso.md` (Parte 1).
@@ -44,6 +44,11 @@ FAOSTAT Detailed Trade Matrix (comércio agrícola bilateral), release de 18/12/
 | Painel constante (Import value, até 2023) | início 2010 → 97; 2015 → 124; **2016 → 130**; 2017 → 135 (160 declarantes em 2019) | `14_tendencia_pre_pandemia.txt` |
 | Quantidades suspeitas | *Crude organic material n.e.c.*: Colômbia exporta 3.570 Mt em 2004; Japão ~250 Mt e África do Sul ~190 Mt importadas em 2012–2013 | `14_…` |
 | Total de 2020 (todos os produtos, painel 2010–2023) | **não caiu**: Import +4,2% em valor, +3,7% em toneladas | `14_…` |
+| Releases da FAO (TM) | `full` anual, em dezembro desde 2020 (2019: outubro); `revision`/`partial` em 2018, 2019, 2022, 2023 (algumas mexem em anos antigos) | fonte D3 |
+| Atraso de publicação | release de dez/2025 traz até 2024 (~1 ano); o ano mais recente chega incompleto | D3 + `02_por_ano.csv` |
+| Carga de 2024 em B2 (por ano de referência) | altera 941.016 documentos (94,5%), cria 55.294; 2.323.363 não tocados | `15_ingestao_incremental.txt` |
+| Entradas de ano em B2 | 26.313.458 (7,93 por documento) — custo de campos por ano (`release`, data de carga) | `15_…` |
+| Coleção C por ano | 2024: 718.345 de 18.740.781 documentos (3,8%) — o que um ano novo regenera | `15_…` |
 
 ## Decisões
 

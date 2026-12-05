@@ -12,9 +12,9 @@ Estados: **a ler** (encontrada, ainda não lida na íntegra) · **verificada** (
 
 | ID | Referência | URL / local | Acesso | Para que serviu | Estado |
 |---|---|---|---|---|---|
-| D1 | FAO (2025). FAOSTAT — Detailed Trade Matrix (TM), release de 18/12/2025. | Bulk download FAOSTAT; ficheiros em `dados/brutos/zips-originais/` (sha256 em `sha256_zips_faostat.txt`) | 2026-11-21 (download) | Dataset do projeto | verificada |
+| D1 | FAO (2025). FAOSTAT — Detailed Trade Matrix (TM), release de 23/12/2025 (publicação, D3; ficheiros dos zips com data de 18/12/2025). | Bulk download FAOSTAT; ficheiros em `dados/brutos/zips-originais/` (sha256 em `sha256_zips_faostat.txt`) | 2026-11-21 (download) | Dataset do projeto | verificada |
 | D2 | FAO (2015). Detailed Trade Matrix — notas metodológicas (TM_e.pdf, 1 página). | `docs/fontes/TM_e.pdf` | — | FOB/CIF (fator 12%, intervalo 10–35%), dados não reconciliados e motivos, arredondamento à tonelada | verificada |
-| D3 | FAOSTAT — histórico de atualizações. | `docs/fontes/FAOSTAT_history_updates.pdf` | — | Releases / Velocidade | a ler |
+| D3 | FAOSTAT — histórico de atualizações (*Update History — Detailed trade matrix*, 1 página, 2015–2025). | `docs/fontes/FAOSTAT_history_updates.pdf` | — | Releases / Velocidade (D2): `full` anual, em dezembro desde 2020; `revision`/`partial` em alguns anos | verificada (AlexandreAlface, 2026-12-05) |
 
 ## Métodos e indicadores
 
@@ -25,6 +25,7 @@ Estados: **a ler** (encontrada, ainda não lida na íntegra) · **verificada** (
 | M3 | Wikipedia — *Revealed comparative advantage*. | https://en.wikipedia.org/wiki/Revealed_comparative_advantage | 2026-12-01 | Ponto de partida; variantes (ex.: RSCA simétrico). Não citar como fonte primária | verificada (grupo, 2026-12-01) |
 | M4 | World Bank Blogs, The Trade Post — *Does your country export what it should?* | https://blogs.worldbank.org/en/trade/does-your-country-export-what-it-should | 2026-12-01 | Uso do RCA na prática | verificada (grupo, 2026-12-01) |
 | M5 | UNCTADstat — RCA Radar. | https://unctadstat.unctad.org/EN/RcaRadar.html | 2026-12-01 | Exemplo institucional de RCA | verificada (grupo, 2026-12-01) |
+| M6 | FAO, UNSD & ITC (2019). *Trade data processing and validation methodology — Part: UN Comtrade* (joint paper). | https://comtradeapi.un.org/files/v1/app/wiki/UNSD_Method_trade_data_processing_v6-17_Jun_2019.pdf | 2026-12-05 | Critério de valores extremos para os alertas de qualidade (D2, Fase 2): valor unitário (valor/quantidade) comparado com um valor unitário padrão (SUV = mediana dos países declarantes no ano anterior, sem extremos), intervalo SUV ×100 / ÷100 (pp. 5–6); extremos ~0,1% dos registos (p. 5) | a ler |
 
 ## MongoDB — modelação
 
@@ -32,7 +33,7 @@ Estados: **a ler** (encontrada, ainda não lida na íntegra) · **verificada** (
 |---|---|---|---|---|---|
 | G1 | Coupal, D. & Alger, K. (2019). *Building with Patterns: The Extended Reference Pattern*. MongoDB Blog. | https://mongodb.com/blog/post/building-with-patterns-the-extended-reference-pattern | 2026-12-01 | Embeber vs referenciar nomes de países/produtos (D5, pergunta 5 da ficha) | verificada (grupo, 2026-12-01) |
 | G2 | MongoDB University — *Schema Design Patterns and Antipatterns* (aplicar padrões). | https://learn.mongodb.com/learn/course/schema-design-patterns-and-antipatterns/schema-design-patterns-and-anti-patterns/apply-schema-design-patterns?page=7 | 2026-12-01 | Aplicar o padrão a dados existentes com aggregation pipeline | verificada (grupo, 2026-12-01) |
-| G3 | MongoDB Manual — *Change Streams* (disponibilidade: só replica sets e sharded clusters). | https://www.mongodb.com/docs/manual/changeStreams/ | 2026-12-05 | Restrição da D2: implementação da Velocidade com Change Streams só na Fase 2 | a ler |
+| G3 | MongoDB Manual — *Change Streams* (disponibilidade: só replica sets e sharded clusters). | https://www.mongodb.com/docs/manual/changeStreams/ | 2026-12-05 | Restrição da D2: implementação da Velocidade com Change Streams só na Fase 2 | verificada (AlexandreAlface, 2026-12-05) |
 | G4 | MongoDB Manual — *Compound Indexes* (regra do prefixo / *Index Prefixes*). | https://www.mongodb.com/docs/manual/core/indexes/index-types/index-compound/ | 2026-12-05 | Ordem dos campos no índice composto `{partner_code, sentido}` (D10) | a ler |
 | G5 | MongoDB Manual — *Multikey Indexes* (índices sobre campos de lista / array). | https://www.mongodb.com/docs/manual/core/indexes/index-types/index-multikey/ | 2026-12-05 | Índice candidato sobre `anos.year` e custo em memória (D10) | a ler |
 
