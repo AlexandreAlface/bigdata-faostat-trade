@@ -14,6 +14,7 @@ regra 6 — versões intermédias, esboços, registo de decisões, investigaçã
 |---|---|
 | Claude Code (Anthropic), modelo Claude Opus 5.5 | Tutor (perguntas e crítica das propostas), scripts de exploração, organização do repositório, pesquisa web de fontes |
 | Claude (claude.ai, versão web) | Origem do texto com casos de estudo (soja, embargo russo, etc.) colado na sessão de 2026-11-30 |
+| Google Antigravity, modelos Claude Opus 5.5 e Gemini 4 Neon | Análise inicial do enunciado/dataset, tutor na proposta individual T3.1 (`mppc-dev`), revisão pós-merge do PR #41 |
 
 ## Sessões
 
@@ -33,6 +34,7 @@ regra 6 — versões intermédias, esboços, registo de decisões, investigaçã
 | 2026-12-05 | AlexandreAlface | T3.1 (#13), proposta própria em paralelo com o mppc-dev: perguntas de tutor sobre as fichas fixo/varia de P1–P3 e Parte 6, registo das respostas com comentários em `modelacao/T3.1_propostas/AlexandreAlface.md`; script 13 (documentos B2 por filtro). A IA corrigiu uma afirmação sua ("o ano não escolhe documentos no B2") depois de medir. | P1 Import, 2017–2023, quantidade e valor, CPC por definir; P2 Export (terceira via: assinalar quem deixou de declarar); P3 Import dos parceiros, Rússia = 185; B2 confirmado; índice `{partner_code, sentido}`; índice sobre os anos = candidato a medir na T5.3. |
 | 2026-12-05 | AlexandreAlface + mppc-dev | T3.1 (#13): comparação das duas propostas paralelas (`modelacao/T3.1_propostas/comparacao.md`), analisada pelos dois em conjunto; script 14 (painel constante por ano de início, tendência antes de 2020; identificou quantidades suspeitas em *Crude organic material n.e.c.*); versão final em `padroes_de_acesso.md`. | Grupo: P1 Import, subconjunto CPC (fonte por encontrar), anos 2016–2023; `flag` no esquema (Veracidade); índices `{partner_code, sentido}` e chave única; `{sentido, item_code}` e anos da lista como candidatos a medir na T5.3 (D1 v8, D10). |
 | 2026-12-05 (cont.) | AlexandreAlface | Merge do PR #41 a pedido do autor. | **Exceção à regra de revisão** (como no PR #40): merge feito pelo AlexandreAlface (dono do repositório); a comparação e as decisões da T3.1 foram analisadas pelos dois membros em conjunto. |
+| 2026-12-05 | mppc-dev | Análise inicial do enunciado e perfil do CSV de 8,5 GB; enquadramento do repositório clonado; papel de tutor na proposta individual T3.1 (`modelacao/T3.1_propostas/mppc-dev.md`) para P1–P3 e Parte 6 (explicação de B2 e proposta de índices); revisão pós-merge do PR #41 (`revisao_PR41_mppc-dev.md`). Conversa exportada em `ia/conversas/2026-12-05_T3.1_mppc-dev_fichas.md`. | Proposta individual P1–P3 (Export na P1; `reporter_code` varia na P2; `partner_code=185`, Import e `flag` na P3 por Veracidade); confirmou a proposta do tutor para os índices (chave única, `sentido+partner_code`, `sentido+item_code`); identificou 3 nuances na revisão do PR #41. |
 
 ## Verificação humana (a preencher pelo grupo)
 
