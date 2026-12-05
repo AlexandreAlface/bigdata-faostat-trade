@@ -70,3 +70,5 @@ Todos os comandos correm a partir da raiz do projeto. Os dados não estão no Gi
 11. `analises/10_dicionario_dados.py` — dicionário de dados → `resultados/10_dicionario_dados.md`
 12. `analises/11_custo_nomes.py` — espaço ocupado pelos nomes repetidos (embeber vs referenciar)
 13. `analises/12_tamanho_modelos.py` — nº de documentos dos modelos B2 e C; fluxos com um ou dois lados declarados
+14. `analises/13_documentos_por_filtro.py` — nº de documentos B2 que os filtros de P1, P2 e P3 selecionam (T3.1)
+15. `analises/14_tendencia_pre_pandemia.py` — painel constante por ano de início, tendência de Import/Export antes de 2020 e origem dos saltos em toneladas (base da P1)

@@ -24,6 +24,10 @@ fluxo estão em **linhas diferentes**.
 
 ### Como estes dados ficariam em documentos MongoDB — os modelos em discussão (D5)
 
+> **Nota (2026-12-05):** estes exemplos são anteriores às decisões. Escolhido: **B2** (D5), com
+> `quantidade: {t, cabecas}` e `valor_1000usd` (D7), só códigos nos documentos (D8), `flag` guardada (D10).
+> Os exemplos ficam como histórico da comparação.
+
 Todos os números abaixo são **reais** (tirados do Parquet). Nenhum modelo está escolhido: são para comparar.
 Nomes dos campos, tipos, limpeza do apóstrofo e o `_id` também são decisões em aberto — aqui usam-se os nomes do Parquet
 e omite-se o `_id`.
@@ -231,125 +235,90 @@ Conclusão do exemplo: filtro em declarante + produto + elemento + ano; resultad
 
 ---
 
-## Parte 3 — P1 · Pandemia
+## Parte 3 — P1 · Pandemia (versão final, T3.1 — 2026-12-05)
 
 > **Qual foi o impacto da pandemia de 2020 no comércio alimentar e quanto tempo demorou a recuperação?**
 
-Definições ainda por decidir (`DECISOES.md`): painel constante de países? valor ou quantidade? o que é
-"recuperar"? limite em 2023?
+Propostas de cada membro e comparação: `modelacao/T3.1_propostas/` (`AlexandreAlface.md`, `mppc-dev.md`,
+`comparacao.md`). Decisões: `DECISOES.md`, D1 v8 e D10.
 
 | Campo | Fixo? (valor) | Varia? | Precisa? | Porquê |
 |---|---|---|---|---|
-| `reporter_code` | | | | |
-| `reporter` | | | | |
-| `partner_code` | | | | |
-| `partner` | | | | |
-| `item_code` | | | | |
-| `item_cpc_raw` | | | | |
-| `item` | | | | |
-| `element` | | | | |
-| `element_code` | | | | |
-| `year` | | | | |
-| `unit` | | | | |
-| `value` | | | | |
-| `flag` | | | | |
+| `reporter_code` | só os 130 declarantes do painel constante 2016–2023 | ✔ | sim | resultado por país; painel constante |
+| `reporter` | | | só no fim | nome (`$lookup` no fim, D8) |
+| `partner_code` | | | não | somam-se todas as origens |
+| `partner` | | | não | — |
+| `item_code` | lista de produtos alimentares (da coleção `produtos`, pelo CPC) | | sim | filtro dos documentos |
+| `item_cpc_raw` | prefixos CPC (**por definir, com fonte**) | | sim | critério do subconjunto (na coleção `produtos`) |
+| `item` | | | só no fim | nome (D8) |
+| `element` | sentido = Import; quantidade **e** valor | | sim | a Rússia aparece como parceiro em 2022–2024; a diferença valor/quantidade mostra o efeito dos preços |
+| `element_code` / `unit` | | | implícitos | no esquema B2 a unidade está no campo (D7) |
+| `year` | 2016–2023 | ✔ | sim | base 2016–2019 + 2020 + recuperação; 2024 incompleto |
+| `value` | | | sim | o número que se soma |
+| `flag` | (todas) | | talvez | não é filtro (A = 98,74%); guardada no esquema (D10) |
 
-Perguntas-guia:
-1. "Comércio alimentar" = todos os 558 produtos ou um subconjunto? Se subconjunto, com que campo e critério o filtram?
-2. Usam *Import* ou *Export*? Porquê? (Não os dois somados.)
-3. Para um "painel constante", que campo vos diz quem declarou em todos os anos?
-4. Quantas linhas, aproximadamente, esta pergunta tem de ler — poucas ou quase todas?
-
-Notas do grupo:
-
--
+Documentos B2 lidos: até 1.742.699 (52,5%) só com o sentido; 1.075.527 com algum ano no intervalo 2017–2023
+(`resultados/13_documentos_por_filtro.txt`; o subconjunto de produtos ainda reduz).
 
 ---
 
-## Parte 4 — P2 · Nichos de Portugal
+## Parte 4 — P2 · Nichos de Portugal (versão final, T3.1 — 2026-12-05)
 
 > **Em que produtos agrícolas entrou ou saiu Portugal do top 5 mundial de exportadores entre 2000 e 2023?**
-> Nicho = top 5 mundial (em quantidade, na unidade do produto) **e** RCA > 1 (em valor); 4 blocos de 6 anos;
-> dimensão do mercado mostrada + sensibilidade 0/10/50/100 M USD.
 
 | Campo | Fixo? (valor) | Varia? | Precisa? | Porquê |
 |---|---|---|---|---|
-| `reporter_code` | | | | |
-| `reporter` | | | | |
-| `partner_code` | | | | |
-| `partner` | | | | |
-| `item_code` | | | | |
-| `item_cpc_raw` | | | | |
-| `item` | | | | |
-| `element` | | | | |
-| `element_code` | | | | |
-| `year` | | | | |
-| `unit` | | | | |
-| `value` | | | | |
-| `flag` | | | | |
+| `reporter_code` | | ✔ | sim | todos os exportadores (o top 5 compara países) |
+| `reporter` | | | só no fim | nome (D8) |
+| `partner_code` | | | não | somam-se todos os destinos |
+| `partner` | | | não | — |
+| `item_code` | | ✔ | sim | top 5 e RCA produto a produto |
+| `item_cpc_raw` | | | não | o RCA usa todos os produtos agrícolas (D1 v5) |
+| `item` | | | só no fim | nome (D8) |
+| `element` | sentido = Export; quantidade **e** valor | | sim | quantidade → top 5; valor → RCA e dimensão do mercado; Export mantém a D5 e os números declarados por Portugal |
+| `element_code` / `unit` | unidade fixa dentro de cada produto (t; cabeças nos animais vivos) | | implícitos | D1 v7, D7 |
+| `year` | 2000–2023 | ✔ (4 blocos de 6 anos) | sim | D1 v6 |
+| `value` | | | sim | o número que se soma |
+| `flag` | (todas) | | talvez | não é filtro |
 
-Perguntas-guia:
-1. Para o top 5 e o RCA precisam só das linhas de Portugal, ou das de **todos** os exportadores? Então, o declarante
-   é fixo ou varia?
-2. O RCA usa o total exportado por Portugal e o total mundial. Que linhas entram nesses totais?
-3. O top 5 é "na unidade do produto": que campo garante que comparam toneladas com toneladas e cabeças com cabeças?
-4. O parceiro (destino) interessa para esta pergunta?
-
-Notas do grupo:
-
--
+Exportadores que deixam de declarar (ex.: Rússia 2022–2023): mantém-se Export e **assinalam-se** os produtos em que
+um país que deixou de declarar estava no top 5 do bloco anterior (proposta AlexandreAlface).
+Documentos B2 lidos: 1.576.974 (47,5%); 1.403.953 com algum ano em 2000–2023 (script 13).
 
 ---
 
-## Parte 5 — P3 · Exportações russas segundo os parceiros
+## Parte 5 — P3 · Exportações russas segundo os parceiros (versão final, T3.1 — 2026-12-05)
 
 > **Para onde foram as exportações agrícolas russas depois de 2022, segundo as declarações dos parceiros?**
 
-Definições ainda por decidir (`DECISOES.md`): períodos de comparação; tratamento de parceiros que deixam de declarar.
-
 | Campo | Fixo? (valor) | Varia? | Precisa? | Porquê |
 |---|---|---|---|---|
-| `reporter_code` | | | | |
-| `reporter` | | | | |
-| `partner_code` | | | | |
-| `partner` | | | | |
-| `item_code` | | | | |
-| `item_cpc_raw` | | | | |
-| `item` | | | | |
-| `element` | | | | |
-| `element_code` | | | | |
-| `year` | | | | |
-| `unit` | | | | |
-| `value` | | | | |
-| `flag` | | | | |
+| `reporter_code` | | ✔ | sim | quem compra = destino das exportações russas |
+| `reporter` | | | só no fim | nome (D8) |
+| `partner_code` | **185** (Russian Federation) | | sim | a Rússia só aparece como parceiro em 2022–2024 |
+| `partner` | | | não | é sempre a Rússia |
+| `item_code` | (todos os produtos agrícolas) | | sim | agrupar por produto ou não: T3.2 (Fase 2) |
+| `item_cpc_raw` | | | não | todos os produtos |
+| `item` | | | só no fim | nome (D8) |
+| `element` | sentido = Import; quantidade **e** valor | | sim | sempre as declarações dos parceiros (CIF) em todos os anos → série comparável |
+| `element_code` / `unit` | | | implícitos | D7 |
+| `year` | 2017–2023 | ✔ | sim | base antes de 2022; períodos exatos na T3.2 (Fase 2) |
+| `value` | | | sim | o número que se soma |
+| `flag` | | ✔ | **sim** | Veracidade: dados dos parceiros oficiais (A) vs estimados/imputados (E/I) — argumento mppc-dev |
 
-Perguntas-guia:
-1. A Rússia não declara em 2022–2024. Em que campo aparece a Rússia nas linhas de que precisam?
-2. Então que `element` usam — e que consequência tem isso nos valores (CIF/FOB)?
-3. Para comparar com antes de 2022, usam as declarações da própria Rússia (até 2021) ou as dos parceiros em todos os
-   anos? Porquê? (Pensem em comparar "maçãs com maçãs".)
-4. A `flag` dos parceiros interessa aqui?
-
-Notas do grupo:
-
--
+Documentos B2 lidos: 15.628 (0,5%) — a única pergunta seletiva (script 13).
 
 ---
 
-## Parte 6 — Comparação e conclusão para o modelo de documentos
+## Parte 6 — Comparação e conclusão para o modelo de documentos (versão final, T3.1 — 2026-12-05)
 
-| Pergunta | Filtro principal (fixo) | O que varia / se agrupa | Linhas lidas (poucas / muitas / quase todas) |
+| Pergunta | Filtro ao nível do documento | O que varia / se agrupa | Documentos B2 lidos (script 13) |
 |---|---|---|---|
-| P1 | | | |
-| P2 | | | |
-| P3 | | | |
+| P1 | `sentido` = Import + lista de `item_code` | declarante (painel), ano 2016–2023 | muitos: até 52,5% |
+| P2 | `sentido` = Export | declarante, produto, blocos de anos | muitos: 47,5% |
+| P3 | `partner_code` = 185 + `sentido` = Import | declarante, ano | poucos: 0,5% |
 
-1. As três perguntas filtram pelo **mesmo** campo, ou por campos diferentes? O que isso diz sobre os índices?
-2. Alguma pergunta precisa de quantidade **e** valor do mesmo fluxo ao mesmo tempo? Isso favorece ter os dois no
-   mesmo documento?
-3. Dos modelos em discussão (por observação · por série · por fluxo bilateral · outro), qual serve melhor as três? Qual
-   penaliza qual pergunta?
-
-Conclusão do grupo (vai para a D5 do `DECISOES.md`):
-
--
+Conclusão (grupo): **B2 confirmado** — as três perguntas usam quantidade e valor do mesmo fluxo, que no B2 estão no
+mesmo documento (A e B1 separam-nos; C não é precisa). Filtros diferentes → índices por pergunta onde compensam:
+`{partner_code, sentido}` (P3), chave única `{reporter_code, partner_code, item_code, sentido}`, e candidatos a medir
+na T5.3 (`{sentido, item_code}` para a P1; anos da lista). Detalhe e alternativas: `DECISOES.md`, D10.

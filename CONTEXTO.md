@@ -40,6 +40,10 @@ FAOSTAT Detailed Trade Matrix (comércio agrícola bilateral), release de 18/12/
 | Nomes repetidos | ~2,4 GiB de texto no modelo A (49,4 bytes/linha) vs ~15 KB em referência | `11_custo_nomes.txt` |
 | Modelo B2 / C | 3.319.673 docs (máx. 39 anos) / 18.740.781 docs, **40,2%** com os dois lados | `12_tamanho_modelos.txt` |
 | CPC | hierárquico: cereais em grão começam por `011`; 23 produtos com códigos `F…` | `02_perfil.txt`, ficha |
+| Documentos B2 por filtro | P1 Import 1.742.699 (52,5%); P2 Export 1.576.974 (47,5%); P3 Import + Rússia (185) 15.628 (0,5%) | `13_documentos_por_filtro.txt` |
+| Painel constante (Import value, até 2023) | início 2010 → 97; 2015 → 124; **2016 → 130**; 2017 → 135 (160 declarantes em 2019) | `14_tendencia_pre_pandemia.txt` |
+| Quantidades suspeitas | *Crude organic material n.e.c.*: Colômbia exporta 3.570 Mt em 2004; Japão ~250 Mt e África do Sul ~190 Mt importadas em 2012–2013 | `14_…` |
+| Total de 2020 (todos os produtos, painel 2010–2023) | **não caiu**: Import +4,2% em valor, +3,7% em toneladas | `14_…` |
 
 ## Decisões
 
