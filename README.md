@@ -73,3 +73,5 @@ Todos os comandos correm a partir da raiz do projeto. Os dados não estão no Gi
 14. `analises/13_documentos_por_filtro.py` — nº de documentos B2 que os filtros de P1, P2 e P3 selecionam (T3.1)
 15. `analises/14_tendencia_pre_pandemia.py` — painel constante por ano de início, tendência de Import/Export antes de 2020 e origem dos saltos em toneladas (base da P1)
 16. `analises/15_ingestao_incremental.py` — carga incremental no B2 por ano de referência (documentos criados vs alterados por ano) e documentos da coleção C por ano (T3.3, D2)
+17. `analises/16_esquema_campos.py` — factos para o esquema final (T3.5): medidas e flags em cada ano do B2, tipos e máximos, unidades por produto, tabelas de códigos (M49, CPC, nomes) e tamanho BSON do B2 em variantes (`_id`, nomes, tipos, flag, campos da D2)
+18. `analises/17_validacao_jsonschema.py` — testa a proposta de validadores `$jsonSchema` da T3.5 (`modelacao/T3.5_propostas/AlexandreAlface_validadores.json`) com dados reais num MongoDB local (base temporária): documentos reais aceites, casos de erro rejeitados, tempo com e sem validador

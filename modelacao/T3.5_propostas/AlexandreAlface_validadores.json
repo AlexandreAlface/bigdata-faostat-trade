@@ -1,0 +1,124 @@
+{
+  "_comentario": "Proposta do tutor (IA) para a T3.5, pedida por AlexandreAlface (2026-12-05), por confirmar. Validadores $jsonSchema das 5 coleções; testados com dados reais em analises/17_validacao_jsonschema.py. Usar com validationLevel 'strict' e validationAction 'error' (as omissões do MongoDB, G8).",
+  "b2": {
+    "$jsonSchema": {
+      "bsonType": "object",
+      "title": "B2: um documento por declarante + parceiro + produto + sentido (D5)",
+      "required": ["_id", "reporter_code", "partner_code", "item_code", "flow", "years"],
+      "additionalProperties": false,
+      "properties": {
+        "_id": { "bsonType": "objectId" },
+        "reporter_code": { "bsonType": "int", "minimum": 1, "maximum": 4999, "description": "código FAO do país declarante (paises._id); os agregados (>= 5000) não entram" },
+        "partner_code": { "bsonType": "int", "minimum": 1, "maximum": 4999, "description": "código FAO do país parceiro (paises._id)" },
+        "item_code": { "bsonType": "int", "minimum": 1, "description": "código FAO do produto (produtos._id)" },
+        "flow": { "enum": ["Import", "Export"], "description": "sentido: Import (declarado pelo importador, CIF) ou Export (pelo exportador, FOB)" },
+        "years": {
+          "bsonType": "array",
+          "minItems": 1,
+          "description": "um elemento por ano com dados",
+          "items": {
+            "bsonType": "object",
+            "required": ["year", "quantity", "value_1000usd", "load_id"],
+            "additionalProperties": false,
+            "properties": {
+              "year": { "bsonType": "int", "minimum": 1986, "description": "ano de referência; sem máximo, porque cada release traz um ano novo (D2)" },
+              "quantity": {
+                "bsonType": "object",
+                "additionalProperties": false,
+                "description": "{} quando não há quantidade; nunca 0 nem NaN no lugar de uma quantidade em falta",
+                "properties": {
+                  "t": { "bsonType": "double", "minimum": 0, "description": "toneladas" },
+                  "head": { "bsonType": ["int", "long"], "minimum": 0, "description": "cabeças (An; 1000 An x 1000) (D7)" },
+                  "number": { "bsonType": ["int", "long"], "minimum": 0, "description": "unidade No da FAO (só Bees)" }
+                }
+              },
+              "value_1000usd": { "bsonType": ["int", "long"], "minimum": 0, "description": "valor em milhares de USD; inteiro" },
+              "flag_value": { "enum": ["E", "I", "X"], "description": "flag do valor, só quando não é A (ausente = A)" },
+              "flag_t": { "enum": ["E", "I", "X"], "description": "flag das toneladas, só quando não é A" },
+              "flag_head": { "enum": ["E", "I", "X"], "description": "flag das cabeças, só quando não é A" },
+              "flag_number": { "enum": ["E", "I", "X"], "description": "flag da unidade No, só quando não é A" },
+              "load_id": { "bsonType": "int", "minimum": 1, "description": "_id da carga que escreveu este ano (cargas._id)" },
+              "removed_in": { "bsonType": "date", "description": "soft delete: data do release em que o valor deixou de vir" }
+            }
+          }
+        }
+      }
+    }
+  },
+  "paises": {
+    "$jsonSchema": {
+      "bsonType": "object",
+      "title": "Países (D8): só os 221 países com dados; sem agregados regionais",
+      "required": ["_id", "name", "m49"],
+      "additionalProperties": false,
+      "properties": {
+        "_id": { "bsonType": "int", "minimum": 1, "maximum": 4999, "description": "código FAO do país" },
+        "name": { "bsonType": "string", "minLength": 1, "description": "nome como vem nos dados" },
+        "m49": { "bsonType": "string", "pattern": "^[0-9]{3}$", "description": "código M49 da ONU, 3 dígitos em texto (mantém o zero inicial)" }
+      }
+    }
+  },
+  "produtos": {
+    "$jsonSchema": {
+      "bsonType": "object",
+      "title": "Produtos (D8): os 572 da lista da FAO, incluindo os 14 ainda sem dados",
+      "required": ["_id", "name", "cpc", "quantity_units"],
+      "additionalProperties": false,
+      "properties": {
+        "_id": { "bsonType": "int", "minimum": 1, "description": "código FAO do produto (item_code)" },
+        "name": { "bsonType": "string", "minLength": 1 },
+        "cpc": { "bsonType": "string", "pattern": "^[0-9A-Za-z.]{4,8}$", "description": "código CPC em texto, sem o apóstrofo (prefixos para a P1)" },
+        "quantity_units": {
+          "bsonType": "array",
+          "uniqueItems": true,
+          "items": { "enum": ["t", "head", "number"] },
+          "description": "campos de quantity que o produto usa nos dados; [] se ainda não há dados"
+        }
+      }
+    }
+  },
+  "cargas": {
+    "$jsonSchema": {
+      "bsonType": "object",
+      "title": "Diário das cargas (D2)",
+      "required": ["_id", "release", "release_type", "years_loaded", "started_at"],
+      "additionalProperties": false,
+      "properties": {
+        "_id": { "bsonType": "int", "minimum": 1, "description": "número da carga (B2: years.load_id)" },
+        "release": { "bsonType": "date", "description": "data de publicação do release na FAO, meia-noite UTC" },
+        "release_type": { "enum": ["full", "revision", "partial"], "description": "tipos da fonte D3" },
+        "years_loaded": { "bsonType": "array", "minItems": 1, "items": { "bsonType": "int", "minimum": 1986 } },
+        "started_at": { "bsonType": "date", "description": "início da carga, com hora" },
+        "finished_at": { "bsonType": "date", "description": "fim da carga; ausente = carga que não terminou" },
+        "source_files": {
+          "bsonType": "array",
+          "items": {
+            "bsonType": "object",
+            "required": ["file", "sha256"],
+            "additionalProperties": false,
+            "properties": {
+              "file": { "bsonType": "string" },
+              "sha256": { "bsonType": "string", "pattern": "^[0-9a-f]{64}$" }
+            }
+          }
+        },
+        "rows_read": { "bsonType": ["int", "long"], "minimum": 0 },
+        "docs_created": { "bsonType": ["int", "long"], "minimum": 0 },
+        "docs_updated": { "bsonType": ["int", "long"], "minimum": 0 },
+        "entries_removed": { "bsonType": ["int", "long"], "minimum": 0 }
+      }
+    }
+  },
+  "flags": {
+    "$jsonSchema": {
+      "bsonType": "object",
+      "title": "Flags da FAO (resposta 9)",
+      "required": ["_id", "description"],
+      "additionalProperties": false,
+      "properties": {
+        "_id": { "bsonType": "string", "pattern": "^[A-Z]$", "description": "código da flag" },
+        "description": { "bsonType": "string", "minLength": 1 }
+      }
+    }
+  }
+}

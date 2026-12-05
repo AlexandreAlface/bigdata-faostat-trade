@@ -1,0 +1,293 @@
+######## Controlo
+
+== Entradas de ano do B2 (script 15: 26.313.458) e documentos (script 12: 3.319.673)
+ entradas_de_ano  linhas_parquet  max_linhas_por_entrada  documentos_b2
+        26313458      52410630.0                       3        3319673
+
+######## A. Medidas presentes em cada entrada de ano
+
+== Combinações de medidas na mesma entrada (documento B2 + ano)
+ medidas_na_entrada  entradas    pct
+          valor + t  25690740 97.633
+              valor    318128  1.209
+         valor + An    133814  0.509
+     valor + t + An     66776  0.254
+    valor + 1000 An     62568  0.238
+valor + t + 1000 An     35066  0.133
+         valor + No      6366  0.024
+
+== Entradas sem valor; só com valor; An e 1000 An na mesma entrada (colisão ao converter para cabeças)
+ entradas_sem_valor  so_valor  an_e_1000an_juntos  dos_quais_an_igual_1000an_x1000
+                0.0  318128.0                 0.0                              0.0
+
+== Exemplos de An e 1000 An na mesma entrada (se houver)
+Empty DataFrame
+Columns: [r, p, i, s, y, an, kan, kan_x1000]
+Index: []
+
+######## B. Flags
+
+== Flag por medida
+                 medida flag        n    pct
+                     No    A     6315 99.199
+                     No    E        6  0.094
+                     No    I       15  0.236
+                     No    X       30  0.471
+cabeças (An ou 1000 An)    A   289705 97.143
+cabeças (An ou 1000 An)    E      125  0.042
+cabeças (An ou 1000 An)    I     2705  0.907
+cabeças (An ou 1000 An)    X     5689  1.908
+                      t    A 25318102 98.160
+                      t    E   169545  0.657
+                      t    I   182894  0.709
+                      t    X   122041  0.473
+                  valor    A 26134228 99.319
+                  valor    E   166460  0.633
+                  valor    I      380  0.001
+                  valor    X    12390  0.047
+
+== Flags distintas dentro da mesma entrada de ano
+ medidas_na_entrada  flags_distintas  entradas
+                  1                1    318128
+                  2                1  25587098
+                  2                2    306390
+                  3                1     98904
+                  3                2      2937
+                  3                3         1
+
+== Entradas com flag do valor diferente da flag das toneladas
+flag_valor flag_t  entradas
+         A      I    182750
+         A      X    112249
+         A      E      3176
+         X      A      2245
+         I      A       272
+         E      A        82
+         X      I        40
+         E      X         6
+         I      X         4
+         X      E         1
+
+== Entradas com flag do valor diferente da flag das cabeças
+flag_valor flag_cabecas  entradas
+         A            X      5566
+         A            I      2697
+         A            E       125
+         X            A        72
+         I            A         7
+         E            A         2
+         X            I         1
+
+== Entradas com flag das toneladas diferente da flag das cabeças
+flag_t flag_cabecas  entradas
+     A            I      2705
+     A            X       216
+     A            E         5
+
+== Flags distintas dentro do mesmo documento B2 (todos os anos e medidas)
+ flags_distintas_no_documento  documentos   pct
+                            1     3150270 94.90
+                            2      160051  4.82
+                            3        8769  0.26
+                            4         583  0.02
+
+######## C. Tipos e limites dos valores (int32 vai até 2.147.483.647)
+
+== Por medida: zeros, não inteiros, mínimo, máximo, acima do int32
+                           medida        n     zeros  nao_inteiros  minimo       maximo  acima_de_int32
+                     No (abelhas)     6366    5103.0           0.0     0.0  196483761.0             0.0
+cabeças vindas de 1000 An (x1000)    97634   19062.0           0.0     0.0  827558000.0             0.0
+             cabeças vindas de An   200590   19973.0           0.0     0.0  871686800.0             0.0
+                                t 25792582 3162738.0    10214144.0     0.0 2579549000.0             1.0
+                 valor (1000 USD) 26313458 3254882.0           0.0     0.0   40954090.0             0.0
+
+== Casas decimais significativas no texto original (value_raw tem sempre 6)
+    unit  casas_decimais_significativas   linhas
+ 1000 An                              0    97634
+1000 USD                              0 26313458
+      An                              0   200590
+      No                              0     6366
+       t                              0 15578438
+       t                              1  1697225
+       t                              2  8516919
+
+== O double do Parquet reproduz o texto original com 6 casas?
+  linhas  double_difere_do_texto
+52410630                     0.0
+
+######## D. Limites das chaves
+
+== Anos, códigos e sentido
+ ano_min  ano_max  max_reporter  max_partner  max_item valores_sentido
+    1986     2024           299          299      1296  Export, Import
+
+== Anos por documento B2
+ max_anos_por_documento  media_anos_por_documento
+                     39                      7.93
+
+######## E. Abelhas (No) e unidades de quantidade por produto
+
+== Produtos com a unidade No e todas as suas unidades
+ item_code item     unit  linhas
+      1181 Bees 1000 USD    6366
+      1181 Bees       No    6366
+
+== Produtos por conjunto de unidades de quantidade (até 6 exemplos)
+unidades_de_quantidade  produtos                                                                                                                                                                                                                                                                                                                                                                                          exemplos_ate_6
+                     t       538 Abaca, manila hemp, raw | Almonds, in shell | Almonds, shelled | Animal oils and fats n.e.c. | Animal or vegetable fats and oils and their fractions, chemically modified, except those hydrogenated, inter-esterified, re-esterified or elaidinized; inedible mixtures or preparations of animal or vegetable fats or oils | Anise, badian, coriander, cumin, caraway, fennel and juniper berries, raw
+                An + t        10                                                                                                                                                                                                                                                                                                                                                      Asses | Buffalo | Camels | Cattle | Goats | Horses
+           1000 An + t         6                                                                                                                                                                                                                                                                                                                                    Chickens | Ducks | Geese | Other birds | Rabbits and hares | Turkeys
+                    No         1                                                                                                                                                                                                                                                                                                                                                                                                    Bees
+                    An         1                                                                                                                                                                                                                                                                                                                                                                              Other live animals, n.e.c.
+      1000 An + An + t         1                                                                                                                                                                                                                                                                                                                                                                                           Other rodents
+      (sem quantidade)         1                                                                                                                                                                                                                                                                                                                                                                     Other live animals non food, n.e.c.
+
+######## F. Tabelas de códigos da FAO (ficheiros *_ReporterCountries/PartnerCountries/ItemCodes/Flags.csv)
+
+== Linhas das listas
+            lista  linhas  agregados_ge_5000
+lista declarantes     232               34.0
+  lista parceiros     255               34.0
+   lista produtos     572                NaN
+
+== Países (sem agregados) nas listas vs nos dados (declarante ou parceiro)
+ paises_nas_listas  paises_nos_dados  codigos_com_2_nomes_ou_m49_nos_dados
+               221               221                                     0
+
+== Países nas listas sem nenhuma linha nos dados
+Empty DataFrame
+Columns: [c, nome]
+Index: []
+
+== Mesmo código nas listas de declarantes e de parceiros: M49 e nome iguais?
+ codigos_nas_duas_listas  mesmo_m49  mesmo_nome
+                     198      198.0       198.0
+
+== Formato do M49 (sem o apóstrofo)
+ digitos  so_digitos  paises  comecam_por_zero exemplo_min exemplo_max
+       3        True     221              25.0        '004        '894
+
+== Nomes e M49 dos países: lista vs dados
+ paises_com_dados  nome_igual  so_difere_em_ponto_e_virgula  outras_diferencas  m49_diferente
+              221       217.0                           4.0                0.0            0.0
+
+== Exemplos de nomes de países diferentes
+  c                nome_lista                nome_dados
+ 41           China; mainland           China, mainland
+ 96      China; Hong Kong SAR      China, Hong Kong SAR
+128          China; Macao SAR          China, Macao SAR
+214 China; Taiwan Province of China, Taiwan Province of
+
+== Formato do CPC (sem o apóstrofo)
+ produtos_lista  produtos_dados  cpc_comeca_por_F  cpc_comeca_por_zero  cpc_com_ponto  cpc_min_caracteres  cpc_max_caracteres
+            572             558              23.0                246.0          332.0                   4                   8
+
+== Produtos: lista vs dados
+ produtos_com_dados  cpc_igual  nome_igual  so_difere_em_ponto_e_virgula  outras_diferencas
+                558      558.0       323.0                         230.0                5.0
+
+== Exemplos de nomes de produtos diferentes
+ c                                        nome_lista                                        nome_dados
+18 Uncooked pasta; not stuffed or otherwise prepared Uncooked pasta, not stuffed or otherwise prepared
+29                             Rice; milled (husked)                             Rice, milled (husked)
+30              Rice; paddy (rice milled equivalent)              Rice, paddy (rice milled equivalent)
+31                                      Rice; milled                                      Rice, milled
+32                                      Rice; broken                                      Rice, broken
+46                                   Barley; pearled                                   Barley, pearled
+
+== Produtos cujos nomes diferem em mais do que ';' -> ','
+   c                                                                                                                                                                                                                   nome_lista                                                                                                                                                                                                                   nome_dados
+ 160                                                                                                      Refined cane or beet sugar; in solid form; containing added flavouring or colouring matter; maple sugar and maple syrup                                                                                                      Refined cane or beet sugar, in solid form, containing added flavouring or colouring matter; maple sugar and maple syrup
+ 634                                                                                          Undenatured ethyl alcohol of an alcoholic strength by volume of less than 80% vol; spirits; liqueurs and other spirituous beverages                                                                                          Undenatured ethyl alcohol of an alcoholic strength by volume of less than 80% vol; spirits, liqueurs and other spirituous beverages
+ 831                                                                                     Other manufactured tobacco and manufactured tobacco substitutes; "homogenized" or "reconstituted" tobacco; tobacco extracts and essences                                                                                     Other manufactured tobacco and manufactured tobacco substitutes; 'homogenized' or 'reconstituted' tobacco; tobacco extracts and essences
+1164                                                                                                           Other meat and edible meat offal; salted; in brine; dried or smoked; edible flours and meals of meat or meat offal                                                                                                           Other meat and edible meat offal, salted, in brine, dried or smoked; edible flours and meals of meat or meat offal
+1274 Animal or vegetable fats and oils and their fractions; chemically modified; except those hydrogenated; inter-esterified; re-esterified or elaidinized; inedible mixtures or preparations of animal or vegetable fats or oils Animal or vegetable fats and oils and their fractions, chemically modified, except those hydrogenated, inter-esterified, re-esterified or elaidinized; inedible mixtures or preparations of animal or vegetable fats or oils
+
+== Produtos da lista sem dados
+   c       cpc                                  nome
+  86 '24310.04               Beer of sorghum; malted
+  95 '23120.08                        Flour of fonio
+  96 '39120.10                         Bran of fonio
+ 241 '23999.03                             Soya curd
+ 312 '01499.07                    Kapokseed; shelled
+ 538 '21439.06                         Juice of plum
+ 639 '01919.91             Other grasses; for forage
+ 640 '01919.03                    Clover; for forage
+ 643 '01919.92             Other legumes; for forage
+ 908 '22110.03                    Reconstituted milk
+ 957 '02951.03      Raw hides and skins of buffaloes
+ 995    '02953 Raw hides and skins of sheep or lambs
+1025    '02954  Raw hides and skins of goats or kids
+1136 '02959.08               Hides of camels; n.e.c.
+
+== Nomes com caracteres não ASCII e tamanho máximo (bytes UTF-8), nos dados
+  tabela  nomes_nao_ascii  max_bytes_nome
+  países              3.0              52
+produtos              2.0             220
+
+== Tabela de flags da FAO
+Flag                         Description
+   A                     Official figure
+   E                     Estimated value
+   I Value imputed by a receiving agency
+   X   Figure from external organization
+
+(partes A-F: 7 s)
+
+######## H. Comportamento do MongoDB em casos que decidem o esquema (base temporária, apagada no fim)
+MongoDB 8.0.38
+
+== $sum de quantity.t (6 documentos de teste: t=10, t=0, quantity={}, sem quantity, quantity=null, t=NaN)
+todos os 6: soma = nan (6 documentos)
+sem o NaN: soma = 10.0 (5 documentos)
+
+== Que documentos apanha cada filtro
+{'quantity.t': null}                   -> ['quantity = null', 'quantity = {}', 'sem quantity']
+{'quantity.t': {'$exists': false}}     -> ['quantity = null', 'quantity = {}', 'sem quantity']
+{'quantity': {'$exists': false}}       -> ['sem quantity']
+{'quantity': null}                     -> ['quantity = null', 'sem quantity']
+{'quantity.t': 0}                      -> ['t = 0']
+
+== _id composto: a ordem dos campos conta?
+find(_id = {reporter_code: 2, partner_code: 9}) -> 1 documento(s)
+find(_id = {partner_code: 9, reporter_code: 2}) -> 0 documento(s)
+upsert com o _id na outra ordem -> a coleção fica com 2 documento(s)
+campos de topo + índice único: 2 upserts com os campos em ordens diferentes -> 1 documento(s)
+
+== $jsonSchema: o valor 85 enviado como int (85) ou como double (85.0)
+bsonType 'int'              -> 85: aceite; 85.0: REJEITADO
+bsonType 'double'           -> 85: REJEITADO; 85.0: aceite
+bsonType ['int', 'long']    -> 85: aceite; 85.0: REJEITADO
+bsonType 'number'           -> 85: aceite; 85.0: aceite
+
+== Índice único {partner_code, sentido, reporter_code, item_code}
+a mesma chave outra vez (campos escritos noutra ordem) -> REJEITADA (DuplicateKeyError)
+find({'partner_code': 185, 'sentido': 'Import'}) -> plano: FETCH <- IXSCAN(unico_partner_sentido_reporter_item)
+find({'partner_code': 185}) -> plano: FETCH <- IXSCAN(unico_partner_sentido_reporter_item)
+find({'sentido': 'Import'}) -> plano: COLLSCAN
+
+(base t35_teste_esquema apagada)
+
+######## G. Tamanho BSON do B2 inteiro, por variante (codificador bson do pymongo; sem compressão)
+Cada variante difere da V1 num só ponto. O tamanho não depende do valor do ObjectId nem das datas (fixos aqui).
+Cabeças = An, ou 1000 An x 1000 (D7). Quantidades e valor como double (como vêm do Parquet), salvo na V3.
+
+Documentos codificados: 3,319,673; valores não inteiros (ficam double na V3): 0
+
+var   total (MiB)  vs V1 (MiB)    vs V1  bytes/doc  maior doc (bytes)  descrição
+V1        2,067.7         +0.0    +0.0%      653.1              3,180  base: _id ObjectId + 4 campos de topo; nomes da D7/D10; sem flag, sem campos da D2
+V2        2,045.6        -22.2    -1.1%      646.1              3,173  V1 com _id = {reporter_code, partner_code, item_code, sentido} (sem os 4 campos de topo)
+V3        1,967.3       -100.4    -4.9%      621.4              3,024  V1 com valor_1000usd inteiro (int32) quando o valor é inteiro
+V4        2,368.9       +301.1   +14.6%      748.2              3,648  V1 + 1 flag por ano (campo `flag`)
+V5        2,869.6       +801.8   +38.8%      906.4              4,816  V1 + 1 flag por medida (`flag_valor`, `flag_t`, `flag_cabecas`, `flag_n`)
+V6        3,171.9     +1,104.2   +53.4%    1,001.9              4,896  V1 + `release` texto "2025-12-23" + `data_carga` Date, em cada ano
+V7        2,996.2       +928.5   +44.9%      946.4              4,623  V1 + `release` Date + `data_carga` Date, em cada ano
+V8        1,339.8       -727.9   -35.2%      423.2              1,970  V1 com nomes de 1 letra (r, p, i, s, a, y, q{t, c, n}, v)
+V9        2,077.3         +9.6    +0.5%      656.2              4,073  V5 mas só quando a flag não é A (ausente = A)
+V10       2,105.7        +38.0    +1.8%      665.1              3,192  V1 + 1 flag por documento (campo `flag` no topo)
+V11       2,394.0       +326.2   +15.8%      756.2              3,687  V1 + `load_id` int32 em cada ano (número da carga; release e data ficam na coleção cargas)
+V12       2,594.7       +527.0   +25.5%      819.6              3,999  V1 + `load_id` ObjectId em cada ano (_id do documento da carga)
+VF        2,249.8       +182.1    +8.8%      710.6              4,344  esquema decidido por AlexandreAlface na T3.5 (nomes em inglês, inteiros, quantity {} quando falta, flags só quando não são A, load_id int)
+
+Limite de um documento BSON: 16,777,216 bytes (16 MiB).
+(parte G: 313 s)
