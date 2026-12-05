@@ -26,7 +26,7 @@ fluxo estão em **linhas diferentes**.
 
 > **Nota (2026-12-05):** estes exemplos são anteriores às decisões. Escolhido: **B2** (D5), com
 > `quantidade: {t, cabecas}` e `valor_1000usd` (D7), só códigos nos documentos (D8), `flag` guardada (D10).
-> Os exemplos ficam como histórico da comparação.
+> Os exemplos ficam como histórico da comparação. **Esquema final (nomes em inglês, tipos, índices): D11.**
 
 Todos os números abaixo são **reais** (tirados do Parquet). Nenhum modelo está escolhido: são para comparar.
 Nomes dos campos, tipos, limpeza do apóstrofo e o `_id` também são decisões em aberto — aqui usam-se os nomes do Parquet

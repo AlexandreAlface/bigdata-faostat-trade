@@ -49,10 +49,17 @@ FAOSTAT Detailed Trade Matrix (comércio agrícola bilateral), release de **23/1
 | Carga de 2024 em B2 (por ano de referência) | altera 941.016 documentos (94,5%), cria 55.294; 2.323.363 não tocados | `15_ingestao_incremental.txt` |
 | Entradas de ano em B2 | 26.313.458 (7,93 por documento) — custo de campos por ano (`release`, data de carga) | `15_…` |
 | Coleção C por ano | 2024: 718.345 de 18.740.781 documentos (3,8%) — o que um ano novo regenera | `15_…` |
+| Medidas em cada ano do B2 | valor + t 97,6%; só valor 318.128 (1,2%); **nenhum ano sem valor**; `An` e `1000 An` nunca no mesmo ano | `16_esquema_campos.txt` |
+| Tipos dos valores | valor: todos inteiros (máx. 40.954.090); t: 39,6% não inteiros, ≤ 2 casas, máx. 2.579.549.000 (> int32); cabeças e `No` inteiros; o double do Parquet reproduz o texto nas 52,4 M linhas | `16_…` |
+| Flags dentro do mesmo ano / documento | 309.328 anos (1,18%) com flags diferentes entre medidas (valor A + t I: 182.750); 169.403 documentos (5,1%) com mais de uma flag; flag I: 0,001% no valor vs 0,709% nas toneladas | `16_…` |
+| Tabelas de códigos | 221 países nas listas = 221 nos dados (34 agregados, sem dados); M49 com 3 dígitos (25 com zero inicial); 572 produtos na lista, 558 com dados; CPC: 246 com zero inicial, 23 `F…`, 332 com ponto, 1 com `f` final; nomes da lista ≠ dados só na pontuação | `16_…`, `17_…` |
+| Tamanho BSON do B2 (esquema D11) | 2.249,8 MiB sem compressão nem índices; 711 bytes/doc; maior 4.344 bytes | `16_…` (VF) |
+| Comportamento do MongoDB (medido) | `_id` composto: a ordem dos campos conta (*upsert* noutra ordem duplica); um NaN faz o `$sum` dar NaN; `bsonType: "int"` rejeita `85.0` | `16_…` (parte H) |
+| Validadores da D11 | 0 documentos reais rejeitados; 23/23 casos de erro; inserção ~2× mais lenta com validador (amostra de 34.870 docs) | `17_validacao_jsonschema.txt` |
 
 ## Decisões
 
-Estão **só** no `DECISOES.md` (D0–D10: o que se decidiu, alternativas, porquê e estado). Não se copiam para aqui,
+Estão **só** no `DECISOES.md` (D0–D11: o que se decidiu, alternativas, porquê e estado). Não se copiam para aqui,
 para não haver duas versões. Termos usados lá: P1/P2/P3 (perguntas), modelos A/B1/B2/C (ver
 `modelacao/padroes_de_acesso.md`).
 
@@ -70,12 +77,15 @@ para não haver duas versões. Termos usados lá: P1/P2/P3 (perguntas), modelos 
 - Somar Import + Export conta o mesmo fluxo a dobrar; Import = CIF (importador), Export = FOB (exportador).
 - Ausência de linha ≠ zero. 2024 incompleto. Valores em milhares de USD nominais.
 - Nunca somar unidades diferentes. Nomes diferem da tabela de códigos só em pontuação → usar códigos.
+- O Parquet dá todos os valores como double: converter para inteiro antes de gravar (o validador `int` rejeita
+  `85.0`). Valores em falta do pandas são NaN: nunca os gravar (um NaN estraga o `$sum`; o validador rejeita-o).
 
 ## Ambiente
 
 - Python: `.venv/bin/python` (duckdb, pandas, pyarrow, pymongo; ver `requirements.txt`).
 - MongoDB **8.0.38** (medido 2026-12-05, máquina do AlexandreAlface): contentor Podman `mongodb` (imagem `mongo:8.0`,
   volume `mongodb-data`), em `127.0.0.1:27017`, **sem autenticação**; `pymongo` 4.20.2 liga-se. Já existe uma base
-  `mestrado` que não é deste projeto — usar um nome próprio (T3.5). Contentor criado à mão: o colega precisa do seu
+  `mestrado` que não é deste projeto — usar um nome próprio (por decidir na T3.7/T3.8, D11). Os scripts 16 (parte H) e
+  17 criam e apagam bases temporárias `t35_teste_*`. Contentor criado à mão: o colega precisa do seu
   (→ `docker-compose`, T5.2). Docker e Podman disponíveis. Máquina: 31 GiB RAM, 20 CPUs, ~880 GB livres.
 - Repositório: GitHub privado `AlexandreAlface/bigdata-faostat-trade`, colaborador `mppc-dev`.

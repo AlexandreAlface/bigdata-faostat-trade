@@ -1,5 +1,5 @@
 {
-  "_comentario": "Proposta do tutor (IA) para a T3.5, pedida por AlexandreAlface (2026-12-05), por confirmar. Validadores $jsonSchema das 5 coleções; testados com dados reais em analises/17_validacao_jsonschema.py. Usar com validationLevel 'strict' e validationAction 'error' (as omissões do MongoDB, G8).",
+  "_comentario": "Proposta do tutor (IA) para a T3.5, pedida por AlexandreAlface (2026-12-05), aceite sem alterações — decisão D11. Validadores $jsonSchema das 5 coleções; testados com dados reais em analises/17_validacao_jsonschema.py. Usar com validationLevel 'strict' e validationAction 'error' (as omissões do MongoDB, G8).",
   "b2": {
     "$jsonSchema": {
       "bsonType": "object",

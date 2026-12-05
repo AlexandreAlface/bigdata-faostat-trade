@@ -135,6 +135,12 @@ Estados: **em aberto** · **decidida** · **revista** (nunca apagar uma decisão
     bilateral** (adaptação), a decidir na Fase 2 depois de medir os dois níveis (`comparacao.md`, secção 5).
   - **Limitação (dois atrasos):** o atraso da **fonte** (~1 ano, FAO) não muda; a proposta reduz o atraso de
     **ingestão** (publicação → base atualizada), sem recarga completa nem duplicados.
+- *Revisão (2026-12-05, T3.5 — ver D11):* em cada ano da lista guarda-se **`load_id`** (int, a carga que escreveu
+  esse ano) em vez de `release` + data de carga; o `release` (Date, data de publicação) e as horas de início e fim
+  ficam **uma vez** no documento da carga (`cargas`). Serve as mesmas três necessidades — de que release veio cada
+  valor; o que a última carga mudou (regenerar C); o que a última carga completa não tocou (*soft delete*) — com
+  +326,2 MiB de BSON em vez de +928,5 MiB (`resultados/16_esquema_campos.txt`). Rejeitado: data de carga só com o
+  dia (duas cargas no mesmo dia, como na demonstração, não se distinguiriam). *Soft delete* = campo `removed_in`.
 
 ## D3 — Versionamento / revisões
 - Estado: **decidida** (2026-12-05) — resolvida pela D2: `release` e data de carga em cada ano + coleção `cargas`;
@@ -142,6 +148,8 @@ Estados: **em aberto** · **decidida** · **revista** (nunca apagar uma decisão
 - Estado anterior: em aberto.
 - Problema: só existe um release; não se podem inventar revisões. Mantém-se: as revisões citam-se da fonte D3,
   não se demonstram com os nossos dados.
+- *Nomes e tipos (2026-12-05, T3.5):* ver D11 e a revisão da D2 — `years.load_id`, `cargas.release` (Date),
+  `years.removed_in` (Date).
 
 ## D4 — CAP/BASE durante cargas incrementais
 - Estado: **em aberto**
@@ -200,6 +208,9 @@ Estados: **em aberto** · **decidida** · **revista** (nunca apagar uma decisão
 - Alternativa rejeitada: lista `[{valor, unidade}]` com as unidades originais (mais fiel ao CSV, mais difícil de
   consultar e somar).
 - Consequência: a conversão `1000 An` → cabeças é um passo da **preparação dos dados** (descrever no relatório).
+- *Revisão (2026-12-05, T3.5 — ver D11): só os nomes mudam* (nomes em inglês): `quantity: { t, head, number }` e
+  `value_1000usd`; as abelhas (`No`) ficam em `quantity.number` (nome da unidade, não do produto). Tipos: `t` double;
+  `head`, `number` e `value_1000usd` inteiros. Sem quantidade → `quantity: {}` (nunca 0 nem NaN).
 
 ## D8 — Nomes de países e produtos: referenciar, não embeber
 - Estado: **decidida** (2026-12-01)
@@ -215,6 +226,7 @@ Estados: **em aberto** · **decidida** · **revista** (nunca apagar uma decisão
 - Alternativa rejeitada: *Extended Reference pattern* [G1] — copiar o nome para cada documento evita o `$lookup`,
   mas duplica dados que as perguntas só usam no resultado final.
 - Proposta do tutor (IA), confirmada pelo grupo.
+- *Campos das coleções de referência (2026-12-05, T3.5):* ver D11 (`paises`, `produtos`, mais `cargas` e `flags`).
 
 ## D9 — Âmbito da Fase 1: só o que o enunciado pede
 - Estado: **decidida** (2026-12-05, grupo: "só o que o enunciado pede para a Fase 1")
@@ -257,6 +269,81 @@ Estados: **em aberto** · **decidida** · **revista** (nunca apagar uma decisão
 - Nomes só no fim (D8); `element_code`/`unit` implícitos nos campos do esquema (D7).
 - Correção registada: o tutor disse que no B2 o ano "não escolhe documentos"; não é exato — exclui os documentos sem
   nenhum ano no intervalo (script 13).
+- *Revisão (2026-12-05, T3.5 — ver D11):* os índices 1 e 2 juntam-se num só **índice único
+  `{partner_code, flow, reporter_code, item_code}`**: a unicidade é sobre a combinação dos 4 valores (G11), serve
+  o filtro do *upsert* (G10) e, pela regra do prefixo (G4), a P3. Medido no MongoDB local (script 16, parte H):
+  recusa a mesma chave escrita noutra ordem; `{partner_code: 185, sentido: "Import"}` usa-o (`IXSCAN`);
+  `{sentido}` sozinho não (`COLLSCAN`). Ficam 2 índices (`_id` + este) em vez de 3 — cada índice custa nas
+  escritas (G13). Nomes: `sentido` → `flow`; `anos.year` → `years.year` (candidato 4); `{sentido, item_code}` →
+  `{flow, item_code}` (candidato 3). A `flag` fica por medida, só quando não é A (D11).
+
+## D11 — Esquema final: documento B2, índices, coleções de referência e validação
+- Estado: **decidida** (2026-12-05) — T3.5 (#17), proposta de AlexandreAlface
+  (`modelacao/T3.5_propostas/AlexandreAlface.md`, respostas, comentários do tutor e conclusão). **Sem a comparação
+  com a proposta paralela de mppc-dev** (ainda por fazer; mppc-dev offline): o dono do repositório decidiu avançar.
+  Quando a proposta de mppc-dev existir, compara-se e qualquer mudança entra aqui como revisão.
+- Evidência: `resultados/16_esquema_campos.txt` (script 16: medidas, flags, tipos, tabelas de códigos, tamanho
+  BSON, comportamento do MongoDB na parte H) e `resultados/17_validacao_jsonschema.txt` (script 17: validadores
+  testados com dados reais). Fontes: G4, G6–G19.
+- Revê: D2 (`load_id`), D7 (nomes), D10 (índices, nomes); concretiza D3 e D8.
+- **Documento B2** (exemplo com números reais):
+  ```json
+  { "_id": ObjectId("…"), "reporter_code": 2, "partner_code": 9, "item_code": 341, "flow": "Import",
+    "years": [ { "year": 2017, "quantity": { "t": 463.11 },  "value_1000usd": 85,  "load_id": 1 },
+               { "year": 2019, "quantity": { "t": 1192.62 }, "value_1000usd": 217, "load_id": 1 } ] }
+  ```
+  1. **`_id` ObjectId + os 4 campos da chave no topo.** Rejeitado: a chave como `_id` composto — com ele, um
+     *upsert* com os campos noutra ordem **criou um duplicado** (medido; G6: na comparação de documentos a ordem
+     conta); poupava só 22,2 MiB (1,1%).
+  2. **Índices:** `_id` + único `{partner_code, flow, reporter_code, item_code}` (revisão da D10).
+  3. **Nomes em inglês, descritivos:** `flow` ("Import"/"Export"), `years`, `year`, `quantity.{t, head, number}`,
+     `value_1000usd`, `load_id`, `removed_in`. Rejeitado: nomes de 1 letra (−35,2% de BSON, que conta na cache
+     descomprimida — G9; em disco o snappy comprime nomes repetidos → medir na T3.9).
+  4. **Tipos:** `int` em códigos, `year`, `load_id`; inteiros (`int`/`long`) em `value_1000usd`, `head`, `number`;
+     `double` em `t`; `date` em `removed_in`. Medido: os 26,3 M valores são inteiros (máx. 40.954.090 — cabe em
+     int32; −100,4 MiB face a double); `t` tem 39,6% não inteiros, no máximo 2 casas, e o double reproduz o texto
+     original nas 52,4 M linhas; cabeças e `No` são inteiros.
+  5. **Sem quantidade → `quantity: {}`**; zero = `{t: 0}`. Nunca 0 nem NaN no lugar de uma falta: o `$sum` ignora
+     o que não é número (G12), mas **um só NaN faz a soma dar NaN** (medido).
+  6. **`years` sem ordem obrigatória** — nenhuma consulta de P1–P3 depende da posição.
+  7. **Flag por medida, só quando não é A** (`flag_value`, `flag_t`, `flag_head`, `flag_number`; ausente = A):
+     +9,6 MiB e não perde nada (a FAO dá uma flag por número). Rejeitados: por documento (+38,0 MiB; perde
+     informação em 169.403 documentos, 5,1%, com mais de uma flag), por ano (+301,1 MiB; perde em 309.328
+     entradas, 1,18%), por medida sempre (+801,8 MiB). Custo aceite: as consultas tratam a ausência como A; a carga
+     confere as contagens de flags contra o Parquet (T3.9). Descrições na coleção `flags`.
+  8. **Campos da D2:** `load_id` em cada ano; *soft delete* = `removed_in` (Date do release em que o valor deixou
+     de vir), só nas entradas marcadas; as consultas excluem-nas com `{"years.removed_in": {$exists: false}}`.
+     Rejeitados: booleano (não diz desde quando); coleção de arquivo (contra a D2: manter e marcar no sítio).
+- **Coleções de referência (D8) e do sistema (D2):**
+  - `paises`: `_id` = código FAO (int), `name` (como vem nos dados), `m49` (texto, 3 dígitos — 25 começam por
+    zero). **Sem os agregados regionais** (34; 0 linhas nos dados; as listas não dizem que países pertencem a cada
+    região).
+  - `produtos`: `_id` = `item_code`, `name` (dos dados; da lista para os 14 sem dados), `cpc` (**texto**: 246
+    começam por zero, 23 por `F`, 332 têm ponto, 1 acaba em `f`; a P1 usa prefixos), `quantity_units`
+    (`["t"]`, `["t", "head"]`, `["number"]`…; `[]` sem dados). Entram os 572 da lista (um release futuro pode
+    trazer os 14 sem dados).
+  - `cargas`: `_id` int (= `years.load_id`), `release` (Date, meia-noite UTC — as 17 datas da D3 são todas
+    diferentes), `release_type` (`full`/`revision`/`partial`), `years_loaded`, `started_at`/`finished_at` (Date com
+    hora; sem `finished_at` = carga que não terminou), `source_files` (`file`, `sha256`), contagens `rows_read`,
+    `docs_created`, `docs_updated`, `entries_removed`.
+  - `flags`: `_id` = código (`"A"`…), `description` (tabela da FAO, 4 códigos).
+- **Validação `$jsonSchema` nas 5 coleções** (`modelacao/T3.5_propostas/AlexandreAlface_validadores.json`):
+  tipos exatos (não `number`: com ele, `85.0` vindo do Parquet entraria num campo inteiro — medido),
+  `additionalProperties: false` (com `_id` nas `properties` — G15), `year` ≥ 1986 **sem máximo** (cada release
+  traz um ano novo), `enum` em `flow` e nas flags (`E`/`I`/`X`: um código novo da FAO faz a carga falhar e
+  atualiza-se com `collMod` — G17), `minimum: 0`, `validationLevel: "strict"` + `validationAction: "error"` (G8,
+  G14). Medido (script 17): **0 documentos reais rejeitados** (221 países, 572 produtos, 4 flags, 34.870 documentos
+  B2 com 269.208 anos); **23 de 23** alterações de teste com o resultado esperado; inserir a amostra levou 0,64 s
+  com validador e 0,30 s sem (indicativo → T3.8/T3.9). Não verifica referências entre coleções nem anos repetidos
+  em `years` → verificações da carga (T3.9); depois de um `collMod`, `find({$nor: [{$jsonSchema: …}]})` (G18).
+  Rejeitado: *Schema Versioning pattern* (G19) — todos os documentos têm a mesma forma. **Proposta inteiramente do
+  tutor (IA), a pedido, aceite pelo grupo sem alterações** (declarar na T6.2).
+- **Tamanho:** B2 com este esquema = **2.249,8 MiB** de BSON (sem compressão, sem índices), 711 bytes por
+  documento, maior documento 4.344 bytes (limite 16 MiB) — script 16, variante VF.
+- Propostas do tutor confirmadas pelo grupo: índice único (2a), nomes, tipos, `number`, `years`, flag, *soft delete*,
+  coleções de referência; inteiramente do tutor: a validação.
+- **Por decidir (T3.7/T3.8):** nome da base (não `mestrado`, CONTEXTO) e da coleção B2; como se escreve "substituir
+  o ano se existir, acrescentar se não" (D2) numa atualização.
 
 ---
 
@@ -282,3 +369,4 @@ Estados: **em aberto** · **decidida** · **revista** (nunca apagar uma decisão
 | 2026-12-05 | Revisão do PR #41 (mppc-dev): D10 com o nº de documentos da P1 para 2016–2023 (script 13 atualizado); fontes G4/G5; registo de uso de IA de mppc-dev |
 | 2026-12-05 | T3.3: propostas paralelas de Velocidade e comparação; D2 decidida (ingestão incremental idempotente, release e data de carga por ano, *soft delete*, demonstração por ano de referência, Change Streams e alertas na Fase 2); D3 decidida; D4 com o contributo da T3.3; script 15; fontes D3 e G3 verificadas, M6 nova |
 | 2026-12-05 | Revisão do PR #44 (mppc-dev): D2 com dois `full` em 2020 e 2023; alertas — M6 agrega ao parceiro Mundo, inclinação do grupo bilateral, a decidir na Fase 2; registo de uso de IA com a tabela reparada |
+| 2026-12-05 | T3.5: D11 decidida (esquema final: B2, índice único, `paises`/`produtos`/`cargas`/`flags`, validação `$jsonSchema`) **sem a comparação com mppc-dev** (offline; decisão do dono do repositório); revisões de D2 (`load_id`), D7 (nomes em inglês), D10 (um só índice único, `flow`); D3 e D8 apontam para a D11; scripts 16–17; fontes G4–G19 verificadas pelo grupo |

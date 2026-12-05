@@ -333,5 +333,6 @@ Redigida pelo tutor a partir das respostas; secções 1–5 confirmadas por Alex
 - **Tamanho** (script 16, parte G, BSON sem compressão, sem índices): B2 com este esquema = **2.249,8 MiB**,
   711 bytes por documento, maior documento 4.344 bytes (limite 16 MiB).
 
-Pendente para a versão final (`t3.5-final`): comparar com a proposta de mppc-dev; registar no `DECISOES.md` a
-decisão da T3.5 e as revisões da D2, D7 e D10; factos dos scripts 16 e 17 no `CONTEXTO.md`; ler G6–G19.
+Registado em 2026-12-05, a pedido do dono do repositório e **sem a comparação com mppc-dev** (offline): D11 e
+revisões da D2, D7 e D10 no `DECISOES.md`; factos dos scripts 16 e 17 no `CONTEXTO.md`; G4–G19 lidas pelo grupo
+(verificada). Pendente: comparar com a proposta de mppc-dev quando existir (mudanças → revisão da D11).
