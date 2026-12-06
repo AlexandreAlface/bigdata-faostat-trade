@@ -62,6 +62,10 @@ FAOSTAT Detailed Trade Matrix (comércio agrícola bilateral), release de **23/1
 | Tipos numéricos gravados | pymongo: `100` → int, `100.0` → double, `2579549000` → long; **mongosh: `100` e `100.0` → int**, `2579549000` → double, `Double(100)` → double | `18_…` (parte E) |
 | Ano máximo no validador | `$expr` com `{$year: "$$NOW"}` junto ao `$jsonSchema` funciona no 8.0.38 (aceita o ano atual, rejeita o seguinte e 20250) | `18_…` (parte D) |
 | Margem até ao int32 (2.147.483.647) | 0 valores acima; `head` máx. 871.686.800 (40,6%; México ← Países Baixos, *Other live animals*, 2011); `value_1000usd` 1,9%; `number` 9,1%; `$sum` de int32 acima do limite → long | `19_margem_inteiros.txt` |
+| Limpeza do Parquet | M49 (declarante e parceiro) e CPC com apóstrofo em **todas** as 52.410.630 linhas; 0 valores ou flags nulos; 0 falhas de conversão; `1000 An` × 1000 sempre inteiro (97.634 linhas) | `20_factos_preparacao.txt` |
+| Tempos da preparação (B2 inteiro, sem MongoDB) | DuckDB → 26,3 M linhas "documento + ano" 2,4 s; Python agrupa 51,2 s; alternativa DuckDB agrupa 8,8 s + Python 27,9 s; intermédio em Parquet 261,7 MiB (linhas) / 202,6 MiB (documentos) | `20_…` |
+| Chegada de 2024 corrida duas vezes (amostra ~1%) | `$push` + upsert: 9.973 anos repetidos; pipeline `$filter` + `$concatArrays` + upsert: igual ao esperado, 0 modificados na 2.ª; `$pull` + `$push`: 535 `$pull` recusados (`years: []` viola `minItems`) e 535 repetidos. `insert_many` 2.ª vez: tudo recusado (11000) | `20_…` |
+| Campo a `null` | o validador da D11 rejeita `quantity.t`, `quantity.head` e `flag_value` a null | `20_…` |
 
 ## Decisões
 
@@ -85,6 +89,7 @@ para não haver duas versões. Termos usados lá: P1/P2/P3 (perguntas), modelos 
 - Nunca somar unidades diferentes. Nomes diferem da tabela de códigos só em pontuação → usar códigos.
 - O Parquet dá todos os valores como double: converter para inteiro antes de gravar (o validador `int` rejeita
   `85.0`). Valores em falta do pandas são NaN: nunca os gravar (um NaN estraga o `$sum`; o validador rejeita-o).
+- Nem o validador nem o índice único impedem um **ano repetido** dentro de `years` (script 20): conferir na carga.
 - No mongosh, `100.0` fica **int** (o JavaScript não distingue): toneladas sem casas decimais escrevem-se `Double(100)`;
   inteiros acima de 2.147.483.647 escrevem-se `Long("…")` (senão ficam double e o validador recusa-os).
 
