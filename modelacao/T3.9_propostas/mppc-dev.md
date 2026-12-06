@@ -175,6 +175,36 @@ Referências lidas (ritual do `CLAUDE.md`): `CONTEXTO.md`, `DECISOES.md` (D2, D1
 
 ---
 
-## Conclusão (`mppc-dev`, a preencher após respostas e medições no B2 inteiro)
+## Conclusão e validação pós-PR #48/#49 (`mppc-dev`, 2026-12-06)
 
-*(A preencher depois de responder às perguntas a1–e12 e correr as medições completas na máquina de 8 GB.)*
+Os PRs #48 (T3.9) e #49 (atualização de documentação) foram integrados na `main` antes de a ficha ser preenchida em separado (fecho decidido pelo dono do repositório); vários pontos levantados nos factos/perguntas acima coincidiram diretamente com o que entrou no PR #48 (`fsync` antes do `$collStats`, memória do `mongod`, tempo por verificação, leitura em blocos no script 24, repetição da carga de `2024` na `faostat_trade` com crédito a `mppc-dev`, e avaliação de `zstd` no script 25).
+
+### 1. Revisão e confirmação de `mppc-dev`
+- **Confirmado por `mppc-dev`:** decisões dos PRs #48/#49 — `zstd` na `trade_flows` (D11), validador e índices mantidos antes da carga (script 24), verificação `(e)` direta contra `tm_long.parquet`, `fsync` antes dos tamanhos e correção `find_one` após falha brusca.
+- **Pequenas correções de documentação detetadas na revisão:** `CONTEXTO.md` (linha sobre `fsync`: o script 23 já faz `fsync`) e `DECISOES.md` (D12: `G28–G35` já verificadas).
+
+### 2. Medições completas na máquina de 8 GB vs máquina de 31 GiB (regra da máquina mais fraca, D12)
+
+Todas as execuções na máquina de `mppc-dev` (Windows 11, `8.111 MB` RAM, 12 CPUs, MongoDB `8.0.23` nativo, cache WiredTiger `3.543 MiB`, compressor `zstd` na `trade_flows`) terminaram com **`0` falhas** e contagens **100% idênticas** às da máquina de `AlexandreAlface` (Linux/Podman, `31.784 MB` RAM, 20 CPUs, MongoDB `8.0.38`, cache `15.380 MiB`):
+
+| Medição (`zstd`, `--lote 5000` salvo indicação) | `mppc-dev` (8 GB, Windows) | `AlexandreAlface` (31 GiB, Linux) | Razão (8 GB / 31 GiB) | Fonte (`mppc-dev`) |
+|---|---:|---:|---:|---|
+| Preparação `1986-2023` (4 GB) | `255,8 s` (`202,3 MiB`) | `20,5 s` (`200,6 MiB`) | `12,5×` | `22_preparar_b2_1986-2023_mppc-dev.txt` |
+| Preparação `2024` (4 GB) | `13,5 s` (`9,7 MiB`) | `2,0 s` (`9,8 MiB`) | `6,8×` | `22_preparar_b2_2024_mppc-dev.txt` |
+| **Carga 1 (`1986-2023`, `insert_many`)** — total | **`627,44 s`** | `336,47 s` | **`1,86×`** | `23_carregar_faostat_trade_mppc-dev.txt` |
+| … `6a` ler/conv / `6b` escrever / `7` verif. | `134,24` / `199,61` / `233,21 s` | `59,09` / `107,04` / `128,67 s` | `2,3×` / `1,9×` / `1,8×` | idem |
+| … débito escrita / pico Python | `16.354 docs/s` / **`347 MiB`** | `30.498 docs/s` / `759 MiB` | — | idem |
+| … `mongod` residente / cache WT no fim | `2.114 MiB` / **`2.638 / 3.543 MiB`** | `3.050 MiB` / `2.696 / 15.380 MiB` | — | idem |
+| **Carga 2 (`2024`, F1, `--conferir-estado todos`)** — total | **`539,01 s`** | `276,95 s` | **`1,95×`** | idem |
+| … `6b` escrever / `7` verif. (incl. estado) | `296,69` (`3.358 docs/s`) / `195,56 s` | `136,14` (`7.318 docs/s`) / `111,96 s` | `2,2×` / `1,7×` | idem |
+| … pico Python / `mongod` res. / cache WT | **`161 MiB`** / `2.465 MiB` / **`2.734 / 3.543 MiB`** | `405 MiB` / `3.473 MiB` / `3.006 / 15.380 MiB` | — | idem |
+| **Repetição `2024` (`"JÁ CARREGADO"`)** | **`113,72 s`** (`0` falhas) | `66,69 s` (`0` falhas) | `1,71×` | idem |
+| **Tamanhos finais (`faostat_trade`, pós-`fsync`)** | dados `2.249,8`, disco **`366,2`**, índ. `139,5` → **`505,9 MiB`** | dados `2.249,8`, disco `465,1`, índ. `139,4` → `604,7 MiB` | −16,3% | idem |
+| **Carga 1 `--lote 1000`** (`t39_lote1000`, apagada) | `654,08 s` (esc. `198,54 s`, `16.442 docs/s`, pico **`339 MiB`**) | `336,1 s` (snappy, esc. `112,4 s`, pico `663 MiB`) | — | `23_carregar_t39_lote1000_mppc-dev.txt` |
+
+### 3. Principais conclusões para o relatório (8 GB vs 31 GiB)
+1. **Viabilidade em 8 GB confirmada:** o carregamento completo com `zstd` correu sem pressão crítica de RAM — o carregador Python em *streaming* ficou em `161–347 MiB` e a cache WiredTiger do `mongod` estabilizou em `2.638–2.734 MiB` (74–77% dos `3.543 MiB` disponíveis), nunca chegando à saturação.
+2. **Invariantes vs hardware:** todas as contagens (`3.319.673` docs, `26.313.458` anos, `52.410.630` medidas = linhas do Parquet, soma `66.292.935.661`) e o tamanho BSON descomprimido (`2.249,8 MiB`) são **exatamente iguais** entre máquinas. Já os tempos escalaram ~`1,7×`–`2,0×` na carga MongoDB (muito mais equilibrado do que os `12,5×`–`15×` da preparação DuckDB).
+3. **`--lote 5000` confirmado como omissão:** no B2 inteiro em 8 GB, `--lote 1000` e `--lote 5000` tiveram praticamente o mesmo débito de escrita (`16.442` vs `16.354 docs/s`) e quase o mesmo pico de memória Python (`339` vs `347 MiB`; **dedução:** na verificação `(e)`, ler a coluna `year` dos 50,4 M de linhas do `tm_long.parquet` com `pyarrow` domina o pico de RAM do cliente Python).
+4. **Diferença no disco após Carga 2 (`366,2` vs `465,1 MiB`):** após a Carga 1 o disco em `zstd` foi quase idêntico (`297,4` vs `296,5 MiB`); após a Carga 2 (F1 sobre 941.016 docs) a base em 8 GB ficou com `505,9 MiB` vs `604,7 MiB` (**dedução:** a menor fragmentação observada na máquina de 8 GB pode dever-se ao ritmo diferente de *eviction*/*checkpoints* do WiredTiger durante uma escrita F1 mais longa ou à diferença 8.0.23 vs 8.0.38; causa não investigada).
+5. **Verificações pesam mais do que a escrita na Carga 1 nas duas máquinas** (`233,2 s` vs `199,6 s` em 8 GB; `128,7 s` vs `107,0 s` em 31 GiB), reforçando a análise de índices para a T3.11.

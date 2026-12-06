@@ -81,6 +81,7 @@ FAOSTAT Detailed Trade Matrix (comércio agrícola bilateral), release de **23/1
 | `--lote 1000` vs 5000 (carga 1) | 336,1 vs 341,3 s; pico 663 vs 772 MiB | `…_t39_lote1000.txt` |
 | Nomes e compressor no disco (B2 1986–2024) | VF snappy 554,9 MiB; VF zstd 308,2 (−44,5%); 1 letra snappy 516,0 (−7,0%; BSON −36,8%); 1 letra zstd 286,1 | `25_nomes_disco_todos.txt` |
 | `faostat_trade` final (zstd, T3.9) | carga 1 336,5 s, carga 2 277,0 s; `trade_flows` 2.249,8 MiB de dados, **465,1 MiB no disco**, 139,4 MiB de índices; base **604,7 MiB** disco + índices (snappy era 943,0) | `23_carregar_faostat_trade.txt` |
+| Carga completa na máquina de 8 GB (mppc-dev, Windows, MongoDB 8.0.23, zstd) | prep. 4 GB: 1986–2023 255,8 s, 2024 13,5 s; `faostat_trade` (`--lote 5000`): carga 1 **627,4 s** (escrita 199,6 s, 16.354 docs/s; verif. 233,2 s; pico Python 347 MiB; cache 2.638/3.543 MiB), carga 2 **539,0 s** (escrita 296,7 s, 3.358 docs/s; verif. 195,6 s; pico 161 MiB; cache 2.734/3.543 MiB), "já carregado" 113,7 s; contagens 100% iguais (`52.410.630` medidas = Parquet); disco **366,2 MiB** + índices 139,5 MiB = **505,9 MiB**; `--lote 1000` (carga 1, `t39_lote1000`): 654,1 s, escrita 198,5 s (16.442 docs/s), pico 339 MiB | `22_preparar_b2_{1986-2023,2024}_mppc-dev.txt`, `23_carregar_{faostat_trade,t39_lote1000}_mppc-dev.txt` |
 
 ## Decisões
 
@@ -105,7 +106,7 @@ para não haver duas versões. Termos usados lá: P1/P2/P3 (perguntas), modelos 
 - O Parquet dá todos os valores como double: converter para inteiro antes de gravar (o validador `int` rejeita
   `85.0`). Valores em falta do pandas são NaN: nunca os gravar (um NaN estraga o `$sum`; o validador rejeita-o).
 - Nem o validador nem o índice único impedem um **ano repetido** dentro de `years` (script 20): conferir na carga.
-- O tamanho no disco (`storageSize`) lido logo a seguir a uma carga sai baixo: o WiredTiger escreve por *checkpoints* (G36); no protótipo, "disco 0,0 MiB" com 24,3 MiB de dados. O script 18 fazia `fsync` antes (G37); o 23 não faz.
+- O tamanho no disco (`storageSize`) lido logo a seguir a uma carga sai baixo: o WiredTiger escreve por *checkpoints* (G36); no protótipo, "disco 0,0 MiB" com 24,3 MiB de dados. O script 18 fazia `fsync` antes (G37); o 23 passou a fazer `fsync` na T3.9.
 - Depois de uma paragem brusca do servidor, a contagem e os tamanhos do `$collStats`/`estimated_document_count` ficam errados até um `validate` (medido: 3.125.627 em vez de 3.264.379; G39, G40): contar com `count_documents`/`find_one`.
 - No mongosh, `100.0` fica **int** (o JavaScript não distingue): toneladas sem casas decimais escrevem-se `Double(100)`;
   inteiros acima de 2.147.483.647 escrevem-se `Long("…")` (senão ficam double e o validador recusa-os).
