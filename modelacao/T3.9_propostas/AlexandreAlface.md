@@ -1,0 +1,266 @@
+# T3.9 — Proposta de AlexandreAlface: carga completa, medições e contagens finais
+
+Feita sem ver a proposta do outro membro: mppc-dev faz a mesma Issue (#21) em paralelo, com as perguntas do seu
+próprio tutor, e depois o tutor compara as duas. Responder por palavras próprias; o tutor comenta. As perguntas
+marcadas com **★** mudam código (o carregador, script 23, o script 24 ou um script novo); as outras mudam o que se mede ou
+mostra. Ler antes: `DECISOES.md` (D11 e D12, com as revisões da T3.8, incluindo a "comparação com mppc-dev") e
+`modelacao/T3.8_propostas/comparacao.md` (o que ficou para a T3.9).
+
+**Já decidido (não se reabre aqui; se uma resposta o mudar, isso é uma revisão dessa decisão):**
+- D11 (esquema, tipos, validadores `strict`/`error`, índices `_id` + único `{partner_code, flow, reporter_code,
+  item_code}` + `{reporter_code, flow}`, nomes em inglês; a ficha da T3.5 deixou "o efeito dos nomes no disco" para
+  **medir na T3.9**, ponto 3).
+- D12: base `faostat_trade`, coleção `trade_flows`; preparação (script 22) → intermédio → carregador (script 23);
+  forma escolhida pelo estado da coleção (vazia → `insert_many`; com documentos → F1); retoma automática com F1;
+  "já carregado" = sha256 dos zips + anos + subconjunto, e verifica; `finished_at` = terminou e conferiu;
+  `--lote` (omissão 5.000). Proteções: na `faostat_trade`, nem subconjunto, nem `--recomecar`, nem
+  `--falhar-depois-de`.
+- D2: demonstração por ano de referência — carregar 1986–2023 e depois fazer chegar 2024.
+- Regra da máquina mais fraca (D12): cada passo pesado testa-se com 4 GB.
+- Mapa: T3.9 carga completa (tempos, tamanhos, contagens) → T3.11 índices e tamanho → T3.12 CRUD (inclui o *soft
+  delete*) → T3.13 consultas; T5.1 = secção do relatório com as medições da T3.9, T3.11, T5.2 e T5.3.
+
+**O que já existe (2026-12-06, máquina de AlexandreAlface):**
+- Preparações do script 22 em `dados/processados/preparado/`: `1986-2023` (`trade_flows.parquet` 200,6 MiB),
+  `2024` (9,8 MiB), `todos` (1986–2024, 209,4 MiB) e as de Portugal (`*_r174`).
+- MongoDB 8.0.38 (Podman, `127.0.0.1:27017`). Bases: `faostat_trade_proto` (protótipo, fica), `mestrado` (não é do
+  projeto). **A `faostat_trade` ainda não existe.** 31 GiB de RAM, 20 CPUs, ~880 GB livres.
+- `analises/23_carregar.py` (carregador) e `analises/24_variantes_carga.py` (variantes de validador e de índices; base
+  temporária `t38_teste_variantes`).
+
+---
+
+## 1. A carga completa: o que se mede e como se apresenta (tema a)
+
+Factos:
+- **O que vai entrar** (manifestos do script 22):
+
+  | Carga | Forma (D12) | Documentos | Anos (documento + ano) | Soma de `value_1000usd` |
+  |---|---|---:|---:|---:|
+  | 1 — `1986-2023` | `insert_many` (coleção vazia) | 3.264.379 | 25.317.148 | 62.558.009.697 |
+  | 2 — `2024` | F1 (coleção com documentos) | 996.310 | 996.310 | 3.734.925.964 |
+  | estado final esperado = `todos` | — | 3.319.673 | 26.313.458 | 66.292.935.661 |
+
+  Script 15: a carga de 2024 **altera 941.016** documentos (94,5%), **cria 55.294** e deixa 2.323.363 sem tocar.
+  Dedução (aritmética): anos e soma do estado final = carga 1 + carga 2.
+- **Já medido com o B2 inteiro** (script 18, esta máquina, uma só carga de 1986–2024, indicativo): 117 s no total,
+  76 s dentro do `insert_many`; 2.249,8 MiB de dados (BSON), **488,0 MiB no disco** (snappy); índices `_id` 34,9 +
+  chave única 45,0 + `{reporter_code, flow}` 15,3 MiB.
+- **O que o script 23 já mede e escreve** em `resultados/23_carregar_<MONGO_DB>.txt`: tempo das fases "1. manifesto e
+  sha256", "3. coleções e índices", "5. referências", "6a. B2 ler e converter", "6b. B2 escrever", "7. verificações"
+  e total; documentos por segundo na escrita; pico de memória **do processo Python** (`resource`/`psutil`);
+  `$collStats` de cada coleção (dados, disco, cada índice). Não mede: a memória do `mongod` (processo à parte, no
+  contentor), o tempo dos exemplos e da tabela `loads` (só entram no total). Os índices criam-se com a coleção vazia, por isso
+  o custo de os manter entra no "6b".
+- **Tamanho no disco logo depois da carga:** no protótipo, a 1.ª carga escreveu "dados 24,3 MiB; **disco 0,0 MiB**" e a
+  2.ª "dados 25,5; disco 5,0 MiB" (`resultados/23_…_proto.txt`); hoje a base `faostat_trade_proto` tem 6,1 MiB no
+  disco (`dbStats`, medido 2026-12-06). O script 18 fazia `fsync` antes do `$collStats` (`analises/18_…py`, linha 149);
+  o 23 não faz. Fonte G36 (a ler): o WiredTiger escreve no disco por *checkpoints* "at intervals of 60 seconds"; G37
+  (a ler): o `fsync` "flushes all pending writes from the storage layer to disk".
+- Ritmos do protótipo (Portugal, indicativos): F1 na retoma 9.972 documentos/s; F1 na chegada de 2024 7.524/s. Script
+  20 (C5, amostra): F1 2,9× mais lenta do que o `insert_many` numa coleção vazia.
+- **Repetir a carga completa:** a `faostat_trade` não aceita `--recomecar` (proteção da D12) → uma 2.ª corrida dá
+  "já carregado". Repetir obriga a apagar a base à mão ou a usar outra base (`MONGO_DB`), que escreve noutro ficheiro
+  de resultados (`23_carregar_<MONGO_DB>.txt`).
+- **Cadeia de tamanhos** que já existe: CSV 8,5 GB → `tm_long.parquet` 404 MB → intermédio 200,6 + 9,8 MiB → BSON
+  2.249,8 MiB → disco 488,0 MiB + 95,2 MiB de índices (os dois últimos do script 18, carga única de 1986–2024).
+- Só mppc-dev perguntou isto na T3.8 (comparação, secção 4): uma **carga direta de 1986–2024** (`todos`), para
+  comparar tempos com 1986–2023 + 2024. Dedução: a F1 de 2024 faz crescer 941.016 documentos já gravados; o tamanho
+  no disco depois disso pode não ser igual ao de uma carga única (não medido).
+
+Perguntas:
+1. ★ Quantas vezes se corre a carga completa para medir? Uma só na `faostat_trade` (a que fica para a T3.11–T3.13),
+   ou também repetições noutra base para ter uma mediana? O que vai para o relatório como "o tempo da carga"?
+2. ★ Quando e como se leem os tamanhos: logo a seguir à carga (como o 23 faz hoje), depois de um `fsync` (como o 18), ou
+   depois de esperar? E quais: dados (`size`), disco (`storageSize`), cada índice, o total da base (`dbStats`)?
+3. ★ Memória: chega o pico do Python (o que o 23 mede), ou também querem a do `mongod` (a cache do WiredTiger)? Na
+   máquina de 8 GB, qual dos dois processos acham que vai pesar mais, e porquê?
+4. Mede-se também a carga direta de 1986–2024 (`todos`), para comparar tempo e disco com 1986–2023 + 2024? Se sim, em
+   que base (a `faostat_trade` fica com as duas cargas da D2)?
+5. Como se apresenta no relatório (T5.1): tabela de tempos por fase? a cadeia de tamanhos do CSV até ao disco? um
+   gráfico? Que unidades (o CSV está em GB, os tamanhos do MongoDB em MiB)?
+
+| # | Resposta (AlexandreAlface) | Comentário do tutor (IA) | Estado |
+|---|---|---|---|
+| 1 | | | |
+| 2 | | | |
+| 3 | | | |
+| 4 | | | |
+| 5 | | | |
+
+## 2. O script 24 com o B2 inteiro: validador e 2.º índice, antes ou depois (tema b)
+
+Factos:
+- Estado das perguntas 5 e 6 da T3.8: o carregador cria **validador e os dois índices antes** da carga; "índice único
+  depois" (B) está **excluída por correção** (retomar sem ele deixou 15.000 duplicados e o índice deixou de se poder
+  criar — script 24, parte C). Por decidir com o B2 inteiro: validador antes vs depois; 2.º índice antes (A) vs
+  depois (C).
+- Com Portugal (script 24, mediana de 3, indicativo): validador antes 1,69 s vs depois 1,17 + 0,60 (`collMod` +
+  `$nor`) = 1,77 s; índices (A) 1,72 s, (B) 1,53 + 0,11 = 1,63 s, (C) 1,70 + 0,04 = 1,75 s — **ruído**. Na amostra do
+  script 17 o validador custou 2,6× a inserir; no script 18 o 3.º índice custou +9,2% (300.000 documentos).
+- **Como o 24 está escrito** (código): lê o Parquet **inteiro para a memória** (`read_table(...).to_pylist()`, todos
+  os documentos numa lista do Python) e faz `deepcopy` de cada bloco antes de o inserir. Dedução: com os 3.264.379
+  documentos, a memória deve ser da ordem do Python a agrupar o B2 inteiro no script 21 (pico 5,3 GiB), por isso
+  não corre na máquina de 8 GB tal como está.
+- **Quanto trabalho é** (código + dedução): parte A = 2 variantes × 3 repetições = 6 cargas completas; parte B =
+  3 × 3 = 9; parte C = mais 3 cargas e meia. Cerca de 18 cargas × 76–117 s (script 18) ≈ **25–35 min**. Mais: a parte
+  C faz a F1 em 1.000 documentos **sem o índice único**; sem índice, cada atualização tem de procurar na coleção toda
+  (dedução; uma leitura completa de 3,3 M documentos levou ~1 s no script 18) → ~1.000 s ≈ **17 min** só nesse passo.
+  As partes D (`$type: "null"`) e E (sha256: 200,6 MiB em 0,13 s) não dependem do tamanho e já estão medidas.
+- O 24 mede só o `insert_many` (carga 1). O efeito do 2.º índice na F1 (carga 2) só tem o número do script 18:
+  acrescentar um ano com `$push` **não ficou mais lento** (−9,8%, causa não investigada).
+- Se uma variante "depois" ganhasse, isso mudava o carregador (★) e era uma revisão da D11/D12. Com o validador depois,
+  um documento inválido entra e só é encontrado no `$nor` (G18), já dentro da base.
+
+Perguntas:
+6. **Antes de verem os números:** que diferença chega para mudar o carregador? (ex.: "menos de X% → fica como está,
+   porque o 'antes' já está implementado e um inválido nunca entra"). Porque é que vale a pena fixar isto antes de
+   medir?
+7. ★ Que partes do 24 correm com o B2 inteiro (A? B? C? D e E já estão medidas) e com quantas repetições? O 24 precisa
+   de mudar para isso (ler em blocos em vez de tudo para a memória; escolher as partes; o passo da F1 sem índice)?
+8. Corre só nesta máquina (31 GiB) ou também na de 8 GB? Se só aqui, como se diz isso no relatório?
+9. O 24 corre **antes** da carga na `faostat_trade` (se o resultado mudar o carregador, a carga fica feita com o código
+   novo) ou depois? Que risco tem cada ordem?
+
+| # | Resposta (AlexandreAlface) | Comentário do tutor (IA) | Estado |
+|---|---|---|---|
+| 6 | | | |
+| 7 | | | |
+| 8 | | | |
+| 9 | | | |
+
+## 3. Custo das verificações com 26,3 M entradas e retoma a meio com o B2 inteiro (tema c)
+
+Factos:
+- **Tempo das verificações no protótipo** ("7. verificações", script 23): 0,98 s na carga 1 (288.401 entradas), 1,15 s
+  na carga 2 (14.415 entradas + `--conferir-estado` com 302.816), 0,63–0,97 s no "já carregado". Dedução, se crescer
+  na proporção das entradas (25.317.148 / 288.401 ≈ 88×): ~1,5 min na carga 1 — não medido.
+- **O que as verificações leem** (código do 23): (a) `$match` por `years.load_id` + `$unwind` + `$group` e um
+  `count_documents` pelo mesmo filtro — **não há índice em `years.load_id`**, por isso leem a coleção toda (dedução);
+  (b) anos repetidos (`$setUnion` em todos os documentos); (c) 4 `distinct` na `trade_flows`, um `$or` de 15 campos com `$type:
+  "null"` (a coleção toda); os exemplos para a demonstração (2 agregações) e, com `--conferir-estado`, mais um `$unwind`
+  da base inteira (26,3 M entradas). O tempo sai como um só número ("7. verificações").
+- Cache do WiredTiger nesta máquina: **15.380 MiB** (`serverStatus`, 2026-12-06) — os 2.249,8 MiB do B2 cabem com
+  folga. Na de 8 GB → secção 5.
+- **Retoma:** a `faostat_trade` recusa `--falhar-depois-de` e `--recomecar` (proteções da D12). Com `--lote 5000` a
+  carga 1 tem 653 blocos (3.264.379 / 5.000) → "a meio" ≈ bloco 326. No protótipo, a retoma depois de 15.000 de 32.971
+  criou 17.971, modificou 0 e as verificações bateram. Dedução (script 20, C5): retomar com F1 custa ~2,9× o
+  `insert_many` → ~3–4 min para o B2 inteiro. Uma base completa ocupa ~0,5 GB no disco (script 18); há ~880 GB livres.
+- `--falhar-depois-de` mata **o processo Python** (`os._exit`); o `mongod` continua a correr e fica com o que já tinha
+  confirmado. Uma falha **do servidor** (parar o contentor a meio) nunca foi testada.
+
+Perguntas:
+10. ★ Onde corre a retoma com o B2 inteiro: numa base temporária com o 23 tal como está (e apagada no fim?), ou de
+    outra forma? O que se confere no fim para dizer "a retoma deu o mesmo que uma carga sem falha"?
+11. Que falha se simula: só a do cliente (já existe) ou também a do servidor (parar o contentor a meio)? O que esperam
+    que aconteça à base e à `loads` em cada caso, e o que diria cada resultado no relatório (D4, CAP/BASE)?
+12. Se as verificações demorarem minutos em cada carga, aceitam esse custo, ou mudam alguma coisa? Que critério usam
+    (ex.: comparar com o tempo da escrita)? Atenção ao que já está decidido: mexer nos índices é D10/D11 e T3.11.
+13. ★ Querem o tempo de cada verificação em separado (hoje é um só número), para saber qual pesa?
+
+| # | Resposta (AlexandreAlface) | Comentário do tutor (IA) | Estado |
+|---|---|---|---|
+| 10 | | | |
+| 11 | | | |
+| 12 | | | |
+| 13 | | | |
+
+## 4. O efeito dos nomes dos campos no disco (tema d — D11, ponto 3)
+
+Factos:
+- D11, ponto 3: nomes em inglês, descritivos; **rejeitados** os nomes de 1 letra (−35,2% de BSON, que conta na cache
+  descomprimida — G9, verificada); "em disco o snappy comprime nomes repetidos → **medir na T3.9**".
+- Script 16 (BSON do B2 inteiro, sem compressão): V1 (base, nomes da D7/D10) 2.067,7 MiB; **V8 = V1 com nomes de 1 letra
+  1.339,8 MiB (−727,9 MiB, −35,2%)**; VF (esquema decidido) 2.249,8 MiB. O VF com nomes curtos **não foi medido**.
+- No disco só há um número: VF com snappy, 488,0 MiB (script 18, com `fsync`). Nunca se mediu uma variante com nomes
+  curtos no disco, nem outro compressor. G36 (a ler): além do snappy, as coleções podem usar `zlib` e `zstd`.
+- Medir obriga a carregar uma variante numa base à parte: o validador da D11 tem os nomes longos, por isso não serve
+  para os nomes curtos (código). Uma carga do B2 inteiro leva ~2 min aqui (script 18).
+
+Perguntas:
+14. Medem ou não? Que frase do relatório fica mais forte com o número? Se a poupança no disco for grande, isso reabre
+    a D11 (lembrem-se do que a D11 diz sobre a cache)?
+15. ★ Se medirem: que variantes (VF vs VF com nomes curtos? também `zstd`?), com o B2 inteiro ou uma amostra, em que
+    base, e que tamanhos (dados, disco, índices)? Precisa de um script novo (25) ou cabe no 24?
+
+| # | Resposta (AlexandreAlface) | Comentário do tutor (IA) | Estado |
+|---|---|---|---|
+| 14 | | | |
+| 15 | | | |
+
+## 5. Esta máquina vs a de 8 GB de mppc-dev, e o que vai para o relatório (tema e)
+
+Factos:
+- **Esta máquina:** Linux (Fedora), 31 GiB de RAM, 20 CPUs, MongoDB 8.0.38 em contentor Podman, arrancado só com
+  `--bind_ip_all` (sem limite de cache); cache do WiredTiger 15.380 MiB (`serverStatus`/`hostInfo`, 2026-12-06).
+- **Máquina de mppc-dev** (reportado por ele): Windows, 8 GB de RAM, MongoDB 8.0.23. Script 22 (B2 inteiro, 4 GB de
+  limite no DuckDB): 317,8 s (aqui 21,3 s); pico de memória não medido. **Não está registado** se o MongoDB dele corre
+  como serviço do Windows ou em contentor (Docker Desktop), nem o tipo de disco.
+- G36 (a ler): a cache por omissão é "the larger of either: 50% of (RAM - 1GB), or 0.256 GB"; num contentor sem acesso
+  a toda a RAM, "you must set --wiredTigerCacheSizeGB". G38 (a ler): no Docker Desktop com WSL 2, a VM recebe por
+  omissão "50% of total memory on Windows". Dedução: MongoDB nativo com 8 GB → cache ~3,5 GB; em WSL 2 por omissão →
+  VM com ~4 GB → cache ~1,5 GB, **menos do que os 2.249,8 MiB do B2** (G9: a cache guarda os dados descomprimidos).
+- `--lote`: com 1.000 o protótipo deu o mesmo resultado que com 5.000 (comparação da T3.8, ponto 5); tempos e memória
+  nunca comparados. Pico do 23 com Portugal: 181–277 MiB (lotes de 5.000).
+- Os dois scripts escrevem `resultados/23_carregar_faostat_trade.txt` → as duas branches mexem no mesmo ficheiro.
+  Precedente: os resultados de mppc-dev entraram com o sufixo `_mppc-dev` (ex.: `22_preparar_b2_todos_mppc-dev.txt`).
+- Para carregar, mppc-dev precisa das suas preparações `1986-2023` e `2024` (script 22; o B2 inteiro levou-lhe 317,8 s).
+  O sha256 dos intermédios dele será diferente do meu (muda a cada preparação), mas o dos zips é o mesmo → o
+  `releases.json` reconhece o release.
+
+Perguntas:
+16. ★ O que se regista de cada máquina para os números se poderem comparar (SO, RAM, CPU, disco, MongoDB nativo ou em
+    contentor, versão, tamanho da cache)? O 23 deve escrevê-lo no cabeçalho do resultado, ou fica numa tabela à mão?
+17. Que corridas em cada máquina? (ex.: carga 1 + carga 2 com `--lote 5000`; repetir com `--lote 1000` noutra base;
+    Portugal?) Lembrem-se de quanto demora a máquina de 8 GB e de que a `faostat_trade` só aceita uma carga.
+18. ★ Como se chamam os resultados de mppc-dev, para não colidirem com os meus no merge?
+19. O que vai para a T5.1: números absolutos das duas máquinas, a razão entre elas (como os ~15× do script 22), ou os
+    dois? O que se conclui sobre a regra da máquina mais fraca se a cache não chegar para o B2?
+
+| # | Resposta (AlexandreAlface) | Comentário do tutor (IA) | Estado |
+|---|---|---|---|
+| 16 | | | |
+| 17 | | | |
+| 18 | | | |
+| 19 | | | |
+
+## 6. Contagens finais: MongoDB vs Parquet (tema f)
+
+Factos:
+- **O que o 23 já confere** (D12, ponto 10, revisão T3.8): (a) desta carga vs o seu manifesto — documentos, anos,
+  `value_1000usd`, `t`, `head`, `number`, `quantity: {}`, 4 flags não A, soma do valor; (b) anos repetidos, 221 / 572 /
+  4; (c) 0 códigos órfãos, 0 `null`, 0 `load_id` desconhecidos, índices presentes, `docs_created` coerente; (d) contadores
+  do pymongo = números da base. Com `--conferir-estado PASTA`, a base inteira vs o manifesto de outra pasta.
+- **A ligação ao Parquet é indireta:** MongoDB = manifesto (script 23) e manifesto = `tm_long.parquet` (o script 22
+  confere-o; "todas as conferências contra o Parquet batem"). O título da Issue #21 diz "MongoDB vs Parquet".
+- Não conferidos pelo 23: "M49 com 3 dígitos" e "CPC sem apóstrofo" (estão no manifesto; o validador obriga o padrão
+  — resposta 23 da T3.8).
+- **Facto novo (aritmética de números medidos):** a soma das 4 medidas do manifesto (`value_1000usd` + `t` + `head` +
+  `number`) é **igual ao número de linhas do Parquet** em cada período — 1986–2023: 50.429.674; 2024: 1.980.956; tudo:
+  52.410.630 (= soma de `resultados/02_por_ano.csv`). Cada linha do Parquet vira exatamente uma medida.
+- Não estão no manifesto: soma de `t`, `head` e `number`; contagens por ano, por declarante ou por código de flag
+  (`E`/`I`/`X` em separado); documentos por `flow` (script 13: Import 1.742.699, Export 1.576.974, no B2 inteiro).
+  Dedução: um erro que não mude contagens nem a soma do valor (ex.: um `t` trocado entre dois anos, um ano errado)
+  passa nas verificações atuais.
+- Existe a pasta `todos` (manifesto 1986–2024: 3.319.673 documentos, 26.313.458 anos) — o estado esperado depois da
+  carga 2. No protótipo, a carga 2 correu com `--conferir-estado …/1986-2024_r174` e bateu.
+
+Perguntas:
+20. A cadeia indireta (MongoDB = manifesto = Parquet) chega para o "MongoDB vs Parquet" da Issue? O que diriam a quem
+    perguntasse na apresentação "como sabem que não se perdeu nenhuma linha das 52,4 M"?
+21. ★ Acrescentam contagens? Quais, e para cada uma: que erro apanharia que as atuais não apanham, e quanto custa?
+    (Se entrar no manifesto, muda também o script 22 — ★ nos dois.)
+22. ★ Na carga 2 (2024), confere-se a base inteira com o manifesto `todos` (`--conferir-estado`)? O que isso prova que
+    as verificações da carga 2 sozinhas não provam?
+
+| # | Resposta (AlexandreAlface) | Comentário do tutor (IA) | Estado |
+|---|---|---|---|
+| 20 | | | |
+| 21 | | | |
+| 22 | | | |
+
+---
+
+## Conclusão
+
+(por preencher depois das respostas)

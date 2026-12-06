@@ -72,6 +72,8 @@ FAOSTAT Detailed Trade Matrix (comércio agrícola bilateral), release de **23/1
 | Carregador no protótipo (script 23, Portugal) | falha simulada depois de 15.000 docs → retoma com F1: 17.971 criados, 0 modificados; 2024: 889 criados, 13.526 alterados; todas as verificações e o estado inteiro (= `1986-2024_r174`) batem; documento apagado à mão → "já carregado" com 5 FALHAs; pico 269 MiB; ~1–4 s por carga (indicativo) | `23_carregar_faostat_trade_proto.txt` |
 | Variantes da carga (script 24, Portugal, mediana de 3) | validador antes 1,69 s vs depois 1,77 s (1,17 + 0,60 de `collMod` + `$nor`); índices (A) 1,72 / (B) 1,63 / (C) 1,75 s — ruído; **sem índice único, retomar com `insert_many` → 15.000 duplicados e o índice único falha (11000)**; `{campo: null}` apanha também os ausentes, `$type: "null"` só os null; sha256 de 200,6 MiB: 0,13 s | `24_variantes_carga_1986-2023_r174.txt` |
 | Script 22 na máquina de 8 GB (mppc-dev, 4 GB de limite — reportado por ele) | B2 inteiro **passa**, 18/18 conferências ok, **317,8 s** (aqui 21,3 s; `trade_flows` 218,1 vs 13,2 s); Portugal 11–14 s; pico não medido (a medição apanhou o *launcher* da `.venv`) | `22_preparar_b2_todos_mppc-dev.txt`, `22_preparar_b2_*_r174_mppc-dev.txt` |
+| Linhas do Parquet = medidas do B2 | a soma de `value_1000usd` + `t` + `head` + `number` nos manifestos = linhas do Parquet por período: 1986–2023 50.429.674; 2024 1.980.956; tudo 52.410.630 (aritmética de números medidos) | manifestos do 22, `02_por_ano.csv` |
+| Cache do WiredTiger (esta máquina) | 15.380 MiB (31.784 MB de RAM, 20 CPUs; `mongod` só com `--bind_ip_all`) — medido 2026-12-06 (`serverStatus`/`hostInfo`) | T3.9, ficha |
 
 ## Decisões
 
@@ -96,6 +98,7 @@ para não haver duas versões. Termos usados lá: P1/P2/P3 (perguntas), modelos 
 - O Parquet dá todos os valores como double: converter para inteiro antes de gravar (o validador `int` rejeita
   `85.0`). Valores em falta do pandas são NaN: nunca os gravar (um NaN estraga o `$sum`; o validador rejeita-o).
 - Nem o validador nem o índice único impedem um **ano repetido** dentro de `years` (script 20): conferir na carga.
+- O tamanho no disco (`storageSize`) lido logo a seguir a uma carga sai baixo: o WiredTiger escreve por *checkpoints* (G36); no protótipo, "disco 0,0 MiB" com 24,3 MiB de dados. O script 18 fazia `fsync` antes (G37); o 23 não faz.
 - No mongosh, `100.0` fica **int** (o JavaScript não distingue): toneladas sem casas decimais escrevem-se `Double(100)`;
   inteiros acima de 2.147.483.647 escrevem-se `Long("…")` (senão ficam double e o validador recusa-os).
 
