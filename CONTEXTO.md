@@ -72,6 +72,15 @@ FAOSTAT Detailed Trade Matrix (comércio agrícola bilateral), release de **23/1
 | Carregador no protótipo (script 23, Portugal) | falha simulada depois de 15.000 docs → retoma com F1: 17.971 criados, 0 modificados; 2024: 889 criados, 13.526 alterados; todas as verificações e o estado inteiro (= `1986-2024_r174`) batem; documento apagado à mão → "já carregado" com 5 FALHAs; pico 269 MiB; ~1–4 s por carga (indicativo) | `23_carregar_faostat_trade_proto.txt` |
 | Variantes da carga (script 24, Portugal, mediana de 3) | validador antes 1,69 s vs depois 1,77 s (1,17 + 0,60 de `collMod` + `$nor`); índices (A) 1,72 / (B) 1,63 / (C) 1,75 s — ruído; **sem índice único, retomar com `insert_many` → 15.000 duplicados e o índice único falha (11000)**; `{campo: null}` apanha também os ausentes, `$type: "null"` só os null; sha256 de 200,6 MiB: 0,13 s | `24_variantes_carga_1986-2023_r174.txt` |
 | Script 22 na máquina de 8 GB (mppc-dev, 4 GB de limite — reportado por ele) | B2 inteiro **passa**, 18/18 conferências ok, **317,8 s** (aqui 21,3 s; `trade_flows` 218,1 vs 13,2 s); Portugal 11–14 s; pico não medido (a medição apanhou o *launcher* da `.venv`) | `22_preparar_b2_todos_mppc-dev.txt`, `22_preparar_b2_*_r174_mppc-dev.txt` |
+| Linhas do Parquet = medidas do B2 | a soma de `value_1000usd` + `t` + `head` + `number` nos manifestos = linhas do Parquet por período: 1986–2023 50.429.674; 2024 1.980.956; tudo 52.410.630 (aritmética de números medidos) | manifestos do 22, `02_por_ano.csv` |
+| Cache do WiredTiger (esta máquina) | 15.380 MiB (31.784 MB de RAM, 20 CPUs; `mongod` só com `--bind_ip_all`) — medido 2026-12-06 (`serverStatus`/`hostInfo`) | T3.9, ficha |
+| Script 24 com o B2 inteiro (mediana de 3) | validador antes 161,1 s vs depois 168,1 s (`$nor` 54,1 s); índices (A) 172,6 vs (C) 169,0 s → o carregador não muda | `24_variantes_carga_1986-2023.txt` |
+| Carga completa (`faostat_trade`, mediana de 3) | 1986–2023 `insert_many` **341,3 s** (escrita 108,8, verificações 129,5, ler 60,7; 30.002 docs/s; pico 772 MiB); 2024 F1 **283,7 s** (escrita 140,6; 7.086 docs/s; 55.294 criados, 941.016 alterados); base = manifesto `todos`; medidas = linhas do Parquet; "já carregado" 67 s | `23_carregar_faostat_trade_snappy.txt`, `…_t39_medicao_{2,3}.txt` |
+| Tamanhos da `faostat_trade` (depois de `fsync`) | `trade_flows` 2.249,8 MiB de dados, **802,4 MiB no disco** (769,8–804,1), 139,9 MiB de índices; base 943,0 MiB disco + índices; carga direta de 1986–2024: disco **554,8 MiB** (dois tempos ≈ +45%) | idem, `…_t39_todos.txt` |
+| Retomas com o B2 inteiro | falha do cliente (bloco 326): F1 cria 1.634.379, 574,8 s; SIGKILL ao servidor (bloco 142): MongoDB de volta em 4 s, F1 cria 2.557.879 (ficaram 706.500 ≥ 705.000 confirmados), 604,7 s; tudo confere | `…_t39_teste_retoma.txt`, `…_t39_teste_servidor.txt` |
+| `--lote 1000` vs 5000 (carga 1) | 336,1 vs 341,3 s; pico 663 vs 772 MiB | `…_t39_lote1000.txt` |
+| Nomes e compressor no disco (B2 1986–2024) | VF snappy 554,9 MiB; VF zstd 308,2 (−44,5%); 1 letra snappy 516,0 (−7,0%; BSON −36,8%); 1 letra zstd 286,1 | `25_nomes_disco_todos.txt` |
+| `faostat_trade` final (zstd, T3.9) | carga 1 336,5 s, carga 2 277,0 s; `trade_flows` 2.249,8 MiB de dados, **465,1 MiB no disco**, 139,4 MiB de índices; base **604,7 MiB** disco + índices (snappy era 943,0) | `23_carregar_faostat_trade.txt` |
 
 ## Decisões
 
@@ -96,6 +105,8 @@ para não haver duas versões. Termos usados lá: P1/P2/P3 (perguntas), modelos 
 - O Parquet dá todos os valores como double: converter para inteiro antes de gravar (o validador `int` rejeita
   `85.0`). Valores em falta do pandas são NaN: nunca os gravar (um NaN estraga o `$sum`; o validador rejeita-o).
 - Nem o validador nem o índice único impedem um **ano repetido** dentro de `years` (script 20): conferir na carga.
+- O tamanho no disco (`storageSize`) lido logo a seguir a uma carga sai baixo: o WiredTiger escreve por *checkpoints* (G36); no protótipo, "disco 0,0 MiB" com 24,3 MiB de dados. O script 18 fazia `fsync` antes (G37); o 23 não faz.
+- Depois de uma paragem brusca do servidor, a contagem e os tamanhos do `$collStats`/`estimated_document_count` ficam errados até um `validate` (medido: 3.125.627 em vez de 3.264.379; G39, G40): contar com `count_documents`/`find_one`.
 - No mongosh, `100.0` fica **int** (o JavaScript não distingue): toneladas sem casas decimais escrevem-se `Double(100)`;
   inteiros acima de 2.147.483.647 escrevem-se `Long("…")` (senão ficam double e o validador recusa-os).
 
@@ -108,6 +119,8 @@ para não haver duas versões. Termos usados lá: P1/P2/P3 (perguntas), modelos 
   `MONGO_URI`/`MONGO_DB`. Os scripts 16 (parte H), 17, 18 e 19 criam e apagam bases temporárias `t35_teste_*` e o 20
   `t37_teste_preparacao`; o 18 carrega o B2 inteiro (~6 min, ~10 GB livres). O script 22 (preparação) escreve em
   `dados/processados/preparado/<anos>/` (fora do Git).
+  Base **`faostat_trade`** carregada na T3.9 (1986–2023 + 2024, cargas 1 e 2; fica para a T3.11–T3.13). Os testes da T3.9 usam
+  bases `t39_*` (apagadas no fim); o script 25 cria e apaga `t39_teste_nomes`.
   Base **`faostat_trade_proto`** (protótipo da T3.8, Portugal, cargas 1 e 2) **fica** para a T3.12/T3.13; recria-se com
   o script 23 e `--recomecar`. O 24 cria e apaga `t38_teste_variantes`. Releases conhecidos pelo carregador:
   `docs/fontes/releases.json` (um release novo regista-se lá antes de carregar). `psutil` no `requirements.txt`

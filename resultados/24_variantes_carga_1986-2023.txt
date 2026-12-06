@@ -1,0 +1,13 @@
+Corrido em 2026-12-06; MongoDB 8.0.38; pasta dados/processados/preparado/1986-2023; 3,264,379 documentos, 25,317,148 anos; 3 repetições alternadas, mediana [mín.–máx.] (indicativo); partes A,B; índices A,C; leitura do Parquet em blocos de 5,000
+
+######## A. Validador antes vs depois (índice único nas duas, sem o 2.º índice)
+  validador antes (strict/error na criação)                  inserir 161.07 s [160.85–162.58]; total 161.07 s [160.85–162.58]; inseridos 3,264,379
+  validador depois (collMod + find $nor)                     inserir 113.45 s [113.16–114.03]; collMod + $nor 54.11 s [54.09–54.79]; total 168.13 s [167.26–168.24]; inseridos 3,264,379; inválidos encontrados 0
+  -> critério (>= 20% mais rápida e abaixo do mínimo de 'validador antes (strict/error na criação)'): 'validador depois (collMod + find $nor)' é -4.4% mais rápida na mediana; o carregador fica como está
+
+######## B. Índices (validador antes em todas)
+  (A) único + declarante_flow antes                          inserir 172.55 s [170.80–174.93]; índices depois 0.00 s [0.00–0.00]; total 172.55 s [170.80–174.93]; inseridos 3,264,379
+  (C) único antes, declarante_flow depois                    inserir 163.93 s [161.21–165.55]; índices depois 5.06 s [4.85–5.07]; total 169.00 s [166.05–170.62]; inseridos 3,264,379
+  -> critério (>= 20% mais rápida e abaixo do mínimo de '(A) único + declarante_flow antes'): '(C) único antes, declarante_flow depois' é +2.1% mais rápida na mediana; o carregador fica como está
+
+Base temporária t38_teste_variantes apagada. Tempo total: 2031 s
