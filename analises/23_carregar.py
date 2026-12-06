@@ -1,0 +1,509 @@
+"""T3.8 — Carregador: ficheiros intermédios do script 22 -> MongoDB (B2 `trade_flows` + `countries`, `items`,
+`flags`, `loads`). O mesmo script serve o protótipo (T3.8, Portugal) e a carga completa (T3.9). Decisões: D2, D11,
+D12 e as respostas da T3.8 (`modelacao/T3.8_propostas/AlexandreAlface.md`, "R<n>" abaixo).
+
+O que faz, por ordem:
+  1. Lê `manifesto.json` da pasta (sem manifesto = preparação que não terminou -> recusa; R3); o subconjunto (anos,
+     declarante) vem SÓ do manifesto. Confere o sha256 de cada ficheiro contra o manifesto (R3). Procura o release
+     (data, tipo) pelos sha256 dos zips em `docs/fontes/releases.json`; release desconhecido -> recusa (R12).
+  2. Proteções (R3, R4, R15): um subconjunto, `--recomecar` e `--falhar-depois-de` nunca na base `faostat_trade`.
+  3. Cria as 5 coleções com o validador da D11 (strict/error) se não existirem; se existirem com outro validador ->
+     recusa (mudar um validador é um `collMod` de propósito). Índices antes da carga: chave única e
+     {reporter_code, flow} (o único é preciso para a F1 e para retomar — R6; o momento do 2.º mede-se no script 24).
+  4. `loads` (R12–R14): uma base, um subconjunto; "já carregado" (carga com `finished_at` e o mesmo release, anos e
+     subconjunto) -> não escreve, só verifica; uma carga não terminada com a mesma chave -> retoma com o mesmo
+     `load_id`; de outra chave ou mais de uma -> recusa; senão carga nova, `_id` = maior + 1, com `docs_before`.
+  5. `countries`, `items`, `flags`: ReplaceOne com upsert por `_id`, em todas as cargas (R9).
+  6. B2: lê o Parquet em blocos de `--lote` documentos (omissão 5.000; R10), tira os nulos e põe `load_id` em cada ano (R7).
+     Coleção vazia no início -> `insert_many`; com documentos -> F1 ($filter + $concatArrays, upsert) (R8).
+     Qualquer recusado é falha: acaba o bloco, regista o 1.º erro de cada código e pára sem `finished_at` (R24).
+  7. Verificações (R17, R23): (a) desta carga contra o seu manifesto (entradas com este `load_id`); (b) referências
+     (0 códigos órfãos; 221/572/4); (c) invariantes da base (anos repetidos, `null`, `load_id` desconhecido, índices,
+     `docs_created` coerente); (d) contadores do pymongo = números da base (carga sem retoma).
+  8. Se tudo bate: `finished_at`, `rows_read`, `docs_created`, `docs_updated` na `loads` (`finished_at` = terminou e
+     conferiu; R25). `entries_removed` fica ausente: o soft delete é da T3.12 (R19). Tamanhos ($collStats), tempos
+     por fase e pico de memória no resultado (R21). Exemplos para a demonstração (R18).
+
+Opções:
+  pasta                       pasta do script 22, ex.: dados/processados/preparado/1986-2023_r174
+  --recomecar                 apaga a base antes de carregar (e recomeça o registo em resultados/)
+  --falhar-depois-de N        simula uma falha: mata o processo (os._exit) depois do bloco N, sem `finished_at`
+  --conferir-estado PASTA     no fim, compara a base INTEIRA com o manifesto de outra pasta (só leitura)
+  --lote N                    documentos por bloco (omissão 5.000); não muda o resultado, só a memória e o tempo
+                              (ideia de mppc-dev para a máquina de 8 GB; comparação da T3.8, divergência 6)
+Variáveis de ambiente: MONGO_URI (omissão mongodb://127.0.0.1:27017), MONGO_DB (omissão faostat_trade).
+  O carregador não usa o DuckDB (lê o Parquet com o pyarrow, em blocos): DUCKDB_MEMORY_LIMIT não se aplica aqui.
+Saída: resultados/23_carregar_<MONGO_DB>.txt (cada corrida acrescenta; `--recomecar` recomeça o ficheiro).
+Código de saída: 0 ok; 1 verificação ou escrita falhou; 2 recusado antes de escrever; 3 falha simulada.
+
+Uso (protótipo): MONGO_DB=faostat_trade_proto .venv/bin/python analises/23_carregar.py \
+                   dados/processados/preparado/1986-2023_r174 --recomecar
+"""
+import argparse
+import datetime
+import hashlib
+import json
+import os
+import sys
+import time
+
+import pyarrow.parquet as pq
+from pymongo import MongoClient, ReplaceOne, UpdateOne
+from pymongo.errors import BulkWriteError, DuplicateKeyError
+
+BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+VAL = os.path.join(BASE, "modelacao", "T3.5_propostas", "AlexandreAlface_validadores.json")
+RELEASES = os.path.join(BASE, "docs", "fontes", "releases.json")
+BASE_COMPLETA = "faostat_trade"  # D12, ponto 1
+LOTE_OMISSAO = 5_000  # documentos por bloco lido e por envio ao MongoDB (scripts 18 e 20); --lote muda
+CHAVE = [("partner_code", 1), ("flow", 1), ("reporter_code", 1), ("item_code", 1)]  # índice único (D11)
+IDX_DECLARANTE = [("reporter_code", 1), ("flow", 1)]
+CAMPOS_CHAVE = ("reporter_code", "partner_code", "item_code", "flow")
+MiB = 1024 * 1024
+
+ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+ap.add_argument("pasta")
+ap.add_argument("--recomecar", action="store_true")
+ap.add_argument("--falhar-depois-de", type=int, default=None, metavar="N")
+ap.add_argument("--conferir-estado", default=None, metavar="PASTA")
+ap.add_argument("--lote", type=int, default=LOTE_OMISSAO, metavar="N")
+args = ap.parse_args()
+if args.lote < 1:
+    ap.error("--lote tem de ser >= 1")
+LOTE = args.lote
+
+MONGO_URI = os.environ.get("MONGO_URI", "mongodb://127.0.0.1:27017")
+MONGO_DB = os.environ.get("MONGO_DB", BASE_COMPLETA)
+OUT = os.path.join(BASE, "resultados", f"23_carregar_{MONGO_DB}.txt")
+PASTA = os.path.abspath(args.pasta)
+
+out = []
+
+
+def p(s=""):
+    out.append(s)
+    print(s, flush=True)
+
+
+def gravar():
+    modo = "w" if args.recomecar or not os.path.exists(OUT) else "a"
+    with open(OUT, modo, encoding="utf-8") as f:
+        f.write("\n".join(out) + "\n\n")
+    out.clear()
+
+
+def sair(codigo, motivo=None):
+    if motivo:
+        p(motivo)
+    p(f"Saída: código {codigo}")
+    gravar()
+    sys.exit(codigo)
+
+
+def rel(x):
+    return os.path.relpath(x, BASE).replace("\\", "/")
+
+
+def sha256(ficheiro):
+    h = hashlib.sha256()
+    with open(ficheiro, "rb") as f:
+        for bloco in iter(lambda: f.read(1 << 20), b""):
+            h.update(bloco)
+    return h.hexdigest()
+
+
+def pico_mib():  # como no script 21
+    try:
+        import resource
+        r = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
+        return r / 1024 if sys.platform != "darwin" else r / MiB
+    except ImportError:
+        try:
+            import psutil
+            return psutil.Process().memory_info().peak_wset / MiB
+        except Exception:
+            return None
+
+
+def ler_manifesto(pasta):
+    f = os.path.join(pasta, "manifesto.json")
+    if not os.path.exists(f):
+        return None
+    with open(f, encoding="utf-8") as fh:
+        return json.load(fh)
+
+
+fases = {}
+
+
+def fase(nome, t0):
+    fases[nome] = fases.get(nome, 0.0) + time.time() - t0
+
+
+t_inicio = time.time()
+agora = datetime.datetime.now(datetime.timezone.utc)
+p("=" * 100)
+p(f"Corrida {agora.isoformat(timespec='seconds')} · pasta {rel(PASTA)} · base {MONGO_DB} · "
+  f"opções: {' '.join(sys.argv[2:]) or '-'}")
+
+# ---------------- 1. Manifesto, ficheiros e release ----------------
+t = time.time()
+man = ler_manifesto(PASTA)
+if man is None:
+    sair(2, "RECUSADO: a pasta não tem manifesto.json (preparação que não terminou ou pasta errada).")
+anos = man["years"]
+declarante = man["reporter_code"]
+p(f"Manifesto: anos {anos[0]}–{anos[-1]} ({len(anos)}), declarante {declarante or 'todos'}, "
+  f"preparado em {man['prepared_at']}")
+for k, info in man["files"].items():
+    f = os.path.join(PASTA, info["file"])
+    if not os.path.exists(f) or sha256(f) != info["sha256"]:
+        sair(2, f"RECUSADO: {info['file']} falta ou tem sha256 diferente do manifesto (mudou depois da preparação).")
+with open(RELEASES, encoding="utf-8") as fh:
+    releases = json.load(fh)["releases"]
+zips = {z["sha256"] for z in man["source_files"]}
+rel_info = next((r for r in releases if {z["sha256"] for z in r["zips"]} == zips), None)
+if rel_info is None:
+    sair(2, "RECUSADO: os zips do manifesto não estão em docs/fontes/releases.json (registar o release primeiro).")
+RELEASE = datetime.datetime.fromisoformat(rel_info["release"]).replace(tzinfo=datetime.timezone.utc)
+p(f"Ficheiros conferidos (sha256 = manifesto). Release {rel_info['release']} ({rel_info['release_type']}).")
+fase("1. manifesto e sha256", t)
+
+# ---------------- 2. Proteções ----------------
+if MONGO_DB == BASE_COMPLETA and (declarante is not None or args.recomecar or args.falhar_depois_de):
+    sair(2, f"RECUSADO: na base {BASE_COMPLETA} não se carrega um subconjunto nem se usa --recomecar / "
+            f"--falhar-depois-de (usar MONGO_DB=<outra base>).")
+
+cli = MongoClient(MONGO_URI, serverSelectionTimeoutMS=5000)
+p(f"MongoDB {cli.server_info()['version']}; pymongo; pico de memória medido com "
+  f"{'resource' if sys.platform != 'win32' else 'psutil'}")
+if args.recomecar:
+    cli.drop_database(MONGO_DB)
+    p(f"--recomecar: base {MONGO_DB} apagada.")
+db = cli[MONGO_DB]
+
+# ---------------- 3. Coleções, validadores, índices ----------------
+t = time.time()
+with open(VAL, encoding="utf-8") as fh:
+    v = json.load(fh)
+VALIDADORES = {"trade_flows": {"$and": [{"$jsonSchema": v["b2"]["$jsonSchema"]}, v["b2_expr"]]},
+               "countries": v["countries"], "items": v["items"], "loads": v["loads"], "flags": v["flags"]}
+existentes = {c["name"]: c.get("options", {}) for c in db.list_collections()}
+for nome, val in VALIDADORES.items():
+    if nome not in existentes:
+        db.create_collection(nome, validator=val, validationLevel="strict", validationAction="error")
+    else:
+        o = existentes[nome]
+        if (o.get("validator") != val or o.get("validationLevel", "strict") != "strict"
+                or o.get("validationAction", "error") != "error"):
+            sair(2, f"RECUSADO: a coleção {nome} existe com outro validador (mudar com collMod, de propósito).")
+tf = db.trade_flows
+tf.create_index(CHAVE, unique=True, name="chave_unica")
+tf.create_index(IDX_DECLARANTE, name="declarante_flow")
+fase("3. coleções e índices", t)
+
+# ---------------- 4. loads ----------------
+loads = db.loads
+todas = list(loads.find({}, sort=[("_id", 1)]))
+outros = {c.get("reporter_code") for c in todas} - {declarante}
+if outros:
+    sair(2, f"RECUSADO: a base já tem cargas de outro subconjunto ({outros}); uma base, um subconjunto "
+            f"(usar --recomecar ou outra MONGO_DB).")
+
+
+def mesma_chave(c):
+    return (c["release"].replace(tzinfo=datetime.timezone.utc) == RELEASE and c["years_loaded"] == anos
+            and c.get("reporter_code") == declarante)
+
+
+# ---------------- funções de verificação ----------------
+def contar(filtro_load=None):
+    """Contagens do B2 comparáveis com o manifesto; filtro_load = só as entradas desse load_id."""
+    m_doc = {"years.load_id": filtro_load} if filtro_load else {}
+    pipe = ([{"$match": m_doc}] if m_doc else []) + [{"$unwind": "$years"}]
+    if filtro_load:
+        pipe.append({"$match": {"years.load_id": filtro_load}})
+
+    def tem(campo):
+        return {"$sum": {"$cond": [{"$ne": [{"$type": f"$years.{campo}"}, "missing"]}, 1, 0]}}
+
+    pipe.append({"$group": {
+        "_id": None, "anos": {"$sum": 1}, "value": tem("value_1000usd"), "t": tem("quantity.t"),
+        "head": tem("quantity.head"), "number": tem("quantity.number"),
+        "vazia": {"$sum": {"$cond": [{"$eq": ["$years.quantity", {}]}, 1, 0]}},
+        "fv": tem("flag_value"), "ft": tem("flag_t"), "fh": tem("flag_head"), "fn": tem("flag_number"),
+        "soma": {"$sum": "$years.value_1000usd"}}})
+    r = next(tf.aggregate(pipe, allowDiskUse=True), None) or {}
+    return {
+        "documentos": tf.count_documents(m_doc),
+        "anos (documento + ano)": r.get("anos", 0), "value_1000usd": r.get("value", 0),
+        "quantity.t": r.get("t", 0), "quantity.head": r.get("head", 0), "quantity.number": r.get("number", 0),
+        "anos sem quantidade (quantity = {})": r.get("vazia", 0), "flag não A no valor": r.get("fv", 0),
+        "flag não A em t": r.get("ft", 0), "flag não A nas cabeças": r.get("fh", 0),
+        "flag não A em No": r.get("fn", 0), "soma de value_1000usd": r.get("soma", 0)}
+
+
+def repetidos():
+    r = list(tf.aggregate([
+        {"$project": {"d": {"$subtract": [{"$size": "$years"}, {"$size": {"$setUnion": ["$years.year"]}}]}}},
+        {"$match": {"d": {"$gt": 0}}}, {"$count": "n"}], allowDiskUse=True))
+    return r[0]["n"] if r else 0
+
+
+def comparar(titulo, esperado, obtido):
+    p(f"  -- {titulo}")
+    p(f"  {'verificação':<44} {'esperado':>16} {'MongoDB':>16}")
+    falhas = 0
+    for k, o in obtido.items():
+        e = esperado.get(k)
+        ok = e == o
+        falhas += not ok
+        p(f"  {k:<44} {e:>16,} {o:>16,}  {'ok' if ok else 'FALHA'}")
+    return falhas
+
+
+def verificar(load_id, carga_da_vez, ids_loads):
+    """(a) desta carga; (b) referências; (c) invariantes. Devolve o nº de falhas."""
+    falhas = 0
+    p("\n== 7. Verificações")
+    posteriores = [c for c in loads.find({"_id": {"$gt": load_id}}) if set(c["years_loaded"]) & set(anos)]
+    if posteriores:
+        p(f"  (a) não se aplica: as cargas {[c['_id'] for c in posteriores]} reescreveram anos desta carga; "
+          f"só (b) e (c).")
+    else:
+        obtido = contar(load_id)
+        falhas += comparar(f"(a) entradas com load_id {load_id} vs manifesto desta carga",
+                           {k: man["expected"][k] for k in obtido}, obtido)
+    obt = {"anos repetidos dentro de um documento": repetidos(),
+           "países (countries)": db.countries.count_documents({}),
+           "produtos (items, da lista da FAO)": db.items.count_documents({}),
+           "flags": db.flags.count_documents({})}
+    falhas += comparar("(b) referências e anos repetidos (base inteira)",
+                       {k: man["expected"][k] for k in obt}, obt)
+    paises = set(db.countries.distinct("_id"))
+    orfaos = {"reporter_code sem país em countries": len(set(tf.distinct("reporter_code")) - paises),
+              "partner_code sem país em countries": len(set(tf.distinct("partner_code")) - paises),
+              "item_code sem produto em items": len(set(tf.distinct("item_code")) - set(db.items.distinct("_id"))),
+              "campos do tipo null (B2)": tf.count_documents({"$or": [
+                  {c: {"$type": "null"}} for c in CAMPOS_CHAVE + (
+                      "years.year", "years.value_1000usd", "years.load_id", "years.quantity", "years.quantity.t",
+                      "years.quantity.head", "years.quantity.number", "years.flag_value", "years.flag_t",
+                      "years.flag_head", "years.flag_number")]}),
+              "load_id que não existe na loads": len(set(tf.distinct("years.load_id")) - ids_loads)}
+    idx = tf.index_information()
+    orfaos["índice único em falta"] = int(not idx.get("chave_unica", {}).get("unique", False))
+    orfaos["índice declarante_flow em falta"] = int("declarante_flow" not in idx)
+    falhas += comparar("(c) invariantes da base inteira", {k: 0 for k in orfaos}, orfaos)
+    if carga_da_vez is not None:
+        criados, alterados, docs_carga = carga_da_vez
+        coer = {"docs_created entre 0 e os docs da carga": int(not 0 <= criados <= docs_carga)}
+        falhas += comparar("(c) coerência de docs_created", {k: 0 for k in coer}, coer)
+    return falhas
+
+
+def conferir_estado(pasta):
+    m2 = ler_manifesto(os.path.abspath(pasta))
+    if m2 is None:
+        p(f"\n--conferir-estado: {pasta} sem manifesto; não conferido.")
+        return 1
+    p(f"\n== --conferir-estado: base inteira vs manifesto de {rel(os.path.abspath(pasta))} "
+      f"(anos {m2['years'][0]}–{m2['years'][-1]})")
+    obtido = contar(None)
+    return comparar("base inteira", {k: m2["expected"][k] for k in obtido}, obtido)
+
+
+def tabela_loads():
+    p("\n== loads")
+    p(f"  {'_id':>3} {'anos':<11} {'decl.':>5} {'release':<10} {'tipo':<5} {'início (UTC)':<19} {'fim (UTC)':<19} "
+      f"{'antes':>9} {'lidos':>9} {'criados':>9} {'alterados':>9}")
+    for c in loads.find({}, sort=[("_id", 1)]):
+        y = c["years_loaded"]
+        p(f"  {c['_id']:>3} {f'{y[0]}–{y[-1]}':<11} {c.get('reporter_code') or 'todos':>5} "
+          f"{c['release']:%Y-%m-%d} {c['release_type']:<5} {c['started_at']:%Y-%m-%d %H:%M:%S} "
+          f"{c['finished_at'].strftime('%Y-%m-%d %H:%M:%S') if 'finished_at' in c else '(não terminou)':<19} "
+          f"{c.get('docs_before', '-'):>9} {c.get('rows_read', '-'):>9} {c.get('docs_created', '-'):>9} "
+          f"{c.get('docs_updated', '-'):>9}")
+
+
+def resumo_doc(d, ultimos=4):
+    ys = sorted(d["years"], key=lambda a: a["year"])
+    nome = lambda col, c: (db[col].find_one({"_id": c}) or {}).get("name", "?")
+    cab = (f"{nome('countries', d['reporter_code'])} ({d['reporter_code']}) -> {nome('countries', d['partner_code'])} "
+           f"({d['partner_code']}), {nome('items', d['item_code'])} ({d['item_code']}), {d['flow']}: {len(ys)} anos")
+    return cab + "; últimos: " + "; ".join(
+        f"{a['year']} valor={a['value_1000usd']} q={a['quantity']} load_id={a['load_id']}" for a in ys[-ultimos:])
+
+
+def exemplos(load_id):
+    p("\n== Exemplos para a demonstração (regra fixa: o de maior valor desta carga)")
+    base = [{"$match": {"years.load_id": load_id}},
+            {"$addFields": {"_desta": {"$filter": {"input": "$years", "cond": {"$eq": ["$$this.load_id", load_id]}}},
+                            "_outras": {"$size": {"$filter": {"input": "$years",
+                                                              "cond": {"$ne": ["$$this.load_id", load_id]}}}}}},
+            {"$addFields": {"_v": {"$max": "$_desta.value_1000usd"}}}]
+    for rot, cond in (("alterado (já tinha anos de outras cargas)", {"_outras": {"$gt": 0}}),
+                      ("criado por esta carga", {"_outras": 0})):
+        d = next(tf.aggregate(base + [{"$match": cond}, {"$sort": {"_v": -1}}, {"$limit": 1}],
+                              allowDiskUse=True), None)
+        p(f"  {rot}: " + (resumo_doc(d) if d else "nenhum"))
+
+
+# ---------------- 4. (cont.) estado da loads ----------------
+ids_loads = {c["_id"] for c in todas}
+feita = next((c for c in todas if "finished_at" in c and mesma_chave(c)), None)
+if feita:
+    p(f"\nJÁ CARREGADO: a carga {feita['_id']} (terminada em {feita['finished_at']:%Y-%m-%d %H:%M:%S} UTC) tem o "
+      f"mesmo release, anos e subconjunto. Não se escreve nada; só se verifica.")
+    t = time.time()
+    falhas = verificar(feita["_id"], None, ids_loads)
+    if args.conferir_estado:
+        falhas += conferir_estado(args.conferir_estado)
+    fase("7. verificações", t)
+    tabela_loads()
+    p(f"\nTempos (s): " + "; ".join(f"{k} {x:.2f}" for k, x in fases.items()))
+    sair(1 if falhas else 0, f"\n{'FALHA' if falhas else 'OK'}: {falhas} verificação(ões) falharam.")
+
+abertas = [c for c in todas if "finished_at" not in c]
+if len(abertas) > 1:
+    sair(2, f"RECUSADO: há {len(abertas)} cargas não terminadas ({[c['_id'] for c in abertas]}); estado inesperado.")
+retoma = False
+if abertas:
+    c = abertas[0]
+    if not mesma_chave(c):
+        sair(2, f"RECUSADO: a carga {c['_id']} (anos {c['years_loaded'][0]}–{c['years_loaded'][-1]}, declarante "
+                f"{c.get('reporter_code') or 'todos'}) não terminou; retomá-la primeiro (correr com a pasta dela).")
+    load_id, docs_before, retoma = c["_id"], c["docs_before"], True
+    p(f"\nRETOMA da carga {load_id} (começada em {c['started_at']:%Y-%m-%d %H:%M:%S} UTC, sem finished_at); "
+      f"mesmo load_id; docs_before = {docs_before:,}.")
+else:
+    load_id = (todas[-1]["_id"] + 1) if todas else 1
+    docs_before = tf.count_documents({})
+    doc_load = {"_id": load_id, "release": RELEASE, "release_type": rel_info["release_type"],
+                "years_loaded": anos, "started_at": agora,
+                "source_files": [{"file": z["file"], "sha256": z["sha256"]} for z in man["source_files"]]
+                + [{"file": man["source_parquet"]["file"], "sha256": man["source_parquet"]["sha256"]}]
+                + [{"file": rel(os.path.join(PASTA, i["file"])), "sha256": i["sha256"]} for i in man["files"].values()],
+                "docs_before": docs_before}
+    if declarante is not None:
+        doc_load["reporter_code"] = declarante
+    try:
+        loads.insert_one(doc_load)
+    except DuplicateKeyError:
+        sair(2, f"RECUSADO: outra carga escreveu a loads {load_id} ao mesmo tempo; nada foi escrito no B2.")
+    p(f"\nCARGA NOVA {load_id}: escrita na loads sem finished_at; docs_before = {docs_before:,}.")
+ids_loads.add(load_id)
+
+# ---------------- 5. Coleções de referência ----------------
+t = time.time()
+for nome in ("countries", "items", "flags"):
+    linhas = pq.read_table(os.path.join(PASTA, man["files"][nome]["file"])).to_pylist()
+    r = db[nome].bulk_write([ReplaceOne({"_id": d["_id"]}, d, upsert=True) for d in linhas], ordered=True)
+    p(f"{nome}: {len(linhas)} lidos; criados {r.upserted_count}, alterados {r.modified_count}")
+fase("5. referências", t)
+
+
+# ---------------- 6. B2 ----------------
+def limpar(x):
+    """Tira as chaves com None (recursivo nos dicionários): o validador recusa null (R7)."""
+    return {k: limpar(v) if isinstance(v, dict) else v for k, v in x.items() if v is not None}
+
+
+def documento(d):
+    doc = {k: d[k] for k in CAMPOS_CHAVE}
+    doc["years"] = [dict(limpar(a), quantity=limpar(a["quantity"]), load_id=load_id) for a in d["years"]]
+    return doc
+
+
+def op_f1(doc):
+    novos = [a["year"] for a in doc["years"]]
+    return UpdateOne({k: doc[k] for k in CAMPOS_CHAVE}, [{"$set": {"years": {"$concatArrays": [
+        {"$filter": {"input": {"$ifNull": ["$years", []]}, "as": "a",
+                     "cond": {"$not": [{"$in": ["$$a.year", novos]}]}}},
+        {"$literal": doc["years"]}]}}}], upsert=True)
+
+
+forma = "insert_many" if docs_before == 0 and tf.estimated_document_count() == 0 else "F1"
+p(f"\n== 6. B2: forma {forma} (coleção {'vazia' if forma == 'insert_many' else 'com documentos'} no início); "
+  f"blocos de {LOTE:,}")
+lidos = inseridos = criados_f1 = modificados_f1 = 0
+erros = {}
+t_conv = t_esc = 0.0
+for n_bloco, bloco in enumerate(pq.ParquetFile(os.path.join(PASTA, man["files"]["trade_flows"]["file"]))
+                                .iter_batches(batch_size=LOTE), start=1):
+    t = time.time()
+    docs = [documento(d) for d in bloco.to_pylist()]
+    t_conv += time.time() - t
+    lidos += len(docs)
+    t = time.time()
+    try:
+        if forma == "insert_many":
+            inseridos += len(tf.insert_many(docs, ordered=False).inserted_ids)
+        else:
+            r = tf.bulk_write([op_f1(d) for d in docs], ordered=False)
+            criados_f1 += r.upserted_count
+            modificados_f1 += r.modified_count
+    except BulkWriteError as e:
+        det = e.details
+        inseridos += det.get("nInserted", 0)
+        criados_f1 += det.get("nUpserted", 0)
+        modificados_f1 += det.get("nModified", 0)
+        for w in det["writeErrors"]:
+            erros.setdefault(w["code"], [0, w["errmsg"][:300]])[0] += 1
+    t_esc += time.time() - t
+    if erros:
+        p(f"RECUSADOS no bloco {n_bloco}: " + "; ".join(f"código {c}: {n} (1.º: {m})" for c, (n, m) in erros.items()))
+        sair(1, "FALHA: há documentos recusados; a carga pára sem finished_at (corrigir a preparação e correr outra vez).")
+    if args.falhar_depois_de and n_bloco == args.falhar_depois_de:
+        p(f"--falhar-depois-de {n_bloco}: FALHA SIMULADA (os._exit) depois de {lidos:,} documentos lidos; "
+          f"a loads fica sem finished_at.")
+        p("Saída: código 3")
+        gravar()
+        os._exit(3)
+fases["6a. B2 ler e converter"] = t_conv
+fases["6b. B2 escrever"] = t_esc
+p(f"lidos {lidos:,} documentos; " + (f"inseridos {inseridos:,}" if forma == "insert_many" else
+                                     f"criados {criados_f1:,}, modificados {modificados_f1:,}") +
+  f"; {lidos / max(t_esc, 1e-9):,.0f} documentos/s na escrita")
+
+# ---------------- 7. Verificações ----------------
+t = time.time()
+docs_agora = tf.count_documents({})
+docs_created = docs_agora - docs_before
+docs_tocados = tf.count_documents({"years.load_id": load_id})
+docs_updated = docs_tocados - docs_created
+falhas = verificar(load_id, (docs_created, docs_updated, docs_tocados), ids_loads)
+contador_pymongo = {"criados (pymongo)": inseridos + criados_f1,
+                    "alterados (pymongo)": modificados_f1}
+if not retoma:
+    falhas += comparar("(d) contadores do pymongo vs números calculados na base",
+                       {"criados (pymongo)": docs_created, "alterados (pymongo)": docs_updated}, contador_pymongo)
+else:
+    p(f"  (d) retoma: contadores do pymongo desta corrida {contador_pymongo} (não comparáveis com o total da carga)")
+if args.conferir_estado:
+    falhas += conferir_estado(args.conferir_estado)
+fase("7. verificações", t)
+
+if falhas:
+    tabela_loads()
+    sair(1, f"\nFALHA: {falhas} verificação(ões) falharam; a carga {load_id} fica sem finished_at.")
+
+# ---------------- 8. Fechar a carga ----------------
+loads.update_one({"_id": load_id}, {"$set": {
+    "finished_at": datetime.datetime.now(datetime.timezone.utc), "rows_read": lidos,
+    "docs_created": docs_created, "docs_updated": docs_updated}})
+p(f"\nCarga {load_id} terminada e conferida: criados {docs_created:,}, alterados {docs_updated:,} "
+  f"(calculados na base: documentos agora {docs_agora:,} − antes {docs_before:,}; tocados {docs_tocados:,}).")
+if rel_info["release_type"] == "full":
+    p("Soft delete não aplicado (T3.12; D12, ponto 8): entries_removed fica ausente.")
+exemplos(load_id)
+tabela_loads()
+p("\n== Tamanhos ($collStats; indicativos)")
+for nome in ("trade_flows", "countries", "items", "flags", "loads"):
+    s = next(db[nome].aggregate([{"$collStats": {"storageStats": {}}}]))["storageStats"]
+    p(f"  {nome:<12} {s['count']:>10,} docs; dados {s['size'] / MiB:>9.1f} MiB; disco {s['storageSize'] / MiB:>8.1f} "
+      f"MiB; índices " + ", ".join(f"{k} {x / MiB:.1f}" for k, x in s["indexSizes"].items()) + " MiB")
+pico = pico_mib()
+p(f"\nTempos (s, indicativos): " + "; ".join(f"{k} {x:.2f}" for k, x in fases.items()) +
+  f"; total {time.time() - t_inicio:.2f}")
+p(f"Pico de memória do processo: {pico:,.0f} MiB" if pico else "Pico de memória: n/d (sem psutil no Windows)")
+sair(0, "\nOK")

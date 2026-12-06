@@ -397,9 +397,14 @@ Estados: **em aberto** · **decidida** · **revista** (nunca apagar uma decisão
 
 - *Revisão (2026-12-06, T3.7 — ver D12, em análise):* os pendentes "nome da base e da coleção B2" e "como se escreve
   substituir o ano" têm proposta de AlexandreAlface: base `faostat_trade`, coleção B2 `trade_flows`, atualização F1.
+- *Revisão (2026-12-06, T3.8 — ver D12, revisão T3.8):* o validador de `loads` ganha dois campos opcionais:
+  **`reporter_code`** (int, o subconjunto da carga; ausente = todos os declarantes — sem ele, carregar Portugal e depois
+  o mundo dos mesmos anos daria "já carregado") e **`docs_before`** (int/long, documentos do B2 antes da carga — para
+  `docs_created`/`docs_updated` certos depois de uma retoma). `rows_read` = documentos lidos do intermédio. Proposta do
+  tutor, confirmada por AlexandreAlface. Ficheiro: `modelacao/T3.5_propostas/AlexandreAlface_validadores.json`.
 
 ## D12 — Preparação e carga: nomes, dois scripts, forma da atualização, `loads` e verificações
-- Estado: **decidida** (2026-12-06) — ver "Revisão" no fim desta secção (ponto 3: V3). Antes: **em análise** — T3.7
+- Estado: **decidida e revista** (2026-12-06) — ver as "Revisões" no fim desta secção (ponto 3: V3; T3.8: pontos 6, 9 e 10). Antes: **em análise** — T3.7
   (#19), proposta de AlexandreAlface (`modelacao/T3.7_propostas/AlexandreAlface.md`), confirmada por ele; comparação com
   a nota de mppc-dev em `modelacao/T3.7_propostas/comparacao.md`. Muitas respostas foram pedidas ao tutor
   ("o que a literatura disser") → **propostas do tutor (IA), confirmadas por AlexandreAlface** (declarar na T6.2).
@@ -453,6 +458,53 @@ Estados: **em aberto** · **decidida** · **revista** (nunca apagar uma decisão
     3 GB, falha com 2 GB (`resultados/22_margem_memoria.txt`). 1986–2023: 3.264.379 documentos; 2024: 996.310.
   - **Nota (Atlas):** na fase final o grupo pensa usar o MongoDB Atlas (AWS); o `MONGO_URI` (ponto 1) cobre a mudança.
     Por confirmar: se o plano escolhido aguenta 488 MiB de dados no disco + 95 MiB de índices (script 18).
+- *Revisão (2026-12-06, T3.8 — protótipo do carregador):* proposta de AlexandreAlface
+  (`modelacao/T3.8_propostas/AlexandreAlface.md`, 25 perguntas; respostas 3, 7, 8 e 12–25 pedidas ao tutor como
+  "o mais *bullet proof*" → **propostas do tutor, confirmadas por AlexandreAlface**); **sem a comparação com mppc-dev**
+  (faz a T3.8 em paralelo, com perguntas do seu próprio tutor). Evidência: `resultados/23_carregar_faostat_trade_proto.txt`,
+  `resultados/24_variantes_carga_1986-2023_r174.txt`, `resultados/22_preparar_b2_{2024,1986-2024}_r174.txt`.
+  1. **Protótipo = Portugal (174)**, base **`faostat_trade_proto`**, que fica no fim (T3.12/T3.13). Exercita os dois
+     caminhos da F1 (2024: 889 criados, 13.526 alterados) e todos os tipos de medida; P1/P3 só com as linhas de
+     Portugal → as suas consultas usam a carga completa. Serve para verificar e repetir, **não para medir desempenho**
+     (1–2 s por carga). Rejeitado: amostra por *hash* (obrigava a mexer no script 22).
+  2. **Um só carregador** (`analises/23_carregar.py`) para a T3.8 e a T3.9: recebe só a pasta; o subconjunto vem do
+     manifesto; recusa sem manifesto ou com sha256 diferente; **release** (data, tipo) procurado pelos sha256 dos zips
+     em `docs/fontes/releases.json` (desconhecido → recusa: o tipo decide o *soft delete*). Proteções: subconjunto,
+     `--recomecar` e `--falhar-depois-de` nunca na base `faostat_trade`. Medições de variantes no script 24, fora do
+     carregador.
+  3. **Ponto 6/7 revistos — a forma escolhe-se pelo estado da coleção no início:** vazia → `insert_many`; com
+     documentos → F1, sempre (sem opção na linha de comandos). **Ponto 9 revisto:** a retoma de uma carga inicial
+     interrompida usa **F1** (já não `insert_many` com erros 11000 "esperados") → **qualquer recusado é falha**.
+     Medido: a retoma após falha simulada (15.000 de 32.971) criou 17.971 e modificou 0; sem o índice único durante a
+     carga, retomar com `insert_many` deixou 15.000 duplicados e o índice único deixou de se poder criar (11000).
+  4. **`loads` na prática:** "já carregado" = carga com `finished_at` e o mesmo release (sha256 dos zips — o do
+     intermédio muda a cada preparação, medido), anos e subconjunto → não escreve, **mas verifica**; uma não terminada
+     com a mesma chave → retoma com o mesmo `load_id`; de outra chave ou mais de uma → recusa; **uma base, um
+     subconjunto**. `source_files` = zips + `tm_long.parquet` + os 4 intermédios. Contadores **calculados na base** no
+     fim (`docs_created` = agora − `docs_before`; `docs_updated` = tocados − criados); os do pymongo conferem-se numa
+     carga sem retoma. `entries_removed` ausente até à T3.12.
+  5. **Ponto 10 concretizado:** (a) entradas desta carga vs o seu manifesto; (b) 221/572/4 e 0 códigos órfãos;
+     (c) 0 anos repetidos, 0 `null` (com `$type: "null"`: `{campo: null}` também apanha os ausentes — medido),
+     0 `load_id` desconhecidos, índices presentes; (d) contadores. **`finished_at` = terminou e conferiu** (sem campo
+     novo). Falha simulada com `--falhar-depois-de N` (`os._exit`).
+  6. **Por confirmar com o B2 inteiro (T3.9):** validador e índices antes da carga (o carregador faz assim). Com
+     Portugal (script 24, mediana de 3) as variantes ficam entre 1,6 e 1,8 s — ruído; a variante "índice único
+     depois" está excluída por correção (ponto 3).
+- *Revisão (2026-12-06, T3.8 — comparação com mppc-dev, `modelacao/T3.8_propostas/comparacao.md`):* mppc-dev fez a sua
+  ficha (perguntas do seu próprio tutor, sem código) e correu o script 22 na sua máquina (8 GB, Windows, 4 GB de
+  limite — reportado por ele): **passa**, 317,8 s (aqui 21,3 s). Coincidem: Portugal, `faostat_trade_proto`, um só
+  carregador, validador e índice único antes, forma automática, *upsert* nas referências, `loads` em dois tempos.
+  Decisões de AlexandreAlface sobre as 11 divergências:
+  - **"Já carregado"** = sha256 dos zips + anos + subconjunto, e verifica (rejeitado: `source_files` com o sha256 do
+    intermédio, que muda a cada preparação — medido; e só recusar). **Retoma automática com F1** (rejeitados:
+    `--retomar` e retoma com `insert_many` a ignorar 11000 — incoerente com o modo automático). **Verificações por
+    `years.load_id`** (rejeitado: por ano — falsa falha quando um `full` deixa de trazer um valor, dedução).
+  - **`--lote` acrescentado ao script 23** (omissão 5.000) — ideia de mppc-dev; com 1.000 o resultado é o mesmo.
+  - Rejeitados: `--modo` (forçar não ajuda), `--sem-indices-secundarios` (a T5.3 resolve sem recarregar),
+    `ctypes` (fica o `psutil`), `mongodb/carregar_b2.py` (fica `analises/23`, regra do `CLAUDE.md`), conversão
+    `float()`/`int()` (o validador recusaria um tipo errado; 0 recusados).
+  - **Para a T3.9:** o script 23 na máquina de 8 GB (Portugal e B2 inteiro, lotes 5.000 e 1.000) — mppc-dev não pôde
+    agora; o script 24 com o B2 inteiro (validador e 2.º índice antes/depois).
 
 ---
 
@@ -482,3 +534,5 @@ Estados: **em aberto** · **decidida** · **revista** (nunca apagar uma decisão
 | 2026-12-05 | T3.5, revisão de mppc-dev: D11 revista — `removed_in_load_id`, + índice `{reporter_code, flow}` (D10), coleções `countries`/`items`/`loads`/`flags`, `t` só double e inteiros int/long, ano máximo dinâmico (`$$NOW`); flag e agregados mantêm-se; D2, D3, D8 e D10 apontam para a D11; scripts 18–19; fontes G20–G27 (a ler) |
 | 2026-12-06 | T3.7: D12 em análise (proposta de AlexandreAlface, sem a comparação com mppc-dev): `faostat_trade`/`trade_flows`, dois scripts com Parquet intermédio, F1 na carga anual, `insert_many` na inicial, *soft delete* só em `full` e nos anos trazidos, `loads` no início e no fim, verificações; D11 aponta para a D12; script 20; fontes G28–G35 (a ler) |
 | 2026-12-06 | T3.7, comparação com mppc-dev: D12 decidida; ponto 3 revisto para V3 (agrupar no DuckDB sem ordenar os anos — com `ORDER BY` falha com 4 GB, achado de mppc-dev); regra "máquina mais fraca"; scripts 21 (variantes com 4 GB) e 22 (script de preparação) |
+| 2026-12-06 | T3.8 (sem a comparação com mppc-dev): D12 revista (protótipo Portugal em `faostat_trade_proto`; um só carregador; forma pelo estado da coleção; retoma com F1; `loads` com "já carregado" que verifica, contadores calculados na base; verificações; `finished_at` = terminou e conferiu); D11 revista (`loads.reporter_code`, `loads.docs_before`); `docs/fontes/releases.json`; scripts 23 (carregador) e 24 (variantes) |
+| 2026-12-06 | T3.8, comparação com mppc-dev: "já carregado" com o subconjunto e a verificar, retoma automática com F1, verificações por `load_id`; `--lote` no script 23 (ideia de mppc-dev); rejeitados `--modo`, `--sem-indices-secundarios`, `--retomar`; script 22 passa na máquina de 8 GB (317,8 s) |

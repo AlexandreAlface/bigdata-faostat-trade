@@ -1,0 +1,14 @@
+{
+  "_comentario": "Releases da FAOSTAT Detailed Trade Matrix que o carregador (analises/23_carregar.py) conhece: data de publicação, tipo (fonte D3, verificada) e sha256 dos zips descarregados (docs/fontes/sha256_zips_faostat.txt). Um release novo regista-se aqui de propósito, com data e tipo, antes de o carregar: o tipo decide o soft delete (D12, ponto 8) e não se adivinha. T3.8, proposta do tutor confirmada por AlexandreAlface (2026-12-06).",
+  "releases": [
+    {
+      "release": "2025-12-23",
+      "release_type": "full",
+      "fonte": "D3 (FAOSTAT_history_updates.pdf); ficheiros dos zips com data de 18/12/2025 (CONTEXTO)",
+      "zips": [
+        {"file": "Trade_DetailedTradeMatrix_E_All_Data_(Normalized).zip", "sha256": "75b7ff8de04e7ae01f4b68150353cc0961fcbd5b0497c5f81338844345e348ec"},
+        {"file": "Trade_DetailedTradeMatrix_E_All_Data.zip", "sha256": "edf36ebefc487862077deb44d421a784facb647cf38a5002a0f98ad9cbbdd90e"}
+      ]
+    }
+  ]
+}
