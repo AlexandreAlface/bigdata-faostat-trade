@@ -7,7 +7,7 @@ O que faz, por ordem:
      declarante) vem SÓ do manifesto. Confere o sha256 de cada ficheiro contra o manifesto (R3). Procura o release
      (data, tipo) pelos sha256 dos zips em `docs/fontes/releases.json`; release desconhecido -> recusa (R12).
   2. Proteções (R3, R4, R15): um subconjunto, `--recomecar` e `--falhar-depois-de` nunca na base `faostat_trade`.
-  3. Cria as 5 coleções com o validador da D11 (strict/error) se não existirem; se existirem com outro validador ->
+  3. Cria as 5 coleções com o validador da D11 (strict/error) — `trade_flows` com zstd (T3.9) — se não existirem; se existirem com outro validador ->
      recusa (mudar um validador é um `collMod` de propósito). Índices antes da carga: chave única e
      {reporter_code, flow} (o único é preciso para a F1 e para retomar — R6; o momento do 2.º mede-se no script 24).
   4. `loads` (R12–R14): uma base, um subconjunto; "já carregado" (carga com `finished_at` e o mesmo release, anos e
@@ -67,6 +67,9 @@ BASE_COMPLETA = "faostat_trade"  # D12, ponto 1
 LOTE_OMISSAO = 5_000  # documentos por bloco lido e por envio ao MongoDB (scripts 18 e 20); --lote muda
 CHAVE = [("partner_code", 1), ("flow", 1), ("reporter_code", 1), ("item_code", 1)]  # índice único (D11)
 IDX_DECLARANTE = [("reporter_code", 1), ("flow", 1)]
+# T3.9 (revisão da D11): trade_flows com o compressor zstd (script 25: disco −44,5% face ao snappy, mesmo tempo de
+# inserir); as outras coleções ficam com o de omissão. Escolhe-se ao criar a coleção (G36).
+MOTOR = {"trade_flows": {"wiredTiger": {"configString": "block_compressor=zstd"}}}
 CAMPOS_CHAVE = ("reporter_code", "partner_code", "item_code", "flow")
 MiB = 1024 * 1024
 
@@ -208,12 +211,16 @@ VALIDADORES = {"trade_flows": {"$and": [{"$jsonSchema": v["b2"]["$jsonSchema"]},
 existentes = {c["name"]: c.get("options", {}) for c in db.list_collections()}
 for nome, val in VALIDADORES.items():
     if nome not in existentes:
-        db.create_collection(nome, validator=val, validationLevel="strict", validationAction="error")
+        extra = {"storageEngine": MOTOR[nome]} if nome in MOTOR else {}
+        db.create_collection(nome, validator=val, validationLevel="strict", validationAction="error", **extra)
     else:
         o = existentes[nome]
         if (o.get("validator") != val or o.get("validationLevel", "strict") != "strict"
                 or o.get("validationAction", "error") != "error"):
             sair(2, f"RECUSADO: a coleção {nome} existe com outro validador (mudar com collMod, de propósito).")
+        if o.get("storageEngine") != MOTOR.get(nome):
+            sair(2, f"RECUSADO: a coleção {nome} existe com outro compressor ({o.get('storageEngine')}); o compressor "
+                    f"só se escolhe ao criar a coleção — recarregar numa base nova (D11, revisão T3.9).")
 tf = db.trade_flows
 tf.create_index(CHAVE, unique=True, name="chave_unica")
 tf.create_index(IDX_DECLARANTE, name="declarante_flow")
@@ -583,7 +590,9 @@ for nome in ("trade_flows", "countries", "items", "flags", "loads"):
     if nome == "trade_flows" and s["count"] != docs_agora:
         p(f"  AVISO: o $collStats diz {s['count']:,} documentos e a contagem real é {docs_agora:,} (contagem rápida "
           f"errada depois de uma paragem brusca do servidor); dados e disco desta linha também são estimativas")
-    p(f"  {nome:<12} {s['count']:>10,} docs; dados {s['size'] / MiB:>9.1f} MiB; disco {s['storageSize'] / MiB:>8.1f} "
+    compr = next((x.split("=")[1] for x in s.get("wiredTiger", {}).get("creationString", "").split(",")
+                   if x.startswith("block_compressor=")), "?")
+    p(f"  {nome:<12} [{compr}] {s['count']:>10,} docs; dados {s['size'] / MiB:>9.1f} MiB; disco {s['storageSize'] / MiB:>8.1f} "
       f"MiB; índices {s['totalIndexSize'] / MiB:.1f} MiB (" +
       ", ".join(f"{k} {x / MiB:.1f}" for k, x in s["indexSizes"].items()) + ")")
 d = db.command("dbStats")

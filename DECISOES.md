@@ -409,6 +409,15 @@ Estados: **em aberto** · **decidida** · **revista** (nunca apagar uma decisão
   compressor **zstd** na `trade_flows` — disco −44,5% (308,2 MiB) sem mudar o tempo de inserir (uma corrida); o compressor
   escolhe-se ao criar a coleção (G36), por isso mudá-lo obriga a recarregar.
 
+- *Revisão (2026-12-06, T3.9 — **zstd decidido**):* AlexandreAlface decidiu "usa o [zstd no] `trade_flows`" (proposta do
+  tutor, confirmada) **sem a comparação com mppc-dev** (decisão do dono do repositório, como na T3.5). A `trade_flows` é
+  criada com `block_compressor=zstd` (`storageEngine`); as outras 4 coleções ficam com o de omissão (são pequenas). O 23
+  **recusa** uma `trade_flows` que já exista com outro compressor (só se escolhe ao criar — G36). A `faostat_trade` foi
+  apagada e recarregada (`resultados/23_carregar_faostat_trade.txt`): carga 1 336,5 s, carga 2 277,0 s (nas medianas com
+  snappy: 341,3 e 283,7 s), todas as verificações ok; no fim `trade_flows` **465,1 MiB no disco** (snappy: 802,4) e a base
+  **604,7 MiB** de disco + índices (snappy: 943,0). A `faostat_trade_proto` foi refeita com a demonstração da T3.8 (mesmas
+  contagens: 17.971 criados na retoma; 889 e 13.526 em 2024).
+
 ## D12 — Preparação e carga: nomes, dois scripts, forma da atualização, `loads` e verificações
 - Estado: **decidida e revista** (2026-12-06) — ver as "Revisões" no fim desta secção (ponto 3: V3; T3.8: pontos 6, 9 e 10). Antes: **em análise** — T3.7
   (#19), proposta de AlexandreAlface (`modelacao/T3.7_propostas/AlexandreAlface.md`), confirmada por ele; comparação com
@@ -515,7 +524,7 @@ Estados: **em aberto** · **decidida** · **revista** (nunca apagar uma decisão
 - *Revisão (2026-12-06, T3.9 — carga completa):* proposta de AlexandreAlface (`modelacao/T3.9_propostas/AlexandreAlface.md`,
   22 perguntas; **todas pedidas ao tutor** — "já estou enjoado de perguntas" — e confirmadas sem alterações → **propostas do
   tutor, confirmadas por AlexandreAlface**); **sem a comparação com mppc-dev** (a ficha dele ainda não tem respostas). Evidência:
-  `resultados/24_variantes_carga_1986-2023.txt`, `resultados/23_carregar_faostat_trade.txt` (+ `t39_*`), `resultados/25_nomes_disco_todos.txt`.
+  `resultados/24_variantes_carga_1986-2023.txt`, `resultados/23_carregar_faostat_trade_snappy.txt` (+ `t39_*`; a recarga com zstd em `23_carregar_faostat_trade.txt`), `resultados/25_nomes_disco_todos.txt`.
   1. **Ponto 6 da revisão T3.8 fechado — validador e os dois índices antes da carga.** Critério fixado antes de medir: só se
      muda com ≥ 20% e abaixo do mínimo das repetições. B2 inteiro (mediana de 3): validador antes 161,1 s vs depois 168,1 s
      (o `$nor` custa 54,1 s); índices (A) 172,6 s vs (C) 169,0 s (2,1%). O carregador não muda.
@@ -538,6 +547,10 @@ Estados: **em aberto** · **decidida** · **revista** (nunca apagar uma decisão
      mantém-se (5.000); a máquina de 8 GB decide na comparação.
   7. **Script 24** passa a ler em blocos (`--partes`, `--indices`); **script 25** novo (nomes e compressor no disco).
   Por fazer: as mesmas cargas na máquina de 8 GB (mppc-dev) e a comparação.
+
+- *Revisão (2026-12-06, T3.9 — fecho):* **sem a comparação com mppc-dev** — decisão de AlexandreAlface (dono do repositório),
+  como na T3.5; a ficha de mppc-dev (`t3.9-carga-mppc-dev`, sem respostas) fica fora do PR. Ideia dele usada: repetir a
+  carga de 2024 ("já carregado" com o B2 inteiro). Ver a revisão "zstd decidido" na D11.
 
 ---
 
@@ -570,3 +583,4 @@ Estados: **em aberto** · **decidida** · **revista** (nunca apagar uma decisão
 | 2026-12-06 | T3.8 (sem a comparação com mppc-dev): D12 revista (protótipo Portugal em `faostat_trade_proto`; um só carregador; forma pelo estado da coleção; retoma com F1; `loads` com "já carregado" que verifica, contadores calculados na base; verificações; `finished_at` = terminou e conferiu); D11 revista (`loads.reporter_code`, `loads.docs_before`); `docs/fontes/releases.json`; scripts 23 (carregador) e 24 (variantes) |
 | 2026-12-06 | T3.8, comparação com mppc-dev: "já carregado" com o subconjunto e a verificar, retoma automática com F1, verificações por `load_id`; `--lote` no script 23 (ideia de mppc-dev); rejeitados `--modo`, `--sem-indices-secundarios`, `--retomar`; script 22 passa na máquina de 8 GB (317,8 s) |
 | 2026-12-06 | T3.9 (sem a comparação com mppc-dev): carga completa na `faostat_trade` (341,3 + 283,7 s, 943 MiB); validador e índices ficam antes (script 24 com o B2 inteiro); verificação (e) medidas = linhas do Parquet; `fsync` antes dos tamanhos; retomas depois de falhas do cliente e do servidor; bug da contagem estimada corrigido no 23; D11 ponto 3 medido (nomes −7,0% no disco; zstd −44,5% em aberto); scripts 24 (blocos) e 25 (novo); fontes G36–G40 (a ler) |
+| 2026-12-06 | T3.9, fecho sem a comparação (decisão do dono): zstd na `trade_flows` (D11 revista; o 23 recusa outro compressor); `faostat_trade` recarregada (604,7 MiB disco + índices, era 943,0) e protótipo refeito |

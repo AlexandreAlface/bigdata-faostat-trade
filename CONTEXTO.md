@@ -75,11 +75,12 @@ FAOSTAT Detailed Trade Matrix (comércio agrícola bilateral), release de **23/1
 | Linhas do Parquet = medidas do B2 | a soma de `value_1000usd` + `t` + `head` + `number` nos manifestos = linhas do Parquet por período: 1986–2023 50.429.674; 2024 1.980.956; tudo 52.410.630 (aritmética de números medidos) | manifestos do 22, `02_por_ano.csv` |
 | Cache do WiredTiger (esta máquina) | 15.380 MiB (31.784 MB de RAM, 20 CPUs; `mongod` só com `--bind_ip_all`) — medido 2026-12-06 (`serverStatus`/`hostInfo`) | T3.9, ficha |
 | Script 24 com o B2 inteiro (mediana de 3) | validador antes 161,1 s vs depois 168,1 s (`$nor` 54,1 s); índices (A) 172,6 vs (C) 169,0 s → o carregador não muda | `24_variantes_carga_1986-2023.txt` |
-| Carga completa (`faostat_trade`, mediana de 3) | 1986–2023 `insert_many` **341,3 s** (escrita 108,8, verificações 129,5, ler 60,7; 30.002 docs/s; pico 772 MiB); 2024 F1 **283,7 s** (escrita 140,6; 7.086 docs/s; 55.294 criados, 941.016 alterados); base = manifesto `todos`; medidas = linhas do Parquet; "já carregado" 67 s | `23_carregar_faostat_trade.txt`, `…_t39_medicao_{2,3}.txt` |
+| Carga completa (`faostat_trade`, mediana de 3) | 1986–2023 `insert_many` **341,3 s** (escrita 108,8, verificações 129,5, ler 60,7; 30.002 docs/s; pico 772 MiB); 2024 F1 **283,7 s** (escrita 140,6; 7.086 docs/s; 55.294 criados, 941.016 alterados); base = manifesto `todos`; medidas = linhas do Parquet; "já carregado" 67 s | `23_carregar_faostat_trade_snappy.txt`, `…_t39_medicao_{2,3}.txt` |
 | Tamanhos da `faostat_trade` (depois de `fsync`) | `trade_flows` 2.249,8 MiB de dados, **802,4 MiB no disco** (769,8–804,1), 139,9 MiB de índices; base 943,0 MiB disco + índices; carga direta de 1986–2024: disco **554,8 MiB** (dois tempos ≈ +45%) | idem, `…_t39_todos.txt` |
 | Retomas com o B2 inteiro | falha do cliente (bloco 326): F1 cria 1.634.379, 574,8 s; SIGKILL ao servidor (bloco 142): MongoDB de volta em 4 s, F1 cria 2.557.879 (ficaram 706.500 ≥ 705.000 confirmados), 604,7 s; tudo confere | `…_t39_teste_retoma.txt`, `…_t39_teste_servidor.txt` |
 | `--lote 1000` vs 5000 (carga 1) | 336,1 vs 341,3 s; pico 663 vs 772 MiB | `…_t39_lote1000.txt` |
 | Nomes e compressor no disco (B2 1986–2024) | VF snappy 554,9 MiB; VF zstd 308,2 (−44,5%); 1 letra snappy 516,0 (−7,0%; BSON −36,8%); 1 letra zstd 286,1 | `25_nomes_disco_todos.txt` |
+| `faostat_trade` final (zstd, T3.9) | carga 1 336,5 s, carga 2 277,0 s; `trade_flows` 2.249,8 MiB de dados, **465,1 MiB no disco**, 139,4 MiB de índices; base **604,7 MiB** disco + índices (snappy era 943,0) | `23_carregar_faostat_trade.txt` |
 
 ## Decisões
 

@@ -1,8 +1,9 @@
 ====================================================================================================
-Corrida 2026-12-06T16:45:33+00:00 · pasta dados/processados/preparado/1986-2023_r174 · base faostat_trade_proto · opções: --recomecar --falhar-depois-de 3
+Corrida 2026-12-06T19:27:55+00:00 · pasta dados/processados/preparado/1986-2023_r174 · base faostat_trade_proto · opções: --recomecar --falhar-depois-de 3
 Manifesto: anos 1986–2023 (38), declarante 174, preparado em 2026-12-06T15:34:29+00:00
 Ficheiros conferidos (sha256 = manifesto). Release 2025-12-23 (full).
 MongoDB 8.0.38; pymongo; pico de memória medido com resource
+Máquina (T3.9-R16): cliente Linux 7.3.4-300.fc45.x86_64, Python 3.15.2; servidor Ubuntu 24.04, RAM 31,784 MB, 20 CPUs; cache do WiredTiger 15,380 MiB; --lote 5,000
 --recomecar: base faostat_trade_proto apagada.
 
 CARGA NOVA 1: escrita na loads sem finished_at; docs_before = 0.
@@ -15,26 +16,28 @@ flags: 4 lidos; criados 4, alterados 0
 Saída: código 3
 
 ====================================================================================================
-Corrida 2026-12-06T16:45:34+00:00 · pasta dados/processados/preparado/2024_r174 · base faostat_trade_proto · opções: -
+Corrida 2026-12-06T19:27:57+00:00 · pasta dados/processados/preparado/2024_r174 · base faostat_trade_proto · opções: -
 Manifesto: anos 2024–2024 (1), declarante 174, preparado em 2026-12-06T15:49:00+00:00
 Ficheiros conferidos (sha256 = manifesto). Release 2025-12-23 (full).
 MongoDB 8.0.38; pymongo; pico de memória medido com resource
+Máquina (T3.9-R16): cliente Linux 7.3.4-300.fc45.x86_64, Python 3.15.2; servidor Ubuntu 24.04, RAM 31,784 MB, 20 CPUs; cache do WiredTiger 15,380 MiB; --lote 5,000
 RECUSADO: a carga 1 (anos 1986–2023, declarante 174) não terminou; retomá-la primeiro (correr com a pasta dela).
 Saída: código 2
 
 ====================================================================================================
-Corrida 2026-12-06T16:45:35+00:00 · pasta dados/processados/preparado/1986-2023_r174 · base faostat_trade_proto · opções: -
+Corrida 2026-12-06T19:27:58+00:00 · pasta dados/processados/preparado/1986-2023_r174 · base faostat_trade_proto · opções: -
 Manifesto: anos 1986–2023 (38), declarante 174, preparado em 2026-12-06T15:34:29+00:00
 Ficheiros conferidos (sha256 = manifesto). Release 2025-12-23 (full).
 MongoDB 8.0.38; pymongo; pico de memória medido com resource
+Máquina (T3.9-R16): cliente Linux 7.3.4-300.fc45.x86_64, Python 3.15.2; servidor Ubuntu 24.04, RAM 31,784 MB, 20 CPUs; cache do WiredTiger 15,380 MiB; --lote 5,000
 
-RETOMA da carga 1 (começada em 2026-12-06 16:45:33 UTC, sem finished_at); mesmo load_id; docs_before = 0.
+RETOMA da carga 1 (começada em 2026-12-06 19:27:55 UTC, sem finished_at); mesmo load_id; docs_before = 0.
 countries: 221 lidos; criados 0, alterados 0
 items: 572 lidos; criados 0, alterados 0
 flags: 4 lidos; criados 0, alterados 0
 
 == 6. B2: forma F1 (coleção com documentos no início); blocos de 5,000
-lidos 32,971 documentos; criados 17,971, modificados 0; 9,972 documentos/s na escrita
+lidos 32,971 documentos; criados 17,971, modificados 0; 9,857 documentos/s na escrita
 
 == 7. Verificações
   -- (a) entradas com load_id 1 vs manifesto desta carga
@@ -51,6 +54,11 @@ lidos 32,971 documentos; criados 17,971, modificados 0; 9,972 documentos/s na es
   flag não A nas cabeças                                     53               53  ok
   flag não A em No                                            0                0  ok
   soma de value_1000usd                             391,840,122      391,840,122  ok
+  -- (e) medidas por ano (load_id 1) vs linhas por ano do tm_long.parquet
+  verificação                                          esperado          MongoDB
+  sha256 do tm_long.parquet = manifesto (1 = sim)                1                1  ok
+  linhas do Parquet / medidas no MongoDB (total)          574,473          574,473  ok
+  anos em que diferem                                         0                0  ok
   -- (b) referências e anos repetidos (base inteira)
   verificação                                          esperado          MongoDB
   anos repetidos dentro de um documento                       0                0  ok
@@ -80,28 +88,32 @@ Soft delete não aplicado (T3.12; D12, ponto 8): entries_removed fica ausente.
 
 == loads
   _id anos        decl. release    tipo  início (UTC)        fim (UTC)               antes     lidos   criados alterados
-    1 1986–2023     174 2025-12-23 full  2026-12-06 16:45:33 2026-12-06 16:45:40         0     32971     32971         0
+    1 1986–2023     174 2025-12-23 full  2026-12-06 19:27:55 2026-12-06 19:28:04         0     32971     32971         0
 
-== Tamanhos ($collStats; indicativos)
-  trade_flows      32,971 docs; dados      24.3 MiB; disco      0.0 MiB; índices _id_ 0.0, chave_unica 0.2, declarante_flow 0.0 MiB
-  countries           221 docs; dados       0.0 MiB; disco      0.0 MiB; índices _id_ 0.0 MiB
-  items               572 docs; dados       0.1 MiB; disco      0.0 MiB; índices _id_ 0.0 MiB
-  flags                 4 docs; dados       0.0 MiB; disco      0.0 MiB; índices _id_ 0.0 MiB
-  loads                 1 docs; dados       0.0 MiB; disco      0.0 MiB; índices _id_ 0.0 MiB
+== Tamanhos ($collStats e dbStats, depois de fsync; MiB = 2^20 bytes)
+  trade_flows  [zstd]     32,971 docs; dados      24.3 MiB; disco      3.3 MiB; índices 0.8 MiB (_id_ 0.3, chave_unica 0.3, declarante_flow 0.2)
+  countries    [snappy]        221 docs; dados       0.0 MiB; disco      0.0 MiB; índices 0.0 MiB (_id_ 0.0)
+  items        [snappy]        572 docs; dados       0.1 MiB; disco      0.0 MiB; índices 0.0 MiB (_id_ 0.0)
+  flags        [snappy]          4 docs; dados       0.0 MiB; disco      0.0 MiB; índices 0.0 MiB (_id_ 0.0)
+  loads        [snappy]          1 docs; dados       0.0 MiB; disco      0.0 MiB; índices 0.0 MiB (_id_ 0.0)
+  base faostat_trade_proto: dados 24.4 MiB; disco 3.4 MiB; índices 0.9 MiB; disco + índices 4.3 MiB
+  mongod no fim (T3.9-R3): memória residente 3,475 MiB; cache do WiredTiger 2,957 de 15,380 MiB
 
-Tempos (s, indicativos): 1. manifesto e sha256 0.00; 3. coleções e índices 0.00; 5. referências 0.17; 6a. B2 ler e converter 0.62; 6b. B2 escrever 3.31; 7. verificações 0.98; total 5.55
-Pico de memória do processo: 277 MiB
+Tempos (s, indicativos): 1. manifesto e sha256 0.00; 3. coleções e índices 0.00; 5. referências 0.02; 6a. B2 ler e converter 0.63; 6b. B2 escrever 3.34; 7. verificações 1.84; 8. fsync e tamanhos 0.22; total 6.54
+Tempos das verificações (s): (a) contagens desta carga 0.59; (e) medidas por ano vs Parquet 0.83; (b) anos repetidos e referências 0.17; (c) órfãos, null, load_id, índices 0.22; exemplos para a demonstração 0.44
+Pico de memória do processo: 503 MiB
 
 OK
 Saída: código 0
 
 ====================================================================================================
-Corrida 2026-12-06T16:45:41+00:00 · pasta dados/processados/preparado/1986-2023_r174 · base faostat_trade_proto · opções: -
+Corrida 2026-12-06T19:28:05+00:00 · pasta dados/processados/preparado/1986-2023_r174 · base faostat_trade_proto · opções: -
 Manifesto: anos 1986–2023 (38), declarante 174, preparado em 2026-12-06T15:34:29+00:00
 Ficheiros conferidos (sha256 = manifesto). Release 2025-12-23 (full).
 MongoDB 8.0.38; pymongo; pico de memória medido com resource
+Máquina (T3.9-R16): cliente Linux 7.3.4-300.fc45.x86_64, Python 3.15.2; servidor Ubuntu 24.04, RAM 31,784 MB, 20 CPUs; cache do WiredTiger 15,380 MiB; --lote 5,000
 
-JÁ CARREGADO: a carga 1 (terminada em 2026-12-06 16:45:40 UTC) tem o mesmo release, anos e subconjunto. Não se escreve nada; só se verifica.
+JÁ CARREGADO: a carga 1 (terminada em 2026-12-06 19:28:04 UTC) tem o mesmo release, anos e subconjunto. Não se escreve nada; só se verifica.
 
 == 7. Verificações
   -- (a) entradas com load_id 1 vs manifesto desta carga
@@ -118,6 +130,11 @@ JÁ CARREGADO: a carga 1 (terminada em 2026-12-06 16:45:40 UTC) tem o mesmo rele
   flag não A nas cabeças                                     53               53  ok
   flag não A em No                                            0                0  ok
   soma de value_1000usd                             391,840,122      391,840,122  ok
+  -- (e) medidas por ano (load_id 1) vs linhas por ano do tm_long.parquet
+  verificação                                          esperado          MongoDB
+  sha256 do tm_long.parquet = manifesto (1 = sim)                1                1  ok
+  linhas do Parquet / medidas no MongoDB (total)          574,473          574,473  ok
+  anos em que diferem                                         0                0  ok
   -- (b) referências e anos repetidos (base inteira)
   verificação                                          esperado          MongoDB
   anos repetidos dentro de um documento                       0                0  ok
@@ -136,18 +153,20 @@ JÁ CARREGADO: a carga 1 (terminada em 2026-12-06 16:45:40 UTC) tem o mesmo rele
 
 == loads
   _id anos        decl. release    tipo  início (UTC)        fim (UTC)               antes     lidos   criados alterados
-    1 1986–2023     174 2025-12-23 full  2026-12-06 16:45:33 2026-12-06 16:45:40         0     32971     32971         0
+    1 1986–2023     174 2025-12-23 full  2026-12-06 19:27:55 2026-12-06 19:28:04         0     32971     32971         0
 
-Tempos (s): 1. manifesto e sha256 0.00; 3. coleções e índices 0.00; 7. verificações 0.97
+Tempos (s): 1. manifesto e sha256 0.00; 3. coleções e índices 0.00; 7. verificações 1.87
+Tempos das verificações (s): (a) contagens desta carga 0.61; (e) medidas por ano vs Parquet 0.86; (b) anos repetidos e referências 0.18; (c) órfãos, null, load_id, índices 0.23
 
 OK: 0 verificação(ões) falharam.
 Saída: código 0
 
 ====================================================================================================
-Corrida 2026-12-06T16:45:42+00:00 · pasta dados/processados/preparado/2024_r174 · base faostat_trade_proto · opções: --conferir-estado dados/processados/preparado/1986-2024_r174
+Corrida 2026-12-06T19:28:08+00:00 · pasta dados/processados/preparado/2024_r174 · base faostat_trade_proto · opções: --conferir-estado dados/processados/preparado/1986-2024_r174
 Manifesto: anos 2024–2024 (1), declarante 174, preparado em 2026-12-06T15:49:00+00:00
 Ficheiros conferidos (sha256 = manifesto). Release 2025-12-23 (full).
 MongoDB 8.0.38; pymongo; pico de memória medido com resource
+Máquina (T3.9-R16): cliente Linux 7.3.4-300.fc45.x86_64, Python 3.15.2; servidor Ubuntu 24.04, RAM 31,784 MB, 20 CPUs; cache do WiredTiger 15,380 MiB; --lote 5,000
 
 CARGA NOVA 2: escrita na loads sem finished_at; docs_before = 32,971.
 countries: 221 lidos; criados 0, alterados 0
@@ -155,7 +174,7 @@ items: 572 lidos; criados 0, alterados 0
 flags: 4 lidos; criados 0, alterados 0
 
 == 6. B2: forma F1 (coleção com documentos no início); blocos de 5,000
-lidos 14,415 documentos; criados 889, modificados 13,526; 7,524 documentos/s na escrita
+lidos 14,415 documentos; criados 889, modificados 13,526; 6,767 documentos/s na escrita
 
 == 7. Verificações
   -- (a) entradas com load_id 2 vs manifesto desta carga
@@ -172,6 +191,11 @@ lidos 14,415 documentos; criados 889, modificados 13,526; 7,524 documentos/s na 
   flag não A nas cabeças                                      1                1  ok
   flag não A em No                                            0                0  ok
   soma de value_1000usd                              26,350,849       26,350,849  ok
+  -- (e) medidas por ano (load_id 2) vs linhas por ano do tm_long.parquet
+  verificação                                          esperado          MongoDB
+  sha256 do tm_long.parquet = manifesto (1 = sim)                1                1  ok
+  linhas do Parquet / medidas no MongoDB (total)           28,652           28,652  ok
+  anos em que diferem                                         0                0  ok
   -- (b) referências e anos repetidos (base inteira)
   verificação                                          esperado          MongoDB
   anos repetidos dentro de um documento                       0                0  ok
@@ -220,29 +244,33 @@ Soft delete não aplicado (T3.12; D12, ponto 8): entries_removed fica ausente.
 
 == loads
   _id anos        decl. release    tipo  início (UTC)        fim (UTC)               antes     lidos   criados alterados
-    1 1986–2023     174 2025-12-23 full  2026-12-06 16:45:33 2026-12-06 16:45:40         0     32971     32971         0
-    2 2024–2024     174 2025-12-23 full  2026-12-06 16:45:42 2026-12-06 16:45:46     32971     14415       889     13526
+    1 1986–2023     174 2025-12-23 full  2026-12-06 19:27:55 2026-12-06 19:28:04         0     32971     32971         0
+    2 2024–2024     174 2025-12-23 full  2026-12-06 19:28:08 2026-12-06 19:28:12     32971     14415       889     13526
 
-== Tamanhos ($collStats; indicativos)
-  trade_flows      33,860 docs; dados      25.5 MiB; disco      5.0 MiB; índices _id_ 0.0, chave_unica 0.2, declarante_flow 0.0 MiB
-  countries           221 docs; dados       0.0 MiB; disco      0.0 MiB; índices _id_ 0.0 MiB
-  items               572 docs; dados       0.1 MiB; disco      0.0 MiB; índices _id_ 0.0 MiB
-  flags                 4 docs; dados       0.0 MiB; disco      0.0 MiB; índices _id_ 0.0 MiB
-  loads                 2 docs; dados       0.0 MiB; disco      0.0 MiB; índices _id_ 0.0 MiB
+== Tamanhos ($collStats e dbStats, depois de fsync; MiB = 2^20 bytes)
+  trade_flows  [zstd]     33,860 docs; dados      25.5 MiB; disco      6.7 MiB; índices 1.7 MiB (_id_ 0.7, chave_unica 0.7, declarante_flow 0.3)
+  countries    [snappy]        221 docs; dados       0.0 MiB; disco      0.0 MiB; índices 0.0 MiB (_id_ 0.0)
+  items        [snappy]        572 docs; dados       0.1 MiB; disco      0.0 MiB; índices 0.0 MiB (_id_ 0.0)
+  flags        [snappy]          4 docs; dados       0.0 MiB; disco      0.0 MiB; índices 0.0 MiB (_id_ 0.0)
+  loads        [snappy]          2 docs; dados       0.0 MiB; disco      0.0 MiB; índices 0.0 MiB (_id_ 0.0)
+  base faostat_trade_proto: dados 25.5 MiB; disco 6.8 MiB; índices 1.8 MiB; disco + índices 8.6 MiB
+  mongod no fim (T3.9-R3): memória residente 3,474 MiB; cache do WiredTiger 2,968 de 15,380 MiB
 
-Tempos (s, indicativos): 1. manifesto e sha256 0.00; 3. coleções e índices 0.00; 5. referências 0.16; 6a. B2 ler e converter 0.04; 6b. B2 escrever 1.92; 7. verificações 1.15; total 3.64
-Pico de memória do processo: 181 MiB
+Tempos (s, indicativos): 1. manifesto e sha256 0.00; 3. coleções e índices 0.00; 5. referências 0.02; 6a. B2 ler e converter 0.04; 6b. B2 escrever 2.13; 7. verificações 1.75; 8. fsync e tamanhos 0.18; total 4.50
+Tempos das verificações (s): (a) contagens desta carga 0.23; (e) medidas por ano vs Parquet 0.57; (b) anos repetidos e referências 0.18; (c) órfãos, null, load_id, índices 0.23; --conferir-estado 0.51; exemplos para a demonstração 0.35
+Pico de memória do processo: 427 MiB
 
 OK
 Saída: código 0
 
 ====================================================================================================
-Corrida 2026-12-06T16:45:47+00:00 · pasta dados/processados/preparado/2024_r174 · base faostat_trade_proto · opções: -
+Corrida 2026-12-06T19:28:13+00:00 · pasta dados/processados/preparado/2024_r174 · base faostat_trade_proto · opções: -
 Manifesto: anos 2024–2024 (1), declarante 174, preparado em 2026-12-06T15:49:00+00:00
 Ficheiros conferidos (sha256 = manifesto). Release 2025-12-23 (full).
 MongoDB 8.0.38; pymongo; pico de memória medido com resource
+Máquina (T3.9-R16): cliente Linux 7.3.4-300.fc45.x86_64, Python 3.15.2; servidor Ubuntu 24.04, RAM 31,784 MB, 20 CPUs; cache do WiredTiger 15,380 MiB; --lote 5,000
 
-JÁ CARREGADO: a carga 2 (terminada em 2026-12-06 16:45:46 UTC) tem o mesmo release, anos e subconjunto. Não se escreve nada; só se verifica.
+JÁ CARREGADO: a carga 2 (terminada em 2026-12-06 19:28:12 UTC) tem o mesmo release, anos e subconjunto. Não se escreve nada; só se verifica.
 
 == 7. Verificações
   -- (a) entradas com load_id 2 vs manifesto desta carga
@@ -259,6 +287,11 @@ JÁ CARREGADO: a carga 2 (terminada em 2026-12-06 16:45:46 UTC) tem o mesmo rele
   flag não A nas cabeças                                      1                1  ok
   flag não A em No                                            0                0  ok
   soma de value_1000usd                              26,350,849       26,350,849  ok
+  -- (e) medidas por ano (load_id 2) vs linhas por ano do tm_long.parquet
+  verificação                                          esperado          MongoDB
+  sha256 do tm_long.parquet = manifesto (1 = sim)                1                1  ok
+  linhas do Parquet / medidas no MongoDB (total)           28,652           28,652  ok
+  anos em que diferem                                         0                0  ok
   -- (b) referências e anos repetidos (base inteira)
   verificação                                          esperado          MongoDB
   anos repetidos dentro de um documento                       0                0  ok
@@ -277,10 +310,11 @@ JÁ CARREGADO: a carga 2 (terminada em 2026-12-06 16:45:46 UTC) tem o mesmo rele
 
 == loads
   _id anos        decl. release    tipo  início (UTC)        fim (UTC)               antes     lidos   criados alterados
-    1 1986–2023     174 2025-12-23 full  2026-12-06 16:45:33 2026-12-06 16:45:40         0     32971     32971         0
-    2 2024–2024     174 2025-12-23 full  2026-12-06 16:45:42 2026-12-06 16:45:46     32971     14415       889     13526
+    1 1986–2023     174 2025-12-23 full  2026-12-06 19:27:55 2026-12-06 19:28:04         0     32971     32971         0
+    2 2024–2024     174 2025-12-23 full  2026-12-06 19:28:08 2026-12-06 19:28:12     32971     14415       889     13526
 
-Tempos (s): 1. manifesto e sha256 0.00; 3. coleções e índices 0.00; 7. verificações 0.63
+Tempos (s): 1. manifesto e sha256 0.00; 3. coleções e índices 0.00; 7. verificações 1.19
+Tempos das verificações (s): (a) contagens desta carga 0.24; (e) medidas por ano vs Parquet 0.55; (b) anos repetidos e referências 0.18; (c) órfãos, null, load_id, índices 0.23
 
 OK: 0 verificação(ões) falharam.
 Saída: código 0

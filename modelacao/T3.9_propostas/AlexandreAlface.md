@@ -291,7 +291,7 @@ nesta máquina (31 GiB, 20 CPUs, MongoDB 8.0.38 em Podman, cache de 15.380 MiB);
 
 O carregador **não muda**: validador e os dois índices antes da carga. As perguntas 5 e 6 da T3.8 ficam fechadas.
 
-### 2. Carga completa — `faostat_trade` + 2 repetições (`resultados/23_carregar_{faostat_trade,t39_medicao_2,t39_medicao_3}.txt`)
+### 2. Carga completa — `faostat_trade` + 2 repetições (`resultados/23_carregar_{faostat_trade_snappy,t39_medicao_2,t39_medicao_3}.txt`)
 
 | Fase (s; mediana [mín.–máx.]) | Carga 1 — 1986–2023, `insert_many` | Carga 2 — 2024, F1 |
 |---|---:|---:|
@@ -389,3 +389,20 @@ Na máquina de 8 GB falta:
   memória do `mongod` e o tempo de cada verificação;
 - se o tempo deixar, uma carga 1 com `--lote 1000` numa base temporária;
 - os resultados com o sufixo `_mppc-dev` (R18).
+
+### 6. Fecho (2026-12-06) — zstd decidido, sem a comparação
+
+AlexandreAlface decidiu o zstd na `trade_flows` e avançar sem a comparação com mppc-dev (decisão do dono do
+repositório). O 23 cria a `trade_flows` com zstd e recusa uma que já exista com outro compressor. A `faostat_trade` foi
+recarregada (`resultados/23_carregar_faostat_trade.txt`; os números com snappy ficam em `…_snappy.txt`):
+
+| `faostat_trade` | snappy (mediana de 3) | zstd (1 corrida) |
+|---|---:|---:|
+| carga 1 — total | 341,3 s | 336,5 s |
+| carga 2 — total | 283,7 s | 277,0 s |
+| `trade_flows` no disco | 802,4 MiB | **465,1 MiB** |
+| base — disco + índices | 943,0 MiB | **604,7 MiB** |
+
+Todas as verificações ok, incluindo `--conferir-estado todos` e o "já carregado". A `faostat_trade_proto` foi refeita
+com a demonstração da T3.8 e o 23 final, com as mesmas contagens.
+
