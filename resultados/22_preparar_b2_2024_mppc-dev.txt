@@ -1,0 +1,45 @@
+Preparação 2024: corrida em 2026-12-06T20:11:16; DuckDB 2.0.1; memory_limit=4GB
+
+== 1. Verificações à partida (o que o validador não vê; se falhar, pára)
+  linhas                                                                      1,980,956  
+  unidade desconhecida                                                                0  ok
+  sentido desconhecido (Element)                                                      0  ok
+  código ou ano nulo                                                                  0  ok
+  valor nulo                                                                          0  ok
+  valor negativo                                                                      0  ok
+  linha repetida (declarante, parceiro, produto, elemento, ano, unidade)              0  ok
+  inteiro com casas decimais (1000 USD, An, No; 1000 An x 1000)                       0  ok
+  An e 1000 An no mesmo documento + ano                                               0  ok
+  documento + ano sem valor (1000 USD)                                                0  ok
+
+== 2-3. Transformar e agrupar no DuckDB; escrever os ficheiros intermédios
+  trade_flows.parquet: 3.0 s
+  trade_flows.parquet         9.7 MiB
+  countries.parquet           0.0 MiB
+  items.parquet               0.0 MiB
+  flags.parquet               0.0 MiB
+
+== 4. Conferir os ficheiros contra o Parquet de origem (se falhar, pára sem manifesto)
+  verificação                                        origem         ficheiro
+  documentos                                        996,310          996,310  ok
+  anos (documento + ano)                            996,310          996,310  ok
+  value_1000usd                                     996,310          996,310  ok
+  quantity.t                                        976,036          976,036  ok
+  quantity.head                                       8,162            8,162  ok
+  quantity.number                                       448              448  ok
+  anos sem quantidade (quantity = {})                19,826           19,826  ok
+  flag não A no valor                                 6,034            6,034  ok
+  flag não A em t                                    23,174           23,174  ok
+  flag não A nas cabeças                                242              242  ok
+  flag não A em No                                        0                0  ok
+  soma de value_1000usd                       3,734,925,964    3,734,925,964  ok
+  anos repetidos dentro de um documento                   0                0  ok
+  países (countries)                                    221              221  ok
+  M49 com 3 dígitos (countries)                         221              221  ok
+  produtos (items, da lista da FAO)                     572              572  ok
+  CPC sem apóstrofo (items)                             572              572  ok
+  flags                                                   4                4  ok
+  tipo de years: STRUCT("year" INTEGER, quantity STRUCT(t DOUBLE, head BIGINT, number BIGINT), value_1000usd BIGINT, flag_value VARCHAR, flag_t VARCHAR, flag_head VARCHAR, flag_number VARCHAR)[]
+
+== 5. Manifesto escrito: dados\processados\preparado\2024\manifesto.json (anos 2024–2024, 1 anos)
+Tempo total: 13.5 s
