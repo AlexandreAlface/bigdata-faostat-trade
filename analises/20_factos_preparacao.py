@@ -8,7 +8,8 @@ perguntas de modelacao/T3.7_preparacao.md precisam.
        B2. Python: agrupar essas linhas em documentos (como os scripts 17 e 18);
        B3. alternativa: o DuckDB agrupa (lista de structs por documento) e o Python só tira os nulos e converte tipos;
        B4. tamanho de um ficheiro intermédio (para separar preparação e carga): as linhas de B1 e os documentos de
-           B3 escritos em Parquet.
+           B3 escritos em Parquet;
+       B5. que tipos o Python recebe ao ler esse ficheiro (com e sem conversão no DuckDB) e num JSON do Python.
   C. Num MongoDB local (base temporária `t37_teste_preparacao`, apagada no fim), com uma amostra do B2 (~1% por hash
      da chave), o validador da D11 e o índice único:
        C1. correr duas vezes a mesma carga inicial com insert_many (ordered=False);
@@ -19,7 +20,8 @@ perguntas de modelacao/T3.7_preparacao.md precisam.
              F2 duas operações: $pull do ano 2024 e depois $push com upsert;
        C3. quantas entradas uma marcação de soft delete apanharia se "não tocada pela última carga" não se
            limitasse aos anos que essa carga traz;
-       C4. o que o validador faz com um campo a null (o que um struct do DuckDB dá quando falta uma medida).
+       C4. o que o validador faz com um campo a null (o que um struct do DuckDB dá quando falta uma medida);
+       C5. carga inicial numa coleção vazia: insert_many vs a forma F1 (tempo, 3 repetições alternadas).
   D. Bases que já existem no MongoDB local (para escolher um nome).
 
 Memória do DuckDB: variável DUCKDB_MEMORY_LIMIT (por omissão 12GB; numa máquina com 8 GB, ex.: 4GB).
@@ -194,6 +196,21 @@ try:
     p(f"B4 ficheiro intermédio em Parquet: linhas de B1 {os.path.getsize(f_e) / MiB:,.1f} MiB ({t_b4:.1f} s); "
       f"documentos de B3 {os.path.getsize(f_docs) / MiB:,.1f} MiB (Parquet de origem: {os.path.getsize(PQ) / MiB:,.1f} MiB)")
 
+    # B5: os tipos sobrevivem ao ficheiro intermédio?
+    p("\nB5 tipos num ficheiro intermédio Parquet (o que o Python recebe ao ler)")
+    tipos_b3 = duckdb.sql(f"SELECT anos[1] AS a FROM '{f_docs}' LIMIT 1").fetchall()[0][0]
+    p(f"  B3 sem conversão (valores double, como no Parquet de origem): "
+      + ", ".join(f"{k}={type(x).__name__}" for k, x in tipos_b3.items() if k in ("y", "v", "t", "cab")))
+    f_tip = os.path.join(tmp, "b2_tipado.parquet")
+    con.execute(f"""COPY (SELECT r, p, i, s, list(struct_pack(y := y::INTEGER, v := v::BIGINT, t := t::DOUBLE,
+                       cab := cab::BIGINT, no := no::BIGINT) ORDER BY y) AS anos
+                     FROM e WHERE r = 174 AND i = 15 GROUP BY r, p, i, s) TO '{f_tip}' (FORMAT parquet)""")
+    tip = duckdb.sql(f"SELECT a FROM (SELECT unnest(anos) AS a FROM '{f_tip}') WHERE a.t = round(a.t) LIMIT 1").fetchall()[0][0]
+    p(f"  com conversão no DuckDB antes de escrever (Portugal, Wheat; um ano com t inteiro = {tip['t']!r}): "
+      + ", ".join(f"{k}={type(x).__name__}" for k, x in tip.items() if k in ("y", "v", "t")))
+    p(f"  JSON do Python: json.dumps({{'t': 100.0, 'v': 85}}) = {json.dumps({'t': 100.0, 'v': 85})}; "
+      f"lido de volta: {json.loads(json.dumps({'t': 100.0, 'v': 85}))!r}")
+
     # ---------------- C. Carga inicial e carga anual (amostra) ----------------
     p("\n######## C. Carga inicial e chegada de 2024 numa amostra do B2 (MongoDB local, validador e índice único da D11)")
     cli = MongoClient("mongodb://127.0.0.1:27017", serverSelectionTimeoutMS=3000)
@@ -309,6 +326,26 @@ try:
                 p(exemplo)
             p(f"  corrida {vez}: {time.time() - t:.2f} s; criados {criados:,}, modificados {modificados:,}, "
               f"recusados {recusados:,} -> {estado(col)}")
+
+    # C5
+    p("\n-- C5. Carga inicial (1986–2023) numa coleção vazia: insert_many vs a forma F1 (upsert com pipeline); "
+      "3 repetições alternadas")
+    tempos = {"insert_many": [], "F1": []}
+    for rep in range(3):
+        for forma in (("insert_many", "F1") if rep % 2 == 0 else ("F1", "insert_many")):
+            col = criar("c5")
+            t = time.time()
+            if forma == "insert_many":
+                inserir(col, inicial)
+            else:
+                ops = [o for d in inicial for o in ops_f1(copy.deepcopy(d))]
+                for k in range(0, len(ops), LOTE):
+                    col.bulk_write(ops[k:k + LOTE], ordered=False)
+            tempos[forma].append(time.time() - t)
+            if rep == 0:
+                p(f"  {forma}: {col.count_documents({}):,} documentos")
+    for forma, ts in tempos.items():
+        p(f"  {forma}: mediana {sorted(ts)[1]:.2f} s {[round(x, 2) for x in ts]}")
 
     # C3
     p("\n-- C3. Soft delete depois da chegada de 2024 (estado da F1)")

@@ -395,6 +395,47 @@ Estados: **em aberto** · **decidida** · **revista** (nunca apagar uma decisão
   o validador anterior). O B2 inteiro também passa: 0 rejeitados em 3.319.673 (script 18, validador sem o `$expr`);
   no disco 488 MiB (snappy) + índices 95,2 MiB.
 
+- *Revisão (2026-12-06, T3.7 — ver D12, em análise):* os pendentes "nome da base e da coleção B2" e "como se escreve
+  substituir o ano" têm proposta de AlexandreAlface: base `faostat_trade`, coleção B2 `trade_flows`, atualização F1.
+
+## D12 — Preparação e carga: nomes, dois scripts, forma da atualização, `loads` e verificações
+- Estado: **em análise** (2026-12-06) — T3.7 (#19), proposta de AlexandreAlface (`modelacao/T3.7_propostas/AlexandreAlface.md`),
+  confirmada por ele; **falta comparar com a proposta paralela de mppc-dev**. Muitas respostas foram pedidas ao tutor
+  ("o que a literatura disser") → **propostas do tutor (IA), confirmadas por AlexandreAlface** (declarar na T6.2).
+- Evidência: `resultados/20_factos_preparacao.txt` (script 20); fontes G28–G35 (a ler).
+- Concretiza D2 (carga anual, *soft delete*, `loads`), D7 (`1000 An`) e D11 (pendentes de nome e de atualização).
+  1. **Nomes:** base `faostat_trade` (`faostat` sozinho é a base inteira da FAO; minúsculas — G28); coleção B2
+     `trade_flows` (C na Fase 2: `mirror_flows`). Rejeitado: `faostat_tm` (sigla menos clara). `MONGO_URI` e `MONGO_DB`
+     em variáveis de ambiente (G33), como o `DUCKDB_MEMORY_LIMIT`; o protótipo (T3.8) usa outra base.
+  2. **Dois scripts:** preparação (T3.7) → ficheiro intermédio → carregador (T3.8/T3.9). Porquê: a T3.9 mede só a
+     carga (no script 18 o `insert_many` foi 76 de 117 s); o intermédio confere-se contra o Parquet antes do MongoDB;
+     repetir a carga não repete a preparação. Custo: um passo a mais; 200–260 MiB em `dados/` (script 20, B4).
+     Rejeitado: um só script.
+  3. **Intermédio:** Parquet com os documentos agrupados e os tipos convertidos no DuckDB (valor `int`, `t` `float` —
+     script 20, B5), flag A → nula; o carregador só omite os campos nulos (o validador recusa `null` — C4). Rejeitados:
+     JSON (o simples perde tipos — G34); BSON com os documentos exatos (dedução: ~2,2 GiB).
+  4. **Onde:** o DuckDB faz o trabalho pesado (apóstrofos, `1000 An` × 1000, tipos, flags, agrupar: 2,4 + 9,2 s);
+     o Python orquestra, omite nulos e fala com o MongoDB. Rejeitado: agrupar tudo em Python (52,3 s; as 52,4 M linhas
+     num ciclo em Python — dedução: mais lento e mais memória).
+  5. **Dados inesperados:** a preparação **pára** se houver unidade desconhecida, valor nulo ou `An` + `1000 An` no
+     mesmo ano (pelo código dos scripts 17/18 — dedução — perder-se-iam sem erro ou o Python falharia antes do
+     validador); flags novas ficam para o validador (`enum`). Rejeitado: deixar tudo ao validador.
+  6. **Carga inicial:** `insert_many` com a coleção vazia (amostra: 1,76 s vs 5,05 s com *upsert* — C5).
+  7. **Carga anual = F1:** uma atualização com pipeline — `years` = `$filter` (sem os anos que chegam) +
+     `$concatArrays` (os novos), *upsert* sobre a chave única (G29, G30). Única forma medida que corre duas vezes sem
+     duplicar (2.ª corrida: 0 modificados) e atómica por documento (G31). Rejeitadas: `$push` (9.973 anos repetidos
+     na 2.ª corrida) e `$pull` + `$push` (535 `$pull` recusados por `minItems` e 535 repetidos) — script 20, C2.
+  8. ***Soft delete*:** só um release `full`, só nos anos que a carga traz (`years_loaded`), só nas entradas que ela
+     não escreveu. Sem o limite de anos, a carga de 2024 marcaria 252.898 entradas de 1986–2023 (C3). Código e
+     demonstração na T3.12 (o "D" do CRUD): hoje não há nenhum caso real.
+  9. **`loads`:** escreve-se no início (sem `finished_at`) e completa-se no fim; carga terminada com o mesmo sha256 e
+     os mesmos anos → não carrega; carga não terminada → corre de novo com o mesmo `load_id` (F1 idempotente; o
+     `insert_many` com `ordered: false` recusa os que já entraram — C1, G32). `_id` = maior + 1.
+  10. **Verificações:** nº de documentos e de anos; nº de cada medida e de flags não A por medida (intermédio na T3.7,
+      MongoDB na T3.9); 0 anos repetidos (nem o validador nem o índice os veem — C2); 0 recusados. Rejeitado: `$nor` em
+      cada carga (só depois de um `collMod` — G18). Se falha: pára. **Por decidir:** registar a falha na `loads`
+      (campo novo → revisão do validador da D11) ou só parar sem `finished_at`.
+
 ---
 
 ## Versões intermédias
@@ -421,3 +462,4 @@ Estados: **em aberto** · **decidida** · **revista** (nunca apagar uma decisão
 | 2026-12-05 | Revisão do PR #44 (mppc-dev): D2 com dois `full` em 2020 e 2023; alertas — M6 agrega ao parceiro Mundo, inclinação do grupo bilateral, a decidir na Fase 2; registo de uso de IA com a tabela reparada |
 | 2026-12-05 | T3.5: D11 decidida (esquema final: B2, índice único, `paises`/`produtos`/`cargas`/`flags`, validação `$jsonSchema`) **sem a comparação com mppc-dev** (offline; decisão do dono do repositório); revisões de D2 (`load_id`), D7 (nomes em inglês), D10 (um só índice único, `flow`); D3 e D8 apontam para a D11; scripts 16–17; fontes G4–G19 verificadas pelo grupo |
 | 2026-12-05 | T3.5, revisão de mppc-dev: D11 revista — `removed_in_load_id`, + índice `{reporter_code, flow}` (D10), coleções `countries`/`items`/`loads`/`flags`, `t` só double e inteiros int/long, ano máximo dinâmico (`$$NOW`); flag e agregados mantêm-se; D2, D3, D8 e D10 apontam para a D11; scripts 18–19; fontes G20–G27 (a ler) |
+| 2026-12-06 | T3.7: D12 em análise (proposta de AlexandreAlface, sem a comparação com mppc-dev): `faostat_trade`/`trade_flows`, dois scripts com Parquet intermédio, F1 na carga anual, `insert_many` na inicial, *soft delete* só em `full` e nos anos trazidos, `loads` no início e no fim, verificações; D11 aponta para a D12; script 20; fontes G28–G35 (a ler) |
