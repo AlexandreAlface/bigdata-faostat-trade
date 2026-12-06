@@ -24,6 +24,12 @@ O que faz, por ordem:
      conferiu; R25). `entries_removed` fica ausente: o soft delete é da T3.12 (R19). Tamanhos ($collStats), tempos
      por fase e pico de memória no resultado (R21). Exemplos para a demonstração (R18).
 
+T3.9 (`modelacao/T3.9_propostas/AlexandreAlface.md`, respostas "T3.9-R<n>"): cabeçalho com a máquina (SO, RAM, CPUs,
+cache do WiredTiger, `--lote`; R16); tempo de cada verificação (R13); verificação (e) medidas por ano no MongoDB =
+linhas por ano do `tm_long.parquet` (cada linha do Parquet é uma medida; R20, R21); tamanhos lidos depois de `fsync`
+(sem ele o disco sai baixo — G36, G37), com o total da base (`dbStats`) e a memória do `mongod` no fim (R2, R3);
+ligação perdida durante a escrita -> FALHA registada, sem `finished_at`, e a carga retoma-se na corrida seguinte (R11).
+
 Opções:
   pasta                       pasta do script 22, ex.: dados/processados/preparado/1986-2023_r174
   --recomecar                 apaga a base antes de carregar (e recomeça o registo em resultados/)
@@ -44,12 +50,15 @@ import datetime
 import hashlib
 import json
 import os
+import platform
 import sys
 import time
 
+import pyarrow.compute as pc
+import pyarrow.dataset as ds
 import pyarrow.parquet as pq
 from pymongo import MongoClient, ReplaceOne, UpdateOne
-from pymongo.errors import BulkWriteError, DuplicateKeyError
+from pymongo.errors import BulkWriteError, ConnectionFailure, DuplicateKeyError, OperationFailure
 
 BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 VAL = os.path.join(BASE, "modelacao", "T3.5_propostas", "AlexandreAlface_validadores.json")
@@ -175,8 +184,16 @@ if MONGO_DB == BASE_COMPLETA and (declarante is not None or args.recomecar or ar
             f"--falhar-depois-de (usar MONGO_DB=<outra base>).")
 
 cli = MongoClient(MONGO_URI, serverSelectionTimeoutMS=5000)
+_hi = cli.admin.command("hostInfo")
+_sis, _so = _hi.get("system", {}), _hi.get("os", {})
+_cache = cli.admin.command("serverStatus").get("wiredTiger", {}).get("cache", {}).get("maximum bytes configured")
 p(f"MongoDB {cli.server_info()['version']}; pymongo; pico de memória medido com "
   f"{'resource' if sys.platform != 'win32' else 'psutil'}")
+p(f"Máquina (T3.9-R16): cliente {platform.system()} {platform.release()}, Python {platform.python_version()}; "
+  f"servidor {_so.get('name', '?')} {_so.get('version', '')}, RAM {_sis.get('memSizeMB', 0):,} MB"
+  + (f" (limite {_sis['memLimitMB']:,} MB)" if _sis.get("memLimitMB") not in (None, _sis.get("memSizeMB")) else "")
+  + f", {_sis.get('numCores', '?')} CPUs; cache do WiredTiger "
+  + (f"{_cache / MiB:,.0f} MiB" if _cache else "n/d") + f"; --lote {LOTE:,}")
 if args.recomecar:
     cli.drop_database(MONGO_DB)
     p(f"--recomecar: base {MONGO_DB} apagada.")
@@ -250,6 +267,43 @@ def repetidos():
     return r[0]["n"] if r else 0
 
 
+tempos_verif = {}
+
+
+def cronometrar(nome, t0):
+    tempos_verif[nome] = tempos_verif.get(nome, 0.0) + time.time() - t0
+
+
+def medidas_por_ano(load_id):
+    """(e) T3.9-R21: cada linha do Parquet de origem é exatamente uma medida no B2 (valor, t, cabeças ou No).
+    Medidas por ano nas entradas deste load_id vs linhas por ano do tm_long.parquet (anos e declarante do manifesto)."""
+    src = os.path.join(BASE, man["source_parquet"]["file"])
+    sha_ok = os.path.exists(src) and sha256(src) == man["source_parquet"]["sha256"]
+    filtro = ds.field("year").isin(anos)
+    if declarante is not None:
+        filtro = filtro & (ds.field("reporter_code") == declarante)
+    parquet = {}
+    if os.path.exists(src):
+        vc = pc.value_counts(ds.dataset(src).to_table(columns=["year"], filter=filtro).column("year"))
+        parquet = {int(x["values"]): int(x["counts"]) for x in vc.to_pylist()}
+
+    def tem(campo):
+        return {"$cond": [{"$ne": [{"$type": f"$years.{campo}"}, "missing"]}, 1, 0]}
+
+    mongo = {r["_id"]: r["n"] for r in tf.aggregate([
+        {"$match": {"years.load_id": load_id}}, {"$unwind": "$years"}, {"$match": {"years.load_id": load_id}},
+        {"$group": {"_id": "$years.year", "n": {"$sum": {"$add": [
+            tem("value_1000usd"), tem("quantity.t"), tem("quantity.head"), tem("quantity.number")]}}}}],
+        allowDiskUse=True)}
+    difs = sorted(a for a in set(parquet) | set(mongo) if parquet.get(a, 0) != mongo.get(a, 0))
+    for a in difs[:10]:
+        p(f"     ano {a}: Parquet {parquet.get(a, 0):,} linhas, MongoDB {mongo.get(a, 0):,} medidas")
+    return ({"sha256 do tm_long.parquet = manifesto (1 = sim)": 1, "linhas do Parquet / medidas no MongoDB (total)":
+             sum(parquet.values()), "anos em que diferem": 0},
+            {"sha256 do tm_long.parquet = manifesto (1 = sim)": int(sha_ok),
+             "linhas do Parquet / medidas no MongoDB (total)": sum(mongo.values()), "anos em que diferem": len(difs)})
+
+
 def comparar(titulo, esperado, obtido):
     p(f"  -- {titulo}")
     p(f"  {'verificação':<44} {'esperado':>16} {'MongoDB':>16}")
@@ -271,15 +325,24 @@ def verificar(load_id, carga_da_vez, ids_loads):
         p(f"  (a) não se aplica: as cargas {[c['_id'] for c in posteriores]} reescreveram anos desta carga; "
           f"só (b) e (c).")
     else:
+        t = time.time()
         obtido = contar(load_id)
+        cronometrar("(a) contagens desta carga", t)
         falhas += comparar(f"(a) entradas com load_id {load_id} vs manifesto desta carga",
                            {k: man["expected"][k] for k in obtido}, obtido)
+        t = time.time()
+        esp, obt_e = medidas_por_ano(load_id)
+        cronometrar("(e) medidas por ano vs Parquet", t)
+        falhas += comparar(f"(e) medidas por ano (load_id {load_id}) vs linhas por ano do tm_long.parquet", esp, obt_e)
+    t = time.time()
     obt = {"anos repetidos dentro de um documento": repetidos(),
            "países (countries)": db.countries.count_documents({}),
            "produtos (items, da lista da FAO)": db.items.count_documents({}),
            "flags": db.flags.count_documents({})}
+    cronometrar("(b) anos repetidos e referências", t)
     falhas += comparar("(b) referências e anos repetidos (base inteira)",
                        {k: man["expected"][k] for k in obt}, obt)
+    t = time.time()
     paises = set(db.countries.distinct("_id"))
     orfaos = {"reporter_code sem país em countries": len(set(tf.distinct("reporter_code")) - paises),
               "partner_code sem país em countries": len(set(tf.distinct("partner_code")) - paises),
@@ -293,6 +356,7 @@ def verificar(load_id, carga_da_vez, ids_loads):
     idx = tf.index_information()
     orfaos["índice único em falta"] = int(not idx.get("chave_unica", {}).get("unique", False))
     orfaos["índice declarante_flow em falta"] = int("declarante_flow" not in idx)
+    cronometrar("(c) órfãos, null, load_id, índices", t)
     falhas += comparar("(c) invariantes da base inteira", {k: 0 for k in orfaos}, orfaos)
     if carga_da_vez is not None:
         criados, alterados, docs_carga = carga_da_vez
@@ -308,7 +372,9 @@ def conferir_estado(pasta):
         return 1
     p(f"\n== --conferir-estado: base inteira vs manifesto de {rel(os.path.abspath(pasta))} "
       f"(anos {m2['years'][0]}–{m2['years'][-1]})")
+    t = time.time()
     obtido = contar(None)
+    cronometrar("--conferir-estado", t)
     return comparar("base inteira", {k: m2["expected"][k] for k in obtido}, obtido)
 
 
@@ -361,6 +427,7 @@ if feita:
     fase("7. verificações", t)
     tabela_loads()
     p(f"\nTempos (s): " + "; ".join(f"{k} {x:.2f}" for k, x in fases.items()))
+    p("Tempos das verificações (s): " + "; ".join(f"{k} {x:.2f}" for k, x in tempos_verif.items()))
     sair(1 if falhas else 0, f"\n{'FALHA' if falhas else 'OK'}: {falhas} verificação(ões) falharam.")
 
 abertas = [c for c in todas if "finished_at" not in c]
@@ -442,6 +509,9 @@ for n_bloco, bloco in enumerate(pq.ParquetFile(os.path.join(PASTA, man["files"][
             r = tf.bulk_write([op_f1(d) for d in docs], ordered=False)
             criados_f1 += r.upserted_count
             modificados_f1 += r.modified_count
+    except ConnectionFailure as e:  # T3.9-R11: servidor parado a meio da carga
+        p(f"LIGAÇÃO PERDIDA no bloco {n_bloco} ({type(e).__name__}: {str(e)[:160]}); lidos {lidos:,} documentos.")
+        sair(1, "FALHA: o MongoDB deixou de responder; a carga fica sem finished_at (correr outra vez -> retoma com F1).")
     except BulkWriteError as e:
         det = e.details
         inseridos += det.get("nInserted", 0)
@@ -495,15 +565,33 @@ p(f"\nCarga {load_id} terminada e conferida: criados {docs_created:,}, alterados
   f"(calculados na base: documentos agora {docs_agora:,} − antes {docs_before:,}; tocados {docs_tocados:,}).")
 if rel_info["release_type"] == "full":
     p("Soft delete não aplicado (T3.12; D12, ponto 8): entries_removed fica ausente.")
+t = time.time()
 exemplos(load_id)
+cronometrar("exemplos para a demonstração", t)
 tabela_loads()
-p("\n== Tamanhos ($collStats; indicativos)")
+t = time.time()
+try:
+    cli.admin.command("fsync")  # T3.9-R2: sem ele o disco sai baixo (checkpoints de 60 s — G36, G37)
+    nota_fsync = "depois de fsync"
+except OperationFailure as e:  # ex.: sem permissão num serviço gerido
+    nota_fsync = f"SEM fsync ({e.code}): o disco pode sair baixo"
+p(f"\n== Tamanhos ($collStats e dbStats, {nota_fsync}; MiB = 2^20 bytes)")
 for nome in ("trade_flows", "countries", "items", "flags", "loads"):
     s = next(db[nome].aggregate([{"$collStats": {"storageStats": {}}}]))["storageStats"]
     p(f"  {nome:<12} {s['count']:>10,} docs; dados {s['size'] / MiB:>9.1f} MiB; disco {s['storageSize'] / MiB:>8.1f} "
-      f"MiB; índices " + ", ".join(f"{k} {x / MiB:.1f}" for k, x in s["indexSizes"].items()) + " MiB")
+      f"MiB; índices {s['totalIndexSize'] / MiB:.1f} MiB (" +
+      ", ".join(f"{k} {x / MiB:.1f}" for k, x in s["indexSizes"].items()) + ")")
+d = db.command("dbStats")
+p(f"  base {MONGO_DB}: dados {d['dataSize'] / MiB:,.1f} MiB; disco {d['storageSize'] / MiB:,.1f} MiB; índices "
+  f"{d['indexSize'] / MiB:,.1f} MiB; disco + índices {(d['storageSize'] + d['indexSize']) / MiB:,.1f} MiB")
+ss = cli.admin.command("serverStatus")
+c = ss.get("wiredTiger", {}).get("cache", {})
+p(f"  mongod no fim (T3.9-R3): memória residente {ss.get('mem', {}).get('resident', 0):,} MiB; cache do WiredTiger "
+  f"{c.get('bytes currently in the cache', 0) / MiB:,.0f} de {c.get('maximum bytes configured', 0) / MiB:,.0f} MiB")
+fase("8. fsync e tamanhos", t)
 pico = pico_mib()
 p(f"\nTempos (s, indicativos): " + "; ".join(f"{k} {x:.2f}" for k, x in fases.items()) +
   f"; total {time.time() - t_inicio:.2f}")
+p("Tempos das verificações (s): " + "; ".join(f"{k} {x:.2f}" for k, x in tempos_verif.items()))
 p(f"Pico de memória do processo: {pico:,.0f} MiB" if pico else "Pico de memória: n/d (sem psutil no Windows)")
 sair(0, "\nOK")
