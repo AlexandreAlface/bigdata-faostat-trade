@@ -1,0 +1,78 @@
+== Execução do script 20 na máquina de mppc-dev (Windows, ~8 GB RAM, 12 CPUs lógicas)
+Comando: DUCKDB_MEMORY_LIMIT=4GB .venv/Scripts/python.exe analises/20_factos_preparacao.py
+Nota: A primeira corrida falhou na parte B3 com OutOfMemoryException (3.7 GiB / 3.7 GiB);
+as partes C e D foram corridas em seguida com a mesma amostra (hash % 100 = 0) contra MongoDB 8.0.23 local.
+
+--- CORRIDA 1: Partes A, B1, B2 e falha OOM em B3 ---Corrido em 2026-12-06; DuckDB 2.0.1
+
+######## A. O que há para limpar no Parquet (52.410.630 linhas)
+linhas: 52,410,630; M49 do declarante com apóstrofo: 52,410,630; M49 do parceiro: 52,410,630; CPC: 52,410,630
+valores distintos: M49 do declarante 195; CPC 558
+value nulo: 0; flag nula: 0; linhas com falha de conversão no script 01: 0
+valores não inteiros fora das toneladas (1000 USD, An, 1000 An, No): 0
+exemplo (Portugal, Wheat): M49 "'620", CPC "'0111"
+
+linhas por unidade e flag:
+unidade          linhas            A         E         I         X  1000 An não inteiro
+1000 USD     26,313,458   26,134,228   166,460       380    12,390                    0
+t            25,792,582   25,318,102   169,545   182,894   122,041                    0
+An              200,590      195,105        82     1,729     3,674                    0
+1000 An          97,634       94,600        43       976     2,015                    0
+No                6,366        6,315         6        15        30                    0
+1000 An x 1000 não inteiro: 0 de 97,634
+
+######## B. Passos da preparação do B2 inteiro, sem MongoDB (tempos indicativos, uma corrida)
+B1 DuckDB, linhas -> uma linha por documento + ano: 26,313,458 linhas em 36.7 s
+B2 Python agrupa (ORDER BY no DuckDB + ciclo em Python): 3,319,673 documentos, 26,313,458 anos, 203.8 s
+Tempo total: 406 s
+Traceback (most recent call last):
+  File "C:\Users\Miguel\Desktop\Mestrado\primeiro-ano\BD\trabalho\bigdata-faostat-trade\analises\20_factos_preparacao.py", line 169, in <module>
+    con.execute(f"""COPY (SELECT r, p, i, s,
+_duckdb.OutOfMemoryException: Out of Memory Error: failed to allocate data of size 8.0 KiB (3.7 GiB/3.7 GiB used)
+
+Possible solutions:
+* Reducing the number of threads (SET threads=X)
+* Disabling insertion-order preservation (SET preserve_insertion_order=false)
+* Increasing the memory limit (SET memory_limit='...GB')
+
+See also https://duckdb.org/docs/current/guides/performance/how_to_tune_workloads
+
+--- CORRIDA 2: Partes C e D (MongoDB 8.0.23 local, sem B3) ---
+Corrido em 2026-12-06; DuckDB 2.0.1
+
+######## C. Carga inicial e chegada de 2024 numa amostra do B2 (MongoDB local, validador e índice único da D11)
+MongoDB 8.0.23
+amostra: 1986–2023 = 32,524 documentos, 252,898 anos; 2024 = 9,973 documentos (9,438 já existem, 535 novos); esperado no fim: 33,059 documentos, 262,871 anos
+
+-- C1. A mesma carga inicial (1986–2023, insert_many ordered=False) corrida duas vezes
+corrida 1: inseridos 32,524; recusados 0 (códigos de erro: -); 4.45 s; na coleção: 32,524
+corrida 2: inseridos 0; recusados 32,524 (códigos de erro: {11000: 32524}); 9.11 s; na coleção: 32,524
+
+-- C2. Chegada de 2024 (load_id 2) depois de 1986–2023 (load_id 1); cada forma corrida duas vezes
+
+F0 $push com upsert (rejeitada na D2)
+  corrida 1: 2.85 s; criados 535, modificados 9,438, recusados 0 -> 33,059 documentos, 262,871 anos (9,973 de 2024), 0 documentos com um ano repetido, 0 diferentes do esperado
+  corrida 2: 2.78 s; criados 0, modificados 9,973, recusados 0 -> 33,059 documentos, 272,844 anos (19,946 de 2024), 9,973 documentos com um ano repetido, 9,973 diferentes do esperado
+
+F1 pipeline: $filter + $concatArrays, upsert
+  corrida 1: 3.52 s; criados 535, modificados 9,438, recusados 0 -> 33,059 documentos, 262,871 anos (9,973 de 2024), 0 documentos com um ano repetido, 0 diferentes do esperado
+  corrida 2: 2.02 s; criados 0, modificados 0, recusados 0 -> 33,059 documentos, 262,871 anos (9,973 de 2024), 0 documentos com um ano repetido, 0 diferentes do esperado
+
+F2 $pull e depois $push com upsert (2 operações)
+  corrida 1: 4.31 s; criados 535, modificados 9,438, recusados 0 -> 33,059 documentos, 262,871 anos (9,973 de 2024), 0 documentos com um ano repetido, 0 diferentes do esperado
+  1.º erro: Document failed validation; operação $pull em {'partner_code': 57, 'flow': 'Import', 'reporter_code': 1, 'item_code': 223}; anos do documento antes dela: [2024]
+  corrida 2: 23.10 s; criados 0, modificados 19,411, recusados 535 -> 33,059 documentos, 263,406 anos (10,508 de 2024), 535 documentos com um ano repetido, 535 diferentes do esperado
+
+-- C3. Soft delete depois da chegada de 2024 (estado da F1)
+entradas: 262,871; com load_id ≠ 2 (não tocadas pela carga 2): 252,898; dessas, do ano que a carga 2 trouxe (2024): 0
+
+-- C4. Validador com um campo a null (struct do DuckDB sem a medida)
+quantity.t = null: rejeitado
+flag_value = null: rejeitado
+quantity.head = null: rejeitado
+
+######## D. Bases no MongoDB local (antes de criar a de teste)
+admin, config, local
+
+Base temporária t37_teste_preparacao apagada.
+Tempo total: 93 s
