@@ -193,17 +193,19 @@ Todas as execuções na máquina de `mppc-dev` (Windows 11, `8.111 MB` RAM, 12 C
 | Preparação `2024` (4 GB) | `13,5 s` (`9,7 MiB`) | `2,0 s` (`9,8 MiB`) | `6,8×` | `22_preparar_b2_2024_mppc-dev.txt` |
 | **Carga 1 (`1986-2023`, `insert_many`)** — total | **`627,44 s`** | `336,47 s` | **`1,86×`** | `23_carregar_faostat_trade_mppc-dev.txt` |
 | … `6a` ler/conv / `6b` escrever / `7` verif. | `134,24` / `199,61` / `233,21 s` | `59,09` / `107,04` / `128,67 s` | `2,3×` / `1,9×` / `1,8×` | idem |
-| … débito escrita / pico Python | `16.354 docs/s` / **`347 MiB`** | `30.498 docs/s` / `759 MiB` | — | idem |
+| … débito escrita / pico Python\* | `16.354 docs/s` / **`347 MiB`** | `30.498 docs/s` / `759 MiB` | — | idem |
 | … `mongod` residente / cache WT no fim | `2.114 MiB` / **`2.638 / 3.543 MiB`** | `3.050 MiB` / `2.696 / 15.380 MiB` | — | idem |
 | **Carga 2 (`2024`, F1, `--conferir-estado todos`)** — total | **`539,01 s`** | `276,95 s` | **`1,95×`** | idem |
 | … `6b` escrever / `7` verif. (incl. estado) | `296,69` (`3.358 docs/s`) / `195,56 s` | `136,14` (`7.318 docs/s`) / `111,96 s` | `2,2×` / `1,7×` | idem |
-| … pico Python / `mongod` res. / cache WT | **`161 MiB`** / `2.465 MiB` / **`2.734 / 3.543 MiB`** | `405 MiB` / `3.473 MiB` / `3.006 / 15.380 MiB` | — | idem |
+| … pico Python\* / `mongod` res. / cache WT no fim | **`161 MiB`** / `2.465 MiB` / **`2.734 / 3.543 MiB`** | `405 MiB` / `3.473 MiB` / `3.006 / 15.380 MiB` | — | idem |
 | **Repetição `2024` (`"JÁ CARREGADO"`)** | **`113,72 s`** (`0` falhas) | `66,69 s` (`0` falhas) | `1,71×` | idem |
 | **Tamanhos finais (`faostat_trade`, pós-`fsync`)** | dados `2.249,8`, disco **`366,2`**, índ. `139,5` → **`505,9 MiB`** | dados `2.249,8`, disco `465,1`, índ. `139,4` → `604,7 MiB` | −16,3% | idem |
-| **Carga 1 `--lote 1000`** (`t39_lote1000`, apagada) | `654,08 s` (esc. `198,54 s`, `16.442 docs/s`, pico **`339 MiB`**) | `336,1 s` (snappy, esc. `112,4 s`, pico `663 MiB`) | — | `23_carregar_t39_lote1000_mppc-dev.txt` |
+| **Carga 1 `--lote 1000`** (`t39_lote1000`, apagada) | `654,08 s` (esc. `198,54 s`, `16.442 docs/s`, pico\* **`339 MiB`**) | `336,1 s` (snappy, esc. `112,4 s`, pico\* `663 MiB`) | — | `23_carregar_t39_lote1000_mppc-dev.txt` |
+
+*\*Nota sobre o pico de memória do Python: os valores das duas máquinas **não são diretamente comparáveis** — no Windows o script 23 mede `peak_wset` via `psutil` (pico do working set, Python 3.12), enquanto no Linux mede `ru_maxrss` via `resource` (Python 3.15). A comparação direta é válida apenas entre corridas na mesma máquina (ex.: `--lote 5000` vs `--lote 1000`).*
 
 ### 3. Principais conclusões para o relatório (8 GB vs 31 GiB)
-1. **Viabilidade em 8 GB confirmada:** o carregamento completo com `zstd` correu sem pressão crítica de RAM — o carregador Python em *streaming* ficou em `161–347 MiB` e a cache WiredTiger do `mongod` estabilizou em `2.638–2.734 MiB` (74–77% dos `3.543 MiB` disponíveis), nunca chegando à saturação.
+1. **Viabilidade em 8 GB confirmada:** o carregamento completo com `zstd` terminou sem erros de memória — o carregador Python em *streaming* teve pico de `161–347 MiB` (`peak_wset`) e, **no fim de cada carga**, a cache WiredTiger do `mongod` tinha `2.638` e `2.734 MiB` (74–77% dos `3.543 MiB` configurados; como o script 23 só lê a cache no fim, não se afirma o pico intermédio durante a carga).
 2. **Invariantes vs hardware:** todas as contagens (`3.319.673` docs, `26.313.458` anos, `52.410.630` medidas = linhas do Parquet, soma `66.292.935.661`) e o tamanho BSON descomprimido (`2.249,8 MiB`) são **exatamente iguais** entre máquinas. Já os tempos escalaram ~`1,7×`–`2,0×` na carga MongoDB (muito mais equilibrado do que os `12,5×`–`15×` da preparação DuckDB).
 3. **`--lote 5000` confirmado como omissão:** no B2 inteiro em 8 GB, `--lote 1000` e `--lote 5000` tiveram praticamente o mesmo débito de escrita (`16.442` vs `16.354 docs/s`) e quase o mesmo pico de memória Python (`339` vs `347 MiB`; **dedução:** na verificação `(e)`, ler a coluna `year` dos 50,4 M de linhas do `tm_long.parquet` com `pyarrow` domina o pico de RAM do cliente Python).
 4. **Diferença no disco após Carga 2 (`366,2` vs `465,1 MiB`):** após a Carga 1 o disco em `zstd` foi quase idêntico (`297,4` vs `296,5 MiB`); após a Carga 2 (F1 sobre 941.016 docs) a base em 8 GB ficou com `505,9 MiB` vs `604,7 MiB` (**dedução:** a menor fragmentação observada na máquina de 8 GB pode dever-se ao ritmo diferente de *eviction*/*checkpoints* do WiredTiger durante uma escrita F1 mais longa ou à diferença 8.0.23 vs 8.0.38; causa não investigada).
