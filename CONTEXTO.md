@@ -67,6 +67,7 @@ FAOSTAT Detailed Trade Matrix (comércio agrícola bilateral), release de **23/1
 | Chegada de 2024 corrida duas vezes (amostra ~1%) | `$push` + upsert: 9.973 anos repetidos; pipeline `$filter` + `$concatArrays` + upsert: igual ao esperado, 0 modificados na 2.ª; `$pull` + `$push`: 535 `$pull` recusados (`years: []` viola `minItems`) e 535 repetidos. `insert_many` 2.ª vez: tudo recusado (11000); carga inicial numa coleção vazia: `insert_many` 1,76 s vs *upsert* com pipeline 5,05 s (2,9×) | `20_…` |
 | Campo a `null` / tipos no intermédio | o validador da D11 rejeita `quantity.t`, `quantity.head` e `flag_value` a null; um Parquet guarda os tipos se forem convertidos no DuckDB antes de escrever (valor `int`, `t` `float`) | `20_…` |
 | Preparação com o DuckDB a 4 GB | agrupar em listas com `ORDER BY y` dentro da lista **falha por falta de memória** (máquina de mppc-dev e aqui, mesmo com `preserve_insertion_order=false` e `threads=4`); sem esse `ORDER BY` passa (12,8 s, 209 MiB); linhas ordenadas 4,8 s / 158 MiB; Python agrupa 49,9 s, pico 5,3 GiB | `21_preparacao_memoria.txt`, `20_…_mppc-dev.txt` |
+| Script de preparação (22, V3) | B2 inteiro 21,3 s com 4 GB (pico 4,3 GiB); passa com 3 GB, falha com 2 GB; 1986–2023: 3.264.379 docs / 25.317.148 anos; 2024: 996.310; Portugal: 32.971; todas as conferências contra o Parquet batem | `22_preparar_b2_*.txt`, `22_margem_memoria.txt` |
 
 ## Decisões
 
@@ -104,4 +105,6 @@ para não haver duas versões. Termos usados lá: P1/P2/P3 (perguntas), modelos 
   Máquina de mppc-dev (reportado por ele): Windows, 8 GB de RAM, MongoDB 8.0.23 — usar `DUCKDB_MEMORY_LIMIT=4GB`
   (scripts 17–19; nos outros, PR dele). Contentor criado à mão: o colega precisa do seu
   (→ `docker-compose`, T5.2). Docker e Podman disponíveis. Máquina: 31 GiB RAM, 20 CPUs, ~880 GB livres.
+- Fase final (intenção do grupo, 2026-12-06, por confirmar): MongoDB Atlas (AWS); até lá, só local. Endereço e base
+  por `MONGO_URI`/`MONGO_DB` (D12).
 - Repositório: GitHub privado `AlexandreAlface/bigdata-faostat-trade`, colaborador `mppc-dev`.

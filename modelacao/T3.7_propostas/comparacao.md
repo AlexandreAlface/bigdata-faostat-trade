@@ -72,5 +72,14 @@ Proposta do tutor, para o grupo decidir:
 
 | # | Decisão | AlexandreAlface | mppc-dev | Estado |
 |---|---|---|---|---|
-| 1 | Formato do intermédio: V3 ou V5? | | | |
-| 2 | mppc-dev responde às 16 perguntas, ou revê a D12 no PR? | | | |
+| 1 | Formato do intermédio: V3 ou V5? | **V3** | acompanhou a decisão neste chat (segundo AlexandreAlface) | ✔ V3 (2026-12-06) |
+| 2 | mppc-dev responde às 16 perguntas, ou revê a D12 no PR? | — | não faz proposta própria: ajudou a decidir neste chat (segundo AlexandreAlface); revê no PR | ✔ D12 decidida pelo grupo |
+
+## 5. Depois da decisão (script 22 — o script de preparação, com a V3)
+
+- B2 inteiro com `DUCKDB_MEMORY_LIMIT=4GB`: 21,3 s, pico 4,3 GiB; com **3GB** também passa (25,6 s, pico 3,6 GiB);
+  com 2GB falha (OOM) — `resultados/22_margem_memoria.txt`. Folga de 1 GB abaixo do limite da máquina de mppc-dev
+  (dedução: deve passar lá; **não medido lá**).
+- Teste rápido (não guardado em `resultados/`; o formal é a T3.8): o subconjunto de Portugal (32.971 documentos) e as
+  coleções de referência entram no MongoDB com os validadores da D11 sem nenhuma recusa, depois de omitir os nulos e
+  acrescentar `load_id` — o que o carregador vai fazer.

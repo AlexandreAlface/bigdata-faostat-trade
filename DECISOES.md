@@ -399,8 +399,9 @@ Estados: **em aberto** · **decidida** · **revista** (nunca apagar uma decisão
   substituir o ano" têm proposta de AlexandreAlface: base `faostat_trade`, coleção B2 `trade_flows`, atualização F1.
 
 ## D12 — Preparação e carga: nomes, dois scripts, forma da atualização, `loads` e verificações
-- Estado: **em análise** (2026-12-06) — T3.7 (#19), proposta de AlexandreAlface (`modelacao/T3.7_propostas/AlexandreAlface.md`),
-  confirmada por ele; **falta comparar com a proposta paralela de mppc-dev**. Muitas respostas foram pedidas ao tutor
+- Estado: **decidida** (2026-12-06) — ver "Revisão" no fim desta secção (ponto 3: V3). Antes: **em análise** — T3.7
+  (#19), proposta de AlexandreAlface (`modelacao/T3.7_propostas/AlexandreAlface.md`), confirmada por ele; comparação com
+  a nota de mppc-dev em `modelacao/T3.7_propostas/comparacao.md`. Muitas respostas foram pedidas ao tutor
   ("o que a literatura disser") → **propostas do tutor (IA), confirmadas por AlexandreAlface** (declarar na T6.2).
 - Evidência: `resultados/20_factos_preparacao.txt` (script 20); fontes G28–G35 (a ler).
 - Concretiza D2 (carga anual, *soft delete*, `loads`), D7 (`1000 An`) e D11 (pendentes de nome e de atualização).
@@ -436,6 +437,22 @@ Estados: **em aberto** · **decidida** · **revista** (nunca apagar uma decisão
       cada carga (só depois de um `collMod` — G18). Se falha: **pára sem escrever `finished_at`** (a carga fica
       "não terminada"; decisão de AlexandreAlface). Rejeitado: registar a falha num campo novo da `loads` (obrigava a
       rever o validador da D11).
+- *Revisão (2026-12-06) — comparação com mppc-dev (`modelacao/T3.7_propostas/comparacao.md`):* mppc-dev correu o script 20
+  na sua máquina (Windows, 8 GB, `DUCKDB_MEMORY_LIMIT=4GB` — reportado por ele): os números das partes A e C coincidem,
+  mas o agrupamento em listas no DuckDB (ponto 3) **falhou por falta de memória**. Não fez proposta às 16 perguntas:
+  ajudou a decidir no chat de AlexandreAlface (segundo este).
+  - **Regra nova (de mppc-dev):** escolher pela máquina mais fraca do grupo; cada passo pesado testa-se com 4 GB.
+  - **Ponto 3 revisto — V3:** documentos agrupados no DuckDB **sem ordenar os anos** dentro de cada documento (a D11
+    não obriga a ordem). Medido com 4 GB (script 21): com `ORDER BY y` na lista falha mesmo com
+    `preserve_insertion_order=false` e `threads=4`; sem ele passa (12,8 s, 209 MiB). Rejeitadas: **V5** (linhas
+    ordenadas, proposta de mppc-dev: 4,8 s, 158 MiB, mas o agrupamento passa para o carregador e entra no tempo da
+    carga da T3.9 — o que o ponto 2 quis separar); Python a agrupar (49,9 s, pico 5,3 GiB). Decisão de AlexandreAlface,
+    acompanhada por mppc-dev.
+  - **Implementado:** `analises/22_preparar_b2.py` (verificações à partida, V3 com os nomes da D11, `countries`,
+    `items`, `flags`, conferência contra o Parquet, `manifesto.json`). B2 inteiro: 21,3 s com 4 GB, também passa com
+    3 GB, falha com 2 GB (`resultados/22_margem_memoria.txt`). 1986–2023: 3.264.379 documentos; 2024: 996.310.
+  - **Nota (Atlas):** na fase final o grupo pensa usar o MongoDB Atlas (AWS); o `MONGO_URI` (ponto 1) cobre a mudança.
+    Por confirmar: se o plano escolhido aguenta 488 MiB de dados no disco + 95 MiB de índices (script 18).
 
 ---
 
@@ -464,3 +481,4 @@ Estados: **em aberto** · **decidida** · **revista** (nunca apagar uma decisão
 | 2026-12-05 | T3.5: D11 decidida (esquema final: B2, índice único, `paises`/`produtos`/`cargas`/`flags`, validação `$jsonSchema`) **sem a comparação com mppc-dev** (offline; decisão do dono do repositório); revisões de D2 (`load_id`), D7 (nomes em inglês), D10 (um só índice único, `flow`); D3 e D8 apontam para a D11; scripts 16–17; fontes G4–G19 verificadas pelo grupo |
 | 2026-12-05 | T3.5, revisão de mppc-dev: D11 revista — `removed_in_load_id`, + índice `{reporter_code, flow}` (D10), coleções `countries`/`items`/`loads`/`flags`, `t` só double e inteiros int/long, ano máximo dinâmico (`$$NOW`); flag e agregados mantêm-se; D2, D3, D8 e D10 apontam para a D11; scripts 18–19; fontes G20–G27 (a ler) |
 | 2026-12-06 | T3.7: D12 em análise (proposta de AlexandreAlface, sem a comparação com mppc-dev): `faostat_trade`/`trade_flows`, dois scripts com Parquet intermédio, F1 na carga anual, `insert_many` na inicial, *soft delete* só em `full` e nos anos trazidos, `loads` no início e no fim, verificações; D11 aponta para a D12; script 20; fontes G28–G35 (a ler) |
+| 2026-12-06 | T3.7, comparação com mppc-dev: D12 decidida; ponto 3 revisto para V3 (agrupar no DuckDB sem ordenar os anos — com `ORDER BY` falha com 4 GB, achado de mppc-dev); regra "máquina mais fraca"; scripts 21 (variantes com 4 GB) e 22 (script de preparação) |

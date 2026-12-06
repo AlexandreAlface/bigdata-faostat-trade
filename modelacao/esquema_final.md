@@ -119,4 +119,4 @@ declarante (ex.: Portugal, CRUD da T3.12) usa `{reporter_code, flow}`: 33.860 do
 - **P3:** agrupar ou não por produto (T3.2); como mostrar "ausente = A" nas tabelas (ex.: contar como `"A"` com
   `$ifNull`).
 - **Todas:** o filtro de `removed_in_load_id` tem de estar em todas as consultas (T3.13).
-- **Por decidir (T3.7/T3.8):** nome da base (não `mestrado`) e da coleção B2.
+- ~~**Por decidir (T3.7/T3.8):** nome da base (não `mestrado`) e da coleção B2.~~ Decidido na D12 (2026-12-06): base `faostat_trade`, coleção B2 `trade_flows`.

@@ -225,6 +225,10 @@ Perguntas:
 
 ## Conclusão (2026-12-06)
 
+*Revisão depois da comparação (`comparacao.md`):* o intermédio passa a ser a **V3** — documentos agrupados no DuckDB
+**sem ordenar os anos** dentro de cada documento (com `ORDER BY` falha por falta de memória com 4 GB, achado de
+mppc-dev; script 21). D12 decidida pelo grupo.
+
 Confirmado por AlexandreAlface (as propostas do tutor ficam marcadas como tal; declarar na T6.2). **Falta comparar com
 a proposta paralela de mppc-dev** antes de ser decisão do grupo (D12, "em análise").
 
