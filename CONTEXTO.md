@@ -62,6 +62,12 @@ FAOSTAT Detailed Trade Matrix (comércio agrícola bilateral), release de **23/1
 | Tipos numéricos gravados | pymongo: `100` → int, `100.0` → double, `2579549000` → long; **mongosh: `100` e `100.0` → int**, `2579549000` → double, `Double(100)` → double | `18_…` (parte E) |
 | Ano máximo no validador | `$expr` com `{$year: "$$NOW"}` junto ao `$jsonSchema` funciona no 8.0.38 (aceita o ano atual, rejeita o seguinte e 20250) | `18_…` (parte D) |
 | Margem até ao int32 (2.147.483.647) | 0 valores acima; `head` máx. 871.686.800 (40,6%; México ← Países Baixos, *Other live animals*, 2011); `value_1000usd` 1,9%; `number` 9,1%; `$sum` de int32 acima do limite → long | `19_margem_inteiros.txt` |
+| Limpeza do Parquet | M49 (declarante e parceiro) e CPC com apóstrofo em **todas** as 52.410.630 linhas; 0 valores ou flags nulos; 0 falhas de conversão; `1000 An` × 1000 sempre inteiro (97.634 linhas) | `20_factos_preparacao.txt` |
+| Tempos da preparação (B2 inteiro, sem MongoDB) | DuckDB → 26,3 M linhas "documento + ano" 2,4 s; Python agrupa 52,3 s; alternativa DuckDB agrupa 9,2 s + Python 28,1 s; intermédio em Parquet 261,7 MiB (linhas) / 202,6 MiB (documentos) | `20_…` |
+| Chegada de 2024 corrida duas vezes (amostra ~1%) | `$push` + upsert: 9.973 anos repetidos; pipeline `$filter` + `$concatArrays` + upsert: igual ao esperado, 0 modificados na 2.ª; `$pull` + `$push`: 535 `$pull` recusados (`years: []` viola `minItems`) e 535 repetidos. `insert_many` 2.ª vez: tudo recusado (11000); carga inicial numa coleção vazia: `insert_many` 1,76 s vs *upsert* com pipeline 5,05 s (2,9×) | `20_…` |
+| Campo a `null` / tipos no intermédio | o validador da D11 rejeita `quantity.t`, `quantity.head` e `flag_value` a null; um Parquet guarda os tipos se forem convertidos no DuckDB antes de escrever (valor `int`, `t` `float`) | `20_…` |
+| Preparação com o DuckDB a 4 GB | agrupar em listas com `ORDER BY y` dentro da lista **falha por falta de memória** (máquina de mppc-dev e aqui, mesmo com `preserve_insertion_order=false` e `threads=4`); sem esse `ORDER BY` passa (12,8 s, 209 MiB); linhas ordenadas 4,8 s / 158 MiB; Python agrupa 49,9 s, pico 5,3 GiB | `21_preparacao_memoria.txt`, `20_…_mppc-dev.txt` |
+| Script de preparação (22, V3) | B2 inteiro 21,3 s com 4 GB (pico 4,3 GiB); passa com 3 GB, falha com 2 GB; 1986–2023: 3.264.379 docs / 25.317.148 anos; 2024: 996.310; Portugal: 32.971; todas as conferências contra o Parquet batem | `22_preparar_b2_*.txt`, `22_margem_memoria.txt` |
 
 ## Decisões
 
@@ -85,6 +91,7 @@ para não haver duas versões. Termos usados lá: P1/P2/P3 (perguntas), modelos 
 - Nunca somar unidades diferentes. Nomes diferem da tabela de códigos só em pontuação → usar códigos.
 - O Parquet dá todos os valores como double: converter para inteiro antes de gravar (o validador `int` rejeita
   `85.0`). Valores em falta do pandas são NaN: nunca os gravar (um NaN estraga o `$sum`; o validador rejeita-o).
+- Nem o validador nem o índice único impedem um **ano repetido** dentro de `years` (script 20): conferir na carga.
 - No mongosh, `100.0` fica **int** (o JavaScript não distingue): toneladas sem casas decimais escrevem-se `Double(100)`;
   inteiros acima de 2.147.483.647 escrevem-se `Long("…")` (senão ficam double e o validador recusa-os).
 
@@ -98,4 +105,6 @@ para não haver duas versões. Termos usados lá: P1/P2/P3 (perguntas), modelos 
   Máquina de mppc-dev (reportado por ele): Windows, 8 GB de RAM, MongoDB 8.0.23 — usar `DUCKDB_MEMORY_LIMIT=4GB`
   (scripts 17–19; nos outros, PR dele). Contentor criado à mão: o colega precisa do seu
   (→ `docker-compose`, T5.2). Docker e Podman disponíveis. Máquina: 31 GiB RAM, 20 CPUs, ~880 GB livres.
+- Fase final (intenção do grupo, 2026-12-06, por confirmar): MongoDB Atlas (AWS); até lá, só local. Endereço e base
+  por `MONGO_URI`/`MONGO_DB` (D12).
 - Repositório: GitHub privado `AlexandreAlface/bigdata-faostat-trade`, colaborador `mppc-dev`.

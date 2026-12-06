@@ -1,0 +1,22 @@
+Margem de memória do script 22 (B2 inteiro, todos os anos), 2026-12-06; comando: DUCKDB_MEMORY_LIMIT=<L> .venv/bin/python analises/22_preparar_b2.py; pico medido com /usr/bin/time -v (Linux, máquina de AlexandreAlface)
+
+== DUCKDB_MEMORY_LIMIT=2GB
+_duckdb.OutOfMemoryException: Out of Memory Error: failed to allocate data of size 4.0 KiB (1.8 GiB/1.8 GiB used)
+Maximum resident set size (kbytes): 2252564
+exit: 1
+
+== DUCKDB_MEMORY_LIMIT=3GB
+  trade_flows.parquet: 17.4 s
+  documentos                                      3,319,673        3,319,673  ok
+  anos (documento + ano)                         26,313,458       26,313,458  ok
+Tempo total: 25.6 s
+Maximum resident set size (kbytes): 3774564
+exit: 0
+
+== DUCKDB_MEMORY_LIMIT=4GB
+  trade_flows.parquet: 13.2 s
+  documentos                                      3,319,673        3,319,673  ok
+  anos (documento + ano)                         26,313,458       26,313,458  ok
+Tempo total: 21.3 s
+Maximum resident set size (kbytes): 4475388
+exit: 0

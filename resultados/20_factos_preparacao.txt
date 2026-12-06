@@ -1,0 +1,71 @@
+Corrido em 2026-12-06; DuckDB 2.0.1
+
+######## A. O que há para limpar no Parquet (52.410.630 linhas)
+linhas: 52,410,630; M49 do declarante com apóstrofo: 52,410,630; M49 do parceiro: 52,410,630; CPC: 52,410,630
+valores distintos: M49 do declarante 195; CPC 558
+value nulo: 0; flag nula: 0; linhas com falha de conversão no script 01: 0
+valores não inteiros fora das toneladas (1000 USD, An, 1000 An, No): 0
+exemplo (Portugal, Wheat): M49 "'620", CPC "'0111"
+
+linhas por unidade e flag:
+unidade          linhas            A         E         I         X  1000 An não inteiro
+1000 USD     26,313,458   26,134,228   166,460       380    12,390                    0
+t            25,792,582   25,318,102   169,545   182,894   122,041                    0
+An              200,590      195,105        82     1,729     3,674                    0
+1000 An          97,634       94,600        43       976     2,015                    0
+No                6,366        6,315         6        15        30                    0
+1000 An x 1000 não inteiro: 0 de 97,634
+
+######## B. Passos da preparação do B2 inteiro, sem MongoDB (tempos indicativos, uma corrida)
+B1 DuckDB, linhas -> uma linha por documento + ano: 26,313,458 linhas em 2.4 s
+B2 Python agrupa (ORDER BY no DuckDB + ciclo em Python): 3,319,673 documentos, 26,313,458 anos, 52.3 s
+B3 alternativa: DuckDB agrupa em listas e escreve Parquet 9.2 s; Python lê e tira nulos/converte 28.1 s (3,319,673 documentos, 26,313,458 anos)
+B4 ficheiro intermédio em Parquet: linhas de B1 261.7 MiB (1.8 s); documentos de B3 202.6 MiB (Parquet de origem: 404.0 MiB)
+
+B5 tipos num ficheiro intermédio Parquet (o que o Python recebe ao ler)
+  B3 sem conversão (valores double, como no Parquet de origem): y=int, v=float, t=float, cab=NoneType
+  com conversão no DuckDB antes de escrever (Portugal, Wheat; um ano com t inteiro = 1.0): y=int, v=int, t=float
+  JSON do Python: json.dumps({'t': 100.0, 'v': 85}) = {"t": 100.0, "v": 85}; lido de volta: {'t': 100.0, 'v': 85}
+
+######## C. Carga inicial e chegada de 2024 numa amostra do B2 (MongoDB local, validador e índice único da D11)
+MongoDB 8.0.38
+amostra: 1986–2023 = 32,524 documentos, 252,898 anos; 2024 = 9,973 documentos (9,438 já existem, 535 novos); esperado no fim: 33,059 documentos, 262,871 anos
+
+-- C1. A mesma carga inicial (1986–2023, insert_many ordered=False) corrida duas vezes
+corrida 1: inseridos 32,524; recusados 0 (códigos de erro: -); 1.99 s; na coleção: 32,524
+corrida 2: inseridos 0; recusados 32,524 (códigos de erro: {11000: 32524}); 4.07 s; na coleção: 32,524
+
+-- C2. Chegada de 2024 (load_id 2) depois de 1986–2023 (load_id 1); cada forma corrida duas vezes
+
+F0 $push com upsert (rejeitada na D2)
+  corrida 1: 1.00 s; criados 535, modificados 9,438, recusados 0 -> 33,059 documentos, 262,871 anos (9,973 de 2024), 0 documentos com um ano repetido, 0 diferentes do esperado
+  corrida 2: 1.00 s; criados 0, modificados 9,973, recusados 0 -> 33,059 documentos, 272,844 anos (19,946 de 2024), 9,973 documentos com um ano repetido, 9,973 diferentes do esperado
+
+F1 pipeline: $filter + $concatArrays, upsert
+  corrida 1: 1.39 s; criados 535, modificados 9,438, recusados 0 -> 33,059 documentos, 262,871 anos (9,973 de 2024), 0 documentos com um ano repetido, 0 diferentes do esperado
+  corrida 2: 0.76 s; criados 0, modificados 0, recusados 0 -> 33,059 documentos, 262,871 anos (9,973 de 2024), 0 documentos com um ano repetido, 0 diferentes do esperado
+
+F2 $pull e depois $push com upsert (2 operações)
+  corrida 1: 1.55 s; criados 535, modificados 9,438, recusados 0 -> 33,059 documentos, 262,871 anos (9,973 de 2024), 0 documentos com um ano repetido, 0 diferentes do esperado
+  1.º erro: Document failed validation; operação $pull em {'partner_code': 57, 'flow': 'Import', 'reporter_code': 1, 'item_code': 223}; anos do documento antes dela: [2024]
+  corrida 2: 9.25 s; criados 0, modificados 19,411, recusados 535 -> 33,059 documentos, 263,406 anos (10,508 de 2024), 535 documentos com um ano repetido, 535 diferentes do esperado
+
+-- C5. Carga inicial (1986–2023) numa coleção vazia: insert_many vs a forma F1 (upsert com pipeline); 3 repetições alternadas
+  insert_many: 32,524 documentos
+  F1: 32,524 documentos
+  insert_many: mediana 1.76 s [1.76, 1.6, 1.89]
+  F1: mediana 5.05 s [5.05, 5.08, 5.01]
+
+-- C3. Soft delete depois da chegada de 2024 (estado da F1)
+entradas: 262,871; com load_id ≠ 2 (não tocadas pela carga 2): 252,898; dessas, do ano que a carga 2 trouxe (2024): 0
+
+-- C4. Validador com um campo a null (struct do DuckDB sem a medida)
+quantity.t = null: rejeitado
+flag_value = null: rejeitado
+quantity.head = null: rejeitado
+
+######## D. Bases no MongoDB local (antes de criar a de teste)
+admin, config, local, mestrado
+
+Base temporária t37_teste_preparacao apagada.
+Tempo total: 152 s
