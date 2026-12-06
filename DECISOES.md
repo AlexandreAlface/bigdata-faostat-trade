@@ -461,7 +461,7 @@ Estados: **em aberto** · **decidida** · **revista** (nunca apagar uma decisão
   (#19), proposta de AlexandreAlface (`modelacao/T3.7_propostas/AlexandreAlface.md`), confirmada por ele; comparação com
   a nota de mppc-dev em `modelacao/T3.7_propostas/comparacao.md`. Muitas respostas foram pedidas ao tutor
   ("o que a literatura disser") → **propostas do tutor (IA), confirmadas por AlexandreAlface** (declarar na T6.2).
-- Evidência: `resultados/20_factos_preparacao.txt` (script 20); fontes G28–G35 (a ler).
+- Evidência: `resultados/20_factos_preparacao.txt` (script 20); fontes G28–G35 (verificadas).
 - Concretiza D2 (carga anual, *soft delete*, `loads`), D7 (`1000 An`) e D11 (pendentes de nome e de atualização).
   1. **Nomes:** base `faostat_trade` (`faostat` sozinho é a base inteira da FAO; minúsculas — G28); coleção B2
      `trade_flows` (C na Fase 2: `mirror_flows`). Rejeitado: `faostat_tm` (sigla menos clara). `MONGO_URI` e `MONGO_DB`
@@ -591,6 +591,17 @@ Estados: **em aberto** · **decidida** · **revista** (nunca apagar uma decisão
 - *Revisão (2026-12-06, T3.9 — fecho):* **sem a comparação com mppc-dev** — decisão de AlexandreAlface (dono do repositório),
   como na T3.5; a ficha de mppc-dev (`t3.9-carga-mppc-dev`, sem respostas) fica fora do PR. Ideia dele usada: repetir a
   carga de 2024 ("já carregado" com o B2 inteiro). Ver a revisão "zstd decidido" na D11.
+- *Revisão (2026-12-06, T3.9 — validação na máquina de 8 GB e confirmação de mppc-dev):* mppc-dev reviu e confirmou as
+  decisões dos PRs #48/#49 (`zstd` na `trade_flows`, validador e índices antes da carga, `fsync`, verificação `(e)`,
+  correção `find_one`) e executou a carga completa na máquina de 8 GB (Windows, MongoDB 8.0.23, cache WiredTiger
+  3.543 MiB): preparação 4 GB (`1986–2023` 255,8 s, `2024` 13,5 s); `faostat_trade` (`zstd`, `--lote 5000`) — Carga 1
+  627,4 s (escrita 199,6 s a 16.354 docs/s; verificações 233,2 s; pico Python 347 MiB; cache WiredTiger 2.638/3.543 MiB),
+  Carga 2 539,0 s (escrita 296,7 s a 3.358 docs/s; verificações 195,6 s; pico 161 MiB; cache 2.734/3.543 MiB),
+  "já carregado" 113,7 s; todas as contagens idênticas às da máquina de 31 GiB (`52.410.630` medidas = linhas do Parquet;
+  `3.319.673` docs; `26.313.458` anos); base final **505,9 MiB** (`366,2 MiB` disco + `139,5 MiB` índices). Teste de
+  `--lote 1000` na Carga 1 (`t39_lote1000`, apagada): 654,1 s, escrita 198,5 s (16.442 docs/s) e pico 339 MiB vs 627,4 s,
+  199,6 s (16.354 docs/s) e 347 MiB com `5.000` → **omissão `--lote 5000` confirmada** também na máquina mais fraca.
+  Evidência: `resultados/22_preparar_b2_{1986-2023,2024}_mppc-dev.txt`, `resultados/23_carregar_{faostat_trade,t39_lote1000}_mppc-dev.txt`.
 
 ---
 
@@ -625,4 +636,5 @@ Estados: **em aberto** · **decidida** · **revista** (nunca apagar uma decisão
 | 2026-12-06 | T3.9 (sem a comparação com mppc-dev): carga completa na `faostat_trade` (341,3 + 283,7 s, 943 MiB); validador e índices ficam antes (script 24 com o B2 inteiro); verificação (e) medidas = linhas do Parquet; `fsync` antes dos tamanhos; retomas depois de falhas do cliente e do servidor; bug da contagem estimada corrigido no 23; D11 ponto 3 medido (nomes −7,0% no disco; zstd −44,5% em aberto); scripts 24 (blocos) e 25 (novo); fontes G36–G40 (a ler) |
 | 2026-12-06 | T3.9, fecho sem a comparação (decisão do dono): zstd na `trade_flows` (D11 revista; o 23 recusa outro compressor); `faostat_trade` recarregada (604,7 MiB disco + índices, era 943,0) e protótipo refeito |
 | 2026-12-06 | Atualização dos documentos depois da T3.9: estados da D11/D12, nota do Atlas (604,7 MiB), `esquema_final.md` (campos da `loads`, zstd), `CONTEXTO.md` (máquina de mppc-dev), `PLANO_FASE1.md` (entrega e apresentação a 10/12/2026), fontes G20–G40 verificadas, README com a carga no MongoDB |
+| 2026-12-06 | T3.9, validação de mppc-dev na máquina de 8 GB (Windows, MongoDB 8.0.23, zstd): confirmação dos PRs #48/#49 (`zstd`, validador/índices antes, `--lote 5000`); carga completa `faostat_trade` (627,4 + 539,0 s; 505,9 MiB; cache WiredTiger 2.734/3.543 MiB; 0 falhas) e `--lote 1000` (`t39_lote1000`, 654,1 s, pico 339 MiB); correção de 2 notas desatualizadas (`CONTEXTO.md` `fsync`, `DECISOES.md` G28–G35) |
 | 2026-12-06 | T3.11 (sem a comparação com mppc-dev): D10/D11 revistas — `{flow, item_code}` criado (P1 6,8× mais rápida, 21,2 MiB), `{years.year}` rejeitado (P1 3,3× mais lenta, 127,4 MiB), `{years.load_id}` rejeitado (+15% na F1); índices antes da carga mantêm-se (+51,7% vs criados depois); `$elemMatch` nas janelas de anos; fronteira T3.13/T5.3; script 26; fontes G41–G45 (a ler) |
