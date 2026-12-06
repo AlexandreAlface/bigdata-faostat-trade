@@ -14,7 +14,7 @@ O que faz, por ordem:
      subconjunto) -> não escreve, só verifica; uma carga não terminada com a mesma chave -> retoma com o mesmo
      `load_id`; de outra chave ou mais de uma -> recusa; senão carga nova, `_id` = maior + 1, com `docs_before`.
   5. `countries`, `items`, `flags`: ReplaceOne com upsert por `_id`, em todas as cargas (R9).
-  6. B2: lê o Parquet em blocos de 5.000 documentos (R10), tira os nulos e põe `load_id` em cada ano (R7).
+  6. B2: lê o Parquet em blocos de `--lote` documentos (omissão 5.000; R10), tira os nulos e põe `load_id` em cada ano (R7).
      Coleção vazia no início -> `insert_many`; com documentos -> F1 ($filter + $concatArrays, upsert) (R8).
      Qualquer recusado é falha: acaba o bloco, regista o 1.º erro de cada código e pára sem `finished_at` (R24).
   7. Verificações (R17, R23): (a) desta carga contra o seu manifesto (entradas com este `load_id`); (b) referências
@@ -29,6 +29,8 @@ Opções:
   --recomecar                 apaga a base antes de carregar (e recomeça o registo em resultados/)
   --falhar-depois-de N        simula uma falha: mata o processo (os._exit) depois do bloco N, sem `finished_at`
   --conferir-estado PASTA     no fim, compara a base INTEIRA com o manifesto de outra pasta (só leitura)
+  --lote N                    documentos por bloco (omissão 5.000); não muda o resultado, só a memória e o tempo
+                              (ideia de mppc-dev para a máquina de 8 GB; comparação da T3.8, divergência 6)
 Variáveis de ambiente: MONGO_URI (omissão mongodb://127.0.0.1:27017), MONGO_DB (omissão faostat_trade).
   O carregador não usa o DuckDB (lê o Parquet com o pyarrow, em blocos): DUCKDB_MEMORY_LIMIT não se aplica aqui.
 Saída: resultados/23_carregar_<MONGO_DB>.txt (cada corrida acrescenta; `--recomecar` recomeça o ficheiro).
@@ -53,7 +55,7 @@ BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 VAL = os.path.join(BASE, "modelacao", "T3.5_propostas", "AlexandreAlface_validadores.json")
 RELEASES = os.path.join(BASE, "docs", "fontes", "releases.json")
 BASE_COMPLETA = "faostat_trade"  # D12, ponto 1
-LOTE = 5_000
+LOTE_OMISSAO = 5_000  # documentos por bloco lido e por envio ao MongoDB (scripts 18 e 20); --lote muda
 CHAVE = [("partner_code", 1), ("flow", 1), ("reporter_code", 1), ("item_code", 1)]  # índice único (D11)
 IDX_DECLARANTE = [("reporter_code", 1), ("flow", 1)]
 CAMPOS_CHAVE = ("reporter_code", "partner_code", "item_code", "flow")
@@ -64,7 +66,11 @@ ap.add_argument("pasta")
 ap.add_argument("--recomecar", action="store_true")
 ap.add_argument("--falhar-depois-de", type=int, default=None, metavar="N")
 ap.add_argument("--conferir-estado", default=None, metavar="PASTA")
+ap.add_argument("--lote", type=int, default=LOTE_OMISSAO, metavar="N")
 args = ap.parse_args()
+if args.lote < 1:
+    ap.error("--lote tem de ser >= 1")
+LOTE = args.lote
 
 MONGO_URI = os.environ.get("MONGO_URI", "mongodb://127.0.0.1:27017")
 MONGO_DB = os.environ.get("MONGO_DB", BASE_COMPLETA)

@@ -84,12 +84,12 @@ não foi corrida (não há carregador dele), por isso as suas escolhas não têm
 
 | # | Decisão do grupo | Comentário do tutor | Estado |
 |---|---|---|---|
-| 1 | | | |
-| 2 | | | |
-| 3 | | | |
+| 1 | "O mais *bullet proof*": a de AlexandreAlface — sha256 dos zips + anos + subconjunto (`loads.reporter_code`), e o "já carregado" **verifica** | Fecha os dois buracos medidos/deduzidos (sha256 do intermédio muda; Portugal e depois o mundo na mesma base). | ✔ AlexandreAlface, 2026-12-06 — proposta do tutor |
+| 2 | "Ficamos com o meu": retoma **automática** (outra chave ou > 1 aberta → recusa) | Sem `--retomar`; a carga agendada da Fase 2 (D2) retoma sem ninguém. | ✔ AlexandreAlface, 2026-12-06 |
+| 3 | (com a 2) retoma com **F1**; qualquer recusado é falha | Resolve a incoerência da proposta de mppc-dev (modo automático escolhe F1 numa retoma). Medido no script 23. | ✔ AlexandreAlface, 2026-12-06 |
 | 4 | | | |
-| 5 | | | |
+| 5 | "`--lote` *god tier*": acrescentado ao script 23 (omissão 5.000) — **ideia de mppc-dev** | Feito. Teste com `--lote 1000` numa base temporária (`t38_teste_lote`, apagada): as duas cargas deram o mesmo (32.971 criados; depois 889 e 13.526; verificações ok). Medir dois tamanhos na máquina de 8 GB e com o B2 inteiro (T3.9). | ✔ AlexandreAlface, 2026-12-06 |
 | 6 | | | |
-| 7 | | | |
+| 7 | Filtrar as verificações por **`years.load_id`** | O filtro por ano daria uma falsa falha quando um `full` deixa de trazer um valor (dedução). | ✔ AlexandreAlface, 2026-12-06 |
 | 8 | | | |
 | 9 | | | |
