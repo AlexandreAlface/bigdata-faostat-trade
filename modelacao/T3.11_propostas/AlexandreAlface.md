@@ -161,7 +161,7 @@ do "já carregado". Basta acrescentar o índice ao 23 (e à verificação (c) "�
 **Proposta C — tamanhos para o relatório (T5.1).** Uma tabela só (§1.1 + §1.2): dados BSON 2.249,8 MiB; disco zstd
 (465,1 logo depois da carga, 446,8 hoje — dizer que varia); índices por nome (e o total) criados antes vs depois;
 índices = ~31% do disco dos dados e não comprimidos pelo zstd; as duas máquinas (139,3 vs 139,5 MiB). Para o Atlas
-(D12): disco + índices **586,1 MiB** hoje. Não pôr os bytes/doc nem os candidatos rejeitados na tabela; os rejeitados
+(D12): disco + índices **586,1 MiB** antes do `flow_item`; **607,3 MiB** com ele (ver a Conclusão). Não pôr os bytes/doc nem os candidatos rejeitados na tabela; os rejeitados
 entram numa frase cada, com o número (`years.year` 3,3× mais lento; `load_id` +15% na F1).
 
 **Proposta D — janela de anos sempre com `$elemMatch`** nas consultas (T3.13 e Fase 2): sem ele a P1a apanha 354
