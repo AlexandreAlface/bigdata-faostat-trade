@@ -1,5 +1,5 @@
 {
-  "_comentario": "Proposta do tutor (IA) para a T3.5, pedida por AlexandreAlface (2026-12-05), aceite sem alterações — decisão D11; revisto em 2026-12-05 depois da revisão de mppc-dev (coleções em inglês, removed_in_load_id, ano máximo dinâmico). Validadores das 5 coleções; testados com dados reais em analises/17_validacao_jsonschema.py. O validador do B2 é {\"$and\": [b2, b2_expr]}: o $jsonSchema (b2) mais o ano máximo = ano atual ($expr com $$NOW, b2_expr); as outras coleções usam só o $jsonSchema. Usar com validationLevel 'strict' e validationAction 'error' (as omissões do MongoDB, G8).",
+  "_comentario": "Proposta do tutor (IA) para a T3.5, pedida por AlexandreAlface (2026-12-05), aceite sem alterações — decisão D11; revisto em 2026-12-05 depois da revisão de mppc-dev (coleções em inglês, removed_in_load_id, ano máximo dinâmico); revisto em 2026-12-06 (T3.8): loads com reporter_code (subconjunto) e docs_before. Validadores das 5 coleções; testados com dados reais em analises/17_validacao_jsonschema.py. O validador do B2 é {\"$and\": [b2, b2_expr]}: o $jsonSchema (b2) mais o ano máximo = ano atual ($expr com $$NOW, b2_expr); as outras coleções usam só o $jsonSchema. Usar com validationLevel 'strict' e validationAction 'error' (as omissões do MongoDB, G8).",
   "b2": {
     "$jsonSchema": {
       "bsonType": "object",
@@ -107,7 +107,9 @@
             }
           }
         },
-        "rows_read": { "bsonType": ["int", "long"], "minimum": 0 },
+        "reporter_code": { "bsonType": "int", "minimum": 1, "maximum": 4999, "description": "subconjunto: só este declarante (protótipo, T3.8); ausente = todos os declarantes" },
+        "docs_before": { "bsonType": ["int", "long"], "minimum": 0, "description": "documentos do B2 antes desta carga (para docs_created/docs_updated certos depois de uma retoma, T3.8)" },
+        "rows_read": { "bsonType": ["int", "long"], "minimum": 0, "description": "documentos lidos do ficheiro intermédio (trade_flows.parquet)" },
         "docs_created": { "bsonType": ["int", "long"], "minimum": 0 },
         "docs_updated": { "bsonType": ["int", "long"], "minimum": 0 },
         "entries_removed": { "bsonType": ["int", "long"], "minimum": 0 }

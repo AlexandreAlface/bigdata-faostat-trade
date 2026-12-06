@@ -1,0 +1,27 @@
+Corrido em 2026-12-06; MongoDB 8.0.38; pasta dados/processados/preparado/1986-2023_r174; 32,971 documentos, 288,401 anos; 3 repetições alternadas, mediana (indicativo)
+
+######## A. Validador antes vs depois (índice único nas duas, sem o 2.º índice)
+  validador antes (strict/error na criação)                  inserir 1.69 s; total 1.69 s; inseridos 32,971
+  validador depois (collMod + find $nor)                     inserir 1.17 s; collMod + $nor 0.60 s; total 1.77 s; inseridos 32,971; inválidos encontrados 0
+
+######## B. Índices (validador antes em todas)
+  (A) único + declarante_flow antes                          inserir 1.72 s; índices depois 0.00 s; total 1.72 s; inseridos 32,971
+  (B) os dois depois                                         inserir 1.53 s; índices depois 0.11 s; total 1.63 s; inseridos 32,971
+  (C) único antes, declarante_flow depois                    inserir 1.70 s; índices depois 0.04 s; total 1.75 s; inseridos 32,971
+
+######## C. Variante B (sem índice único durante a carga) com uma carga interrompida
+  1.ª corrida interrompida: 15,000 inseridos; retoma com insert_many de tudo: 32,971 inseridos; documentos na coleção: 47,971 (esperado 32,971); chaves duplicadas: 15,000
+  criar o índice único depois: FALHOU (código 11000: Index build failed: 0e16f836-9bd2-41e9-9165-c6bd453a9a29: Collection t38_teste_variantes.c ( e96e48d4-8b76-4bf6-9f01-1d0)
+  F1 em 1.000 documentos existentes com o índice único: 0.09 s (criados 0, modificados 0)
+  F1 em 1.000 documentos existentes sem o índice único: 0.26 s (criados 0, modificados 0)
+
+######## D. Encontrar campos a null (coleção sem validador)
+  3 documentos: um com quantity.t = null, um sem quantity.t, um com quantity.t = 1.0
+  {'years.quantity.t': {'$type': 'null'}} -> 1
+  {'years.quantity.t': None}               -> 2
+
+######## E. Custo de conferir o sha256 (resposta 3)
+  1986-2023/trade_flows.parquet (200.6 MiB): 0.13 s
+  1986-2023_r174/trade_flows.parquet (2.2 MiB): 0.00 s
+
+Base temporária t38_teste_variantes apagada. Tempo total: 33 s

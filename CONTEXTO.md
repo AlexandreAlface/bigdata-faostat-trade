@@ -68,10 +68,13 @@ FAOSTAT Detailed Trade Matrix (comércio agrícola bilateral), release de **23/1
 | Campo a `null` / tipos no intermédio | o validador da D11 rejeita `quantity.t`, `quantity.head` e `flag_value` a null; um Parquet guarda os tipos se forem convertidos no DuckDB antes de escrever (valor `int`, `t` `float`) | `20_…` |
 | Preparação com o DuckDB a 4 GB | agrupar em listas com `ORDER BY y` dentro da lista **falha por falta de memória** (máquina de mppc-dev e aqui, mesmo com `preserve_insertion_order=false` e `threads=4`); sem esse `ORDER BY` passa (12,8 s, 209 MiB); linhas ordenadas 4,8 s / 158 MiB; Python agrupa 49,9 s, pico 5,3 GiB | `21_preparacao_memoria.txt`, `20_…_mppc-dev.txt` |
 | Script de preparação (22, V3) | B2 inteiro 21,3 s com 4 GB (pico 4,3 GiB); passa com 3 GB, falha com 2 GB; 1986–2023: 3.264.379 docs / 25.317.148 anos; 2024: 996.310; Portugal: 32.971; todas as conferências contra o Parquet batem | `22_preparar_b2_*.txt`, `22_margem_memoria.txt` |
+| Preparações de Portugal (script 22) | 2024: 14.415 docs (889 novos, 13.526 já existentes — dedução 33.860 − 32.971); 1986–2024: 33.860 docs / 302.816 anos; **o sha256 do `trade_flows.parquet` muda** entre duas preparações iguais (`countries`/`items`/`flags` não) | `22_preparar_b2_*_r174.txt` |
+| Carregador no protótipo (script 23, Portugal) | falha simulada depois de 15.000 docs → retoma com F1: 17.971 criados, 0 modificados; 2024: 889 criados, 13.526 alterados; todas as verificações e o estado inteiro (= `1986-2024_r174`) batem; documento apagado à mão → "já carregado" com 5 FALHAs; pico 269 MiB; ~1–4 s por carga (indicativo) | `23_carregar_faostat_trade_proto.txt` |
+| Variantes da carga (script 24, Portugal, mediana de 3) | validador antes 1,69 s vs depois 1,77 s (1,17 + 0,60 de `collMod` + `$nor`); índices (A) 1,72 / (B) 1,63 / (C) 1,75 s — ruído; **sem índice único, retomar com `insert_many` → 15.000 duplicados e o índice único falha (11000)**; `{campo: null}` apanha também os ausentes, `$type: "null"` só os null; sha256 de 200,6 MiB: 0,13 s | `24_variantes_carga_1986-2023_r174.txt` |
 
 ## Decisões
 
-Estão **só** no `DECISOES.md` (D0–D11: o que se decidiu, alternativas, porquê e estado). Não se copiam para aqui,
+Estão **só** no `DECISOES.md` (D0–D12: o que se decidiu, alternativas, porquê e estado). Não se copiam para aqui,
 para não haver duas versões. Termos usados lá: P1/P2/P3 (perguntas), modelos A/B1/B2/C (ver
 `modelacao/padroes_de_acesso.md`).
 
@@ -104,6 +107,10 @@ para não haver duas versões. Termos usados lá: P1/P2/P3 (perguntas), modelos 
   `MONGO_URI`/`MONGO_DB`. Os scripts 16 (parte H), 17, 18 e 19 criam e apagam bases temporárias `t35_teste_*` e o 20
   `t37_teste_preparacao`; o 18 carrega o B2 inteiro (~6 min, ~10 GB livres). O script 22 (preparação) escreve em
   `dados/processados/preparado/<anos>/` (fora do Git).
+  Base **`faostat_trade_proto`** (protótipo da T3.8, Portugal, cargas 1 e 2) **fica** para a T3.12/T3.13; recria-se com
+  o script 23 e `--recomecar`. O 24 cria e apaga `t38_teste_variantes`. Releases conhecidos pelo carregador:
+  `docs/fontes/releases.json` (um release novo regista-se lá antes de carregar). `psutil` no `requirements.txt`
+  (pico de memória no Windows).
   Máquina de mppc-dev (reportado por ele): Windows, 8 GB de RAM, MongoDB 8.0.23 — usar `DUCKDB_MEMORY_LIMIT=4GB`
   (scripts 17–22; nos outros, PR dele; o 21 e o 22 já usam 4GB por omissão). Regra da D12: testar na máquina mais fraca. Contentor criado à mão: o colega precisa do seu
   (→ `docker-compose`, T5.2). Docker e Podman disponíveis. Máquina: 31 GiB RAM, 20 CPUs, ~880 GB livres.
