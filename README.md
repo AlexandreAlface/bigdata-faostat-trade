@@ -45,6 +45,23 @@ Todos os comandos correm a partir da raiz do projeto. Os dados não estão no Gi
    ```
 4. Confirmar que os números batem: `resultados/01_csv_para_parquet.txt` deve indicar 52.410.630 linhas
    (é o mesmo release se bater).
+5. MongoDB 8.0 local, sem autenticação, em `127.0.0.1:27017` (aqui: contentor Podman/Docker da imagem `mongo:8.0`
+   com um volume; no Windows também serve o serviço nativo). Outro endereço ou base: variáveis `MONGO_URI` e `MONGO_DB`.
+   ```bash
+   podman run -d --name mongodb -p 127.0.0.1:27017:27017 -v mongodb-data:/data/db mongo:8.0
+   ```
+6. Preparar os ficheiros intermédios do B2 (D12; ~20 s numa máquina de 31 GiB, ~5 min numa de 8 GB):
+   ```bash
+   .venv/bin/python analises/22_preparar_b2.py --anos 1986-2023
+   .venv/bin/python analises/22_preparar_b2.py --anos 2024
+   .venv/bin/python analises/22_preparar_b2.py            # todos (1986–2024), para conferir o estado final
+   ```
+7. Carregar a base `faostat_trade` (D2: 1986–2023 e depois 2024; ~6 + 5 min; T3.9):
+   ```bash
+   .venv/bin/python analises/23_carregar.py dados/processados/preparado/1986-2023
+   .venv/bin/python analises/23_carregar.py dados/processados/preparado/2024 --conferir-estado dados/processados/preparado/todos
+   ```
+   Cada carga termina com "OK" se todas as verificações baterem (contagens contra o manifesto e contra o Parquet).
 
 ## Convenções
 
