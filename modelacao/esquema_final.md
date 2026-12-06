@@ -6,6 +6,9 @@ sítio o que cada campo é, de onde vem e para que serve em cada pergunta.
 **Fontes de verdade:** decisões e porquês → `DECISOES.md`, D11 (e revisões da D2, D7 e D10); tipos exatos →
 `modelacao/T3.5_propostas/AlexandreAlface_validadores.json`; números → `resultados/13_*`, `16_*`, `17_*`, `18_*` e `19_*`.
 Se este documento e essas fontes divergirem, valem as fontes.
+**Atualizado em 2026-12-06 (depois da T3.9):** campos `reporter_code` e `docs_before` da `loads` (T3.8), `source_files`
+(zips + Parquet + intermédios, release em `docs/fontes/releases.json`), compressor zstd na `trade_flows` (T3.9) e
+tamanhos da carga completa (`resultados/23_carregar_faostat_trade.txt`).
 
 ---
 
@@ -51,7 +54,9 @@ Regras que os tipos não mostram:
   2.147.483.647 — hoje nenhum). **Na escrita:** Python `float()` em `t` e `int()` nos inteiros; mongosh `Double(100)`
   em `t` (o mongosh grava `100.0` como int) e `Long("…")` acima do limite (script 18, parte E).
 - **Índices:** `_id` (automático) + único `{partner_code, flow, reporter_code, item_code}` + `{reporter_code, flow}`
-  (D11 revista).
+  (D11 revista), criados pelo carregador antes da carga (confirmado com o B2 inteiro na T3.9).
+- **Compressor:** a `trade_flows` é criada com **zstd** (D11, revisão T3.9): 465,1 MiB no disco em vez de 802,4 com
+  snappy; base `faostat_trade` com 604,7 MiB de disco + índices (T3.9).
 
 ### 1.2 O que cada pergunta faz com cada campo
 
@@ -103,8 +108,10 @@ declarante (ex.: Portugal, CRUD da T3.12) usa `{reporter_code, flow}`: 33.860 do
 | | `release` | date (meia-noite UTC) | sim | data de publicação na FAO (ex.: 2025-12-23) | de que release veio cada valor |
 | | `release_type` | string `full`/`revision`/`partial` | sim | fonte D3 | — |
 | | `years_loaded` | array de int | sim | anos carregados | — |
-| | `started_at` / `finished_at` | date com hora | sim / não | relógio da carga | duração (T3.9); sem `finished_at` = carga que não terminou |
-| | `source_files` | array de `{file, sha256}` | não | `docs/fontes/sha256_zips_faostat.txt` | prova de que release se carregou |
+| | `started_at` / `finished_at` | date com hora | sim / não | relógio da carga | duração (T3.9); `finished_at` = terminou **e as verificações bateram** (D12); sem ele = carga que não terminou |
+| | `source_files` | array de `{file, sha256}` | não | zips da FAO + `tm_long.parquet` + os 4 intermédios (do manifesto do script 22) | prova de que release se carregou; o release (data, tipo) vem de `docs/fontes/releases.json` |
+| | `reporter_code` | int | não | subconjunto da carga (ausente = todos os declarantes) | protótipo (T3.8); "já carregado" |
+| | `docs_before` | int ou long | não | documentos do B2 antes da carga | contadores certos depois de uma retoma (T3.8) |
 | | `rows_read`, `docs_created`, `docs_updated`, `entries_removed` | int ou long | não | contadas pela carga | validação da carga (T3.9) |
 | `flags` (4) | `_id` | string (`"A"`, `"E"`, `"I"`, `"X"`) | sim | tabela de flags da FAO | junta com `flag_*` |
 | | `description` | string | sim | idem | P3: mostrar o que é cada flag |

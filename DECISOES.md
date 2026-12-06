@@ -284,7 +284,8 @@ Estados: **em aberto** · **decidida** · **revista** (nunca apagar uma decisão
   por país declarante, medidas no script 18): ficam 3 índices — `_id`, a chave única e este.
 
 ## D11 — Esquema final: documento B2, índices, coleções de referência e validação
-- Estado: **revista** (2026-12-05, revisão de mppc-dev — ver "Revisão" no fim desta secção; nomes, `removed_in`, índices,
+- Estado: **revista** (2026-12-06, T3.8: campos da `loads`; T3.9: ponto 3 medido e **zstd** na `trade_flows` — ver as
+  revisões no fim desta secção). Antes: **revista** (2026-12-05, revisão de mppc-dev — ver "Revisão" no fim desta secção; nomes, `removed_in`, índices,
   tipos e ano máximo mudaram). Antes: **decidida** (2026-12-05) — T3.5 (#17), proposta de AlexandreAlface
   (`modelacao/T3.5_propostas/AlexandreAlface.md`, respostas, comentários do tutor e conclusão). **Sem a comparação
   com a proposta paralela de mppc-dev** (ainda por fazer; mppc-dev offline): o dono do repositório decidiu avançar.
@@ -419,7 +420,8 @@ Estados: **em aberto** · **decidida** · **revista** (nunca apagar uma decisão
   contagens: 17.971 criados na retoma; 889 e 13.526 em 2024).
 
 ## D12 — Preparação e carga: nomes, dois scripts, forma da atualização, `loads` e verificações
-- Estado: **decidida e revista** (2026-12-06) — ver as "Revisões" no fim desta secção (ponto 3: V3; T3.8: pontos 6, 9 e 10). Antes: **em análise** — T3.7
+- Estado: **decidida e revista** (2026-12-06) — ver as "Revisões" no fim desta secção (ponto 3: V3; T3.8: pontos 6, 9 e 10;
+  T3.9: carga completa, verificação (e), `fsync`, retomas, `find_one`, fecho sem a comparação). Antes: **em análise** — T3.7
   (#19), proposta de AlexandreAlface (`modelacao/T3.7_propostas/AlexandreAlface.md`), confirmada por ele; comparação com
   a nota de mppc-dev em `modelacao/T3.7_propostas/comparacao.md`. Muitas respostas foram pedidas ao tutor
   ("o que a literatura disser") → **propostas do tutor (IA), confirmadas por AlexandreAlface** (declarar na T6.2).
@@ -473,6 +475,8 @@ Estados: **em aberto** · **decidida** · **revista** (nunca apagar uma decisão
     3 GB, falha com 2 GB (`resultados/22_margem_memoria.txt`). 1986–2023: 3.264.379 documentos; 2024: 996.310.
   - **Nota (Atlas):** na fase final o grupo pensa usar o MongoDB Atlas (AWS); o `MONGO_URI` (ponto 1) cobre a mudança.
     Por confirmar: se o plano escolhido aguenta 488 MiB de dados no disco + 95 MiB de índices (script 18).
+    *Atualização (T3.9):* a base carregada (`faostat_trade`, zstd) tem **604,7 MiB** de disco + índices
+    (`resultados/23_carregar_faostat_trade.txt`); o plano do Atlas continua por escolher e sem fonte registada.
 - *Revisão (2026-12-06, T3.8 — protótipo do carregador):* proposta de AlexandreAlface
   (`modelacao/T3.8_propostas/AlexandreAlface.md`, 25 perguntas; respostas 3, 7, 8 e 12–25 pedidas ao tutor como
   "o mais *bullet proof*" → **propostas do tutor, confirmadas por AlexandreAlface**); **sem a comparação com mppc-dev**
@@ -584,3 +588,4 @@ Estados: **em aberto** · **decidida** · **revista** (nunca apagar uma decisão
 | 2026-12-06 | T3.8, comparação com mppc-dev: "já carregado" com o subconjunto e a verificar, retoma automática com F1, verificações por `load_id`; `--lote` no script 23 (ideia de mppc-dev); rejeitados `--modo`, `--sem-indices-secundarios`, `--retomar`; script 22 passa na máquina de 8 GB (317,8 s) |
 | 2026-12-06 | T3.9 (sem a comparação com mppc-dev): carga completa na `faostat_trade` (341,3 + 283,7 s, 943 MiB); validador e índices ficam antes (script 24 com o B2 inteiro); verificação (e) medidas = linhas do Parquet; `fsync` antes dos tamanhos; retomas depois de falhas do cliente e do servidor; bug da contagem estimada corrigido no 23; D11 ponto 3 medido (nomes −7,0% no disco; zstd −44,5% em aberto); scripts 24 (blocos) e 25 (novo); fontes G36–G40 (a ler) |
 | 2026-12-06 | T3.9, fecho sem a comparação (decisão do dono): zstd na `trade_flows` (D11 revista; o 23 recusa outro compressor); `faostat_trade` recarregada (604,7 MiB disco + índices, era 943,0) e protótipo refeito |
+| 2026-12-06 | Atualização dos documentos depois da T3.9: estados da D11/D12, nota do Atlas (604,7 MiB), `esquema_final.md` (campos da `loads`, zstd), `CONTEXTO.md` (máquina de mppc-dev), `PLANO_FASE1.md` (entrega e apresentação a 10/12/2026), fontes G20–G40 verificadas, README com a carga no MongoDB |

@@ -9,10 +9,14 @@ abrir **um chat por tarefa** (ver `CLAUDE.md`) e uma **Issue no GitHub** (#n) pa
 mapa: o que há a fazer, por critério de avaliação, e por que ordem. Os ✔ são o histórico do que ficou feito
 antes de existirem Issues.
 
+Fotografia de 2026-12-06 (tutor): desenho e carga completos (T3.1–T3.9 fechadas; base `faostat_trade` carregada e
+conferida); falta o resto da implementação (T3.11–T3.13, T5.2, T5.3), a arquitetura distribuída (T4.1–T4.4), os textos
+dos 5 Vs e do modelo NoSQL (T1.x, T2.1) e o relatório/apresentação.
+
 Fotografia de 2026-12-01 (estimativa do tutor): raciocínio e decisões avançados; **implementação por começar**;
 comparação de modelos NoSQL e arquitetura distribuída por começar.
 
-**Por saber:** data de entrega da Fase 1 → ____________
+**Entrega e apresentação da Fase 1: 10/12/2026** (indicado por AlexandreAlface, 2026-12-06).
 
 ---
 

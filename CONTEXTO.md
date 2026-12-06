@@ -126,8 +126,9 @@ para não haver duas versões. Termos usados lá: P1/P2/P3 (perguntas), modelos 
   `docs/fontes/releases.json` (um release novo regista-se lá antes de carregar). `psutil` no `requirements.txt`
   (pico de memória no Windows).
   Máquina de mppc-dev (reportado por ele): Windows, 8 GB de RAM, MongoDB 8.0.23 — usar `DUCKDB_MEMORY_LIMIT=4GB`
-  (scripts 17–22; nos outros, PR dele; o 21 e o 22 já usam 4GB por omissão). Regra da D12: testar na máquina mais fraca. Contentor criado à mão: o colega precisa do seu
-  (→ `docker-compose`, T5.2). Docker e Podman disponíveis. Máquina: 31 GiB RAM, 20 CPUs, ~880 GB livres.
+  (scripts 17–22; nos outros, PR dele; o 21 e o 22 já usam 4GB por omissão). Regra da D12: testar na máquina mais fraca. Na T3.9, mppc-dev reportou
+  (ficha `t3.9-carga-mppc-dev`): MongoDB como **serviço nativo do Windows**, 7,92 GiB de RAM, 12 CPUs, cache do WiredTiger
+  3.543 MiB. O contentor daqui foi criado à mão (→ `docker-compose`, T5.2). Docker e Podman disponíveis. Máquina: 31 GiB RAM, 20 CPUs, ~880 GB livres.
 - Fase final (intenção do grupo, 2026-12-06, por confirmar): MongoDB Atlas (AWS); até lá, só local. Endereço e base
   por `MONGO_URI`/`MONGO_DB` (D12).
 - Repositório: GitHub privado `AlexandreAlface/bigdata-faostat-trade`, colaborador `mppc-dev`.
