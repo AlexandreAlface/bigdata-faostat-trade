@@ -2,14 +2,16 @@
 
 Lê os validadores de modelacao/T3.5_propostas/AlexandreAlface_validadores.json e, numa base temporária
 (`t35_teste_validacao`, apagada no fim):
-  1. cria as 5 coleções com validationLevel "strict" e validationAction "error";
-  2. insere documentos reais: paises e produtos (dos dados e das tabelas de códigos da FAO), flags (tabela da FAO),
+  1. cria as 5 coleções com validationLevel "strict" e validationAction "error" (B2: {$and: [b2, b2_expr]}, o
+     $jsonSchema mais o ano máximo = ano atual com $$NOW; revisão de 2026-12-05);
+  2. insere documentos reais: countries e items (dos dados e das tabelas de códigos da FAO), flags (tabela da FAO),
      uma carga de teste, e uma amostra do B2 construída a partir do Parquet com o esquema decidido
      (cerca de 1% dos documentos, por hash da chave, mais todos os documentos do produto Bees);
   3. tenta inserir cópias de um documento real com um erro de cada vez (e algumas variações válidas);
-  4. procura documentos que não cumprem o esquema com {$nor: [{$jsonSchema: ...}]};
+  4. procura documentos que não cumprem o validador com {$nor: [validador]};
   5. mede o tempo de inserção da amostra com e sem validador (indicativo: uma amostra pequena, 3 repetições).
 
+Memória do DuckDB: variável DUCKDB_MEMORY_LIMIT (por omissão 12GB).
 Uso: .venv/bin/python analises/17_validacao_jsonschema.py   (precisa do MongoDB em 127.0.0.1:27017)
 Saída: resultados/17_validacao_jsonschema.txt
 """
@@ -40,9 +42,20 @@ def p(s=""):
     print(s, flush=True)
 
 
-validadores = json.load(open(VAL))
+with open(VAL, encoding="utf-8") as f:
+    validadores = json.load(f)
+COLECOES = ["b2", "countries", "items", "loads", "flags"]
+
+
+def validador(nome):
+    if nome == "b2":
+        return {"$and": [{"$jsonSchema": validadores["b2"]["$jsonSchema"]}, validadores["b2_expr"]]}
+    return {"$jsonSchema": validadores[nome]["$jsonSchema"]}
+
+
+ANO_ATUAL = datetime.date.today().year
 con = duckdb.connect()
-con.execute("SET memory_limit='12GB'")
+con.execute(f"SET memory_limit='{os.environ.get('DUCKDB_MEMORY_LIMIT', '12GB')}'")
 
 
 def csv(nome):
@@ -73,7 +86,7 @@ flags = [{"_id": f, "description": d} for f, d in
          con.execute(f"SELECT * FROM {csv('Trade_DetailedTradeMatrix_E_Flags.csv')}").fetchall()]
 
 fontes = [{"file": linha.split(None, 1)[1].strip(), "sha256": linha.split()[0]}
-          for linha in open(SHA) if linha.strip()]
+          for linha in open(SHA, encoding="utf-8") if linha.strip()]
 carga_teste = {"_id": 1, "release": datetime.datetime(2025, 12, 23, tzinfo=UTC), "release_type": "full",
                "years_loaded": list(range(1986, 2024)), "started_at": datetime.datetime.now(UTC),
                "source_files": fontes}
@@ -122,7 +135,7 @@ casos = {
 }
 p(f"Validadores: {os.path.relpath(VAL, BASE)}")
 p(f"\n== Documentos reais preparados")
-p(f"paises: {len(paises)} · produtos: {len(produtos)} · flags: {len(flags)} · cargas: 1 (carga de teste) · "
+p(f"countries: {len(paises)} · items: {len(produtos)} · flags: {len(flags)} · loads: 1 (carga de teste) · "
   f"B2 (amostra): {len(b2):,} documentos, {n_ent:,} anos")
 for k, n in casos.items():
     p(f"  {k}: {n:,}")
@@ -138,12 +151,12 @@ p(f"\nMongoDB {cli.server_info()['version']}")
 assert BD_TESTE not in cli.list_database_names(), "a base de teste já existe; não se mexe nela"
 bd = cli[BD_TESTE]
 try:
-    for nome in ["b2", "paises", "produtos", "cargas", "flags"]:
-        bd.create_collection(nome, validator={"$jsonSchema": validadores[nome]["$jsonSchema"]},
+    for nome in COLECOES:
+        bd.create_collection(nome, validator=validador(nome),
                              validationLevel="strict", validationAction="error")
 
     p("\n== 1. Inserção dos documentos reais (validationLevel strict, validationAction error)")
-    for nome, docs in [("paises", paises), ("produtos", produtos), ("flags", flags), ("cargas", [carga_teste]),
+    for nome, docs in [("countries", paises), ("items", produtos), ("flags", flags), ("loads", [carga_teste]),
                        ("b2", b2)]:
         docs = copy.deepcopy(docs)
         try:
@@ -154,9 +167,9 @@ try:
             p(f"{nome:<9} {det['nInserted']:>7,} inseridos, {len(det['writeErrors']):,} REJEITADOS; "
               f"1.º erro: {det['writeErrors'][0]['errInfo']}")
 
-    p("\n== 2. Documentos que não cumprem o esquema ({$nor: [{$jsonSchema: ...}]})")
-    for nome in ["b2", "paises", "produtos", "cargas", "flags"]:
-        n = bd[nome].count_documents({"$nor": [{"$jsonSchema": validadores[nome]["$jsonSchema"]}]})
+    p("\n== 2. Documentos que não cumprem o validador ({$nor: [validador]})")
+    for nome in COLECOES:
+        n = bd[nome].count_documents({"$nor": [validador(nome)]})
         p(f"{nome:<9} {n}")
 
     # um documento real com cabeças e toneladas no mesmo ano, para os testes de erro
@@ -187,10 +200,16 @@ try:
         ("flag_t = 'E'", True, lambda d, a: a.update(flag_t="E")),
         ("ano 1985", False, lambda d, a: a.update(year=1985)),
         ("ano 2025 (ano novo, D2)", True, lambda d, a: a.update(year=2025)),
+        (f"ano {ANO_ATUAL} (ano atual)", True, lambda d, a: a.update(year=ANO_ATUAL)),
+        (f"ano {ANO_ATUAL + 1} (depois do ano atual)", False, lambda d, a: a.update(year=ANO_ATUAL + 1)),
+        ("ano 20250 (gralha)", False, lambda d, a: a.update(year=20250)),
         ("ano como texto ('2017')", False, lambda d, a: a.update(year=str(a["year"]))),
         ("sem load_id", False, lambda d, a: a.pop("load_id")),
-        ("removed_in como Date", True, lambda d, a: a.update(removed_in=datetime.datetime(2026, 12, 23, tzinfo=UTC))),
-        ("removed_in como texto", False, lambda d, a: a.update(removed_in="2026-12-23")),
+        ("removed_in_load_id = 2 (soft delete na carga 2)", True, lambda d, a: a.update(removed_in_load_id=2)),
+        ("removed_in_load_id como Date", False,
+         lambda d, a: a.update(removed_in_load_id=datetime.datetime(2026, 12, 23, tzinfo=UTC))),
+        ("removed_in (nome antigo, Date)", False,
+         lambda d, a: a.update(removed_in=datetime.datetime(2026, 12, 23, tzinfo=UTC))),
         ("years vazio", False, lambda d, a: d.update(years=[])),
         ("nome do país embebido (reporter_name, contra a D8)", False, lambda d, a: d.update(reporter_name="X")),
         ("reporter_code de um agregado (5000)", False, lambda d, a: d.update(reporter_code=5000)),
@@ -224,5 +243,5 @@ finally:
     cli.drop_database(BD_TESTE)
     p(f"\n(base {BD_TESTE} apagada)")
 
-with open(OUT, "w") as f:
+with open(OUT, "w", encoding="utf-8") as f:
     f.write("\n".join(out) + "\n")

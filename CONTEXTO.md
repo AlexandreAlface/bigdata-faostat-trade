@@ -55,7 +55,13 @@ FAOSTAT Detailed Trade Matrix (comércio agrícola bilateral), release de **23/1
 | Tabelas de códigos | 221 países nas listas = 221 nos dados (34 agregados, sem dados); M49 com 3 dígitos (25 com zero inicial); 572 produtos na lista, 558 com dados; CPC: 246 com zero inicial, 23 `F…`, 332 com ponto, 1 com `f` final; nomes da lista ≠ dados só na pontuação | `16_…`, `17_…` |
 | Tamanho BSON do B2 (esquema D11) | 2.249,8 MiB sem compressão nem índices; 711 bytes/doc; maior 4.344 bytes | `16_…` (VF) |
 | Comportamento do MongoDB (medido) | `_id` composto: a ordem dos campos conta (*upsert* noutra ordem duplica); um NaN faz o `$sum` dar NaN; `bsonType: "int"` rejeita `85.0` | `16_…` (parte H) |
-| Validadores da D11 | 0 documentos reais rejeitados; 23/23 casos de erro; inserção ~2× mais lenta com validador (amostra de 34.870 docs) | `17_validacao_jsonschema.txt` |
+| Validadores da D11 (revistos) | 0 documentos reais rejeitados; 27/27 casos de erro; inserção da amostra (34.870 docs) 0,30 s sem validador, 0,78 s com (2,6×; com o validador anterior: 2,1× aqui, 1,3× na máquina de mppc-dev — reportado por ele) | `17_validacao_jsonschema.txt` |
+| B2 inteiro num MongoDB local | 3.319.673 docs, **0 rejeitados** pelo validador e pelo índice único; carga ~2 min (indicativo); 2.249,8 MiB de dados, **488 MiB no disco** (snappy); índices `_id` 34,9 + chave única 45,0 + `{reporter_code, flow}` 15,3 MiB | `18_revisao_indices_tipos.txt` |
+| Consultas por país (B2 inteiro) | Portugal (174) sem índice próprio: `COLLSCAN`, 3,3 M docs, 961 ms; com `{reporter_code, flow}`: 33.860 docs, 23 ms; P3: `IXSCAN`, 15.628 docs, 12 ms; todos os Export: `COLLSCAN`, ~1 s | `18_…` |
+| Custo do 3.º índice nas escritas | inserir 300.000 docs +9,2% (6,5 → 7,1 s); `$push` de um ano novo não ficou mais lento (−9,8%, causa não investigada) | `18_…` |
+| Tipos numéricos gravados | pymongo: `100` → int, `100.0` → double, `2579549000` → long; **mongosh: `100` e `100.0` → int**, `2579549000` → double, `Double(100)` → double | `18_…` (parte E) |
+| Ano máximo no validador | `$expr` com `{$year: "$$NOW"}` junto ao `$jsonSchema` funciona no 8.0.38 (aceita o ano atual, rejeita o seguinte e 20250) | `18_…` (parte D) |
+| Margem até ao int32 (2.147.483.647) | 0 valores acima; `head` máx. 871.686.800 (40,6%; México ← Países Baixos, *Other live animals*, 2011); `value_1000usd` 1,9%; `number` 9,1%; `$sum` de int32 acima do limite → long | `19_margem_inteiros.txt` |
 
 ## Decisões
 
@@ -79,13 +85,17 @@ para não haver duas versões. Termos usados lá: P1/P2/P3 (perguntas), modelos 
 - Nunca somar unidades diferentes. Nomes diferem da tabela de códigos só em pontuação → usar códigos.
 - O Parquet dá todos os valores como double: converter para inteiro antes de gravar (o validador `int` rejeita
   `85.0`). Valores em falta do pandas são NaN: nunca os gravar (um NaN estraga o `$sum`; o validador rejeita-o).
+- No mongosh, `100.0` fica **int** (o JavaScript não distingue): toneladas sem casas decimais escrevem-se `Double(100)`;
+  inteiros acima de 2.147.483.647 escrevem-se `Long("…")` (senão ficam double e o validador recusa-os).
 
 ## Ambiente
 
 - Python: `.venv/bin/python` (duckdb, pandas, pyarrow, pymongo; ver `requirements.txt`).
 - MongoDB **8.0.38** (medido 2026-12-05, máquina do AlexandreAlface): contentor Podman `mongodb` (imagem `mongo:8.0`,
   volume `mongodb-data`), em `127.0.0.1:27017`, **sem autenticação**; `pymongo` 4.20.2 liga-se. Já existe uma base
-  `mestrado` que não é deste projeto — usar um nome próprio (por decidir na T3.7/T3.8, D11). Os scripts 16 (parte H) e
-  17 criam e apagam bases temporárias `t35_teste_*`. Contentor criado à mão: o colega precisa do seu
+  `mestrado` que não é deste projeto — usar um nome próprio (por decidir na T3.7/T3.8, D11). Os scripts 16 (parte H),
+  17, 18 e 19 criam e apagam bases temporárias `t35_teste_*`; o 18 carrega o B2 inteiro (~6 min, ~10 GB livres).
+  Máquina de mppc-dev (reportado por ele): Windows, 8 GB de RAM, MongoDB 8.0.23 — usar `DUCKDB_MEMORY_LIMIT=4GB`
+  (scripts 17–19; nos outros, PR dele). Contentor criado à mão: o colega precisa do seu
   (→ `docker-compose`, T5.2). Docker e Podman disponíveis. Máquina: 31 GiB RAM, 20 CPUs, ~880 GB livres.
 - Repositório: GitHub privado `AlexandreAlface/bigdata-faostat-trade`, colaborador `mppc-dev`.

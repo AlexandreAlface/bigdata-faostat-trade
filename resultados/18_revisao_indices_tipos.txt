@@ -1,0 +1,63 @@
+Corrido em 2026-12-05; MongoDB 8.0.38; cache WiredTiger 15.0 GiB
+
+######## A. Carga do B2 inteiro no esquema da D11 (validador strict/error; _id + índice único antes da carga)
+Documentos enviados: 3,319,673; rejeitados pelo validador ou pelo índice único: 0
+Documentos na coleção: 3,319,673
+Tempo da carga (indicativo): 117 s no total, 76 s dentro de insert_many (lotes de 5,000, ordered=False)
+Dados (BSON sem compressão, `size`): 2,249.8 MiB; no disco (`storageSize`, snappy): 488.0 MiB; índices: _id_ 34.9 MiB; chave_unica 45.0 MiB
+
+######## B. Ponto 3 — consultas por declarante: opção 1 (índices da D11) vs opção 2 (+ {reporter_code, flow})
+
+-- Opção 1: _id + chave_unica {partner_code, flow, reporter_code, item_code}
+consulta                                       plano                                      chaves  docs exam.  devolvidos  ms (med. 5)
+P3: Rússia como parceiro, Import               FETCH <- IXSCAN(chave_unica)               15,628      15,628      15,628           12
+Portugal declarante (174), os dois sentidos    COLLSCAN                                        0   3,319,673      33,860          961
+Portugal declarante, Export                    COLLSCAN                                        0   3,319,673      20,086        1,183
+P2: todos os Export (referência)               COLLSCAN                                        0   3,319,673   1,576,974        1,013
+
+-- Opção 2: opção 1 + declarante_flow {reporter_code, flow}
+consulta                                       plano                                      chaves  docs exam.  devolvidos  ms (med. 5)
+P3: Rússia como parceiro, Import               FETCH <- IXSCAN(chave_unica)               15,628      15,628      15,628           12
+Portugal declarante (174), os dois sentidos    FETCH <- IXSCAN(declarante_flow)           33,860      33,860      33,860           23
+Portugal declarante, Export                    FETCH <- IXSCAN(declarante_flow)           20,086      20,086      20,086           13
+P2: todos os Export (referência)               COLLSCAN                                        0   3,319,673   1,576,974          994
+
+Índice declarante_flow: criado em 3.8 s; tamanho 15.3 MiB (índices no total: 95.2 MiB)
+
+######## C. Ponto 3 — custo do 3.º índice nas escritas (300,000 documentos, amostra aleatória do B2)
+Inserir = documentos novos (como a carga inicial ou os documentos criados por um ano novo).
+Atualizar = $push de um ano a documentos existentes, filtro pela chave única (como a carga anual, D2).
+operação                  2 índices (s)                3 índices (s)  3 vs 2 (medianas)
+insert          6.5     [6.5, 6.5, 6.6]      7.1     [7.1, 7.2, 7.1]              +9.2%
+update         23.0  [23.2, 23.0, 23.0]     20.8  [20.8, 20.8, 20.7]              -9.8%
+
+######## D. Ponto 6 — ano máximo no validador (ano atual nesta corrida: 2026)
+estático: maximum 2026 no $jsonSchema: 2024 aceite; 2026 aceite; 2027 rejeitado; 20250 rejeitado
+  documentos inválidos encontrados com $nor (devem ser 0): 0
+dinâmico: $jsonSchema + $expr com {$year: $$NOW}: 2024 aceite; 2026 aceite; 2027 rejeitado; 20250 rejeitado
+  documentos inválidos encontrados com $nor (devem ser 0): 0
+
+######## E. Ponto 6 — tipos numéricos gravados e aceites pelos tipos da D11
+Tipos da D11: quantity.t double; value_1000usd ['int', 'long']
+
+pymongo: valor Python        tipo gravado   como t      como value_1000usd
+100                          int            rejeitado   aceite            
+100.0                        double         aceite      rejeitado         
+100.5                        double         aceite      rejeitado         
+85                           int            rejeitado   aceite            
+85.0                         double         aceite      rejeitado         
+2579549000                   long           rejeitado   aceite            
+float('nan')                 double         rejeitado   rejeitado         
+
+mongosh 2.14.2: literal      tipo gravado   como t      como value_1000usd
+100                          int            rejeitado   aceite            
+100.0                        int            rejeitado   aceite            
+100.5                        double         aceite      rejeitado         
+Double(100)                  double         aceite      rejeitado         
+85                           int            rejeitado   aceite            
+85.0                         int            rejeitado   aceite            
+Int32(85)                    int            rejeitado   aceite            
+2579549000                   double         aceite      rejeitado         
+Long("2579549000")           long           rejeitado   aceite            
+
+Base temporária t35_teste_indices apagada. Tempo total: 344 s
