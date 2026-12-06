@@ -433,8 +433,9 @@ Estados: **em aberto** · **decidida** · **revista** (nunca apagar uma decisão
      `insert_many` com `ordered: false` recusa os que já entraram — C1, G32). `_id` = maior + 1.
   10. **Verificações:** nº de documentos e de anos; nº de cada medida e de flags não A por medida (intermédio na T3.7,
       MongoDB na T3.9); 0 anos repetidos (nem o validador nem o índice os veem — C2); 0 recusados. Rejeitado: `$nor` em
-      cada carga (só depois de um `collMod` — G18). Se falha: pára. **Por decidir:** registar a falha na `loads`
-      (campo novo → revisão do validador da D11) ou só parar sem `finished_at`.
+      cada carga (só depois de um `collMod` — G18). Se falha: **pára sem escrever `finished_at`** (a carga fica
+      "não terminada"; decisão de AlexandreAlface). Rejeitado: registar a falha num campo novo da `loads` (obrigava a
+      rever o validador da D11).
 
 ---
 
