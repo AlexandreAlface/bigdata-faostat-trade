@@ -23,11 +23,12 @@ temporárias, apagadas no fim:
 
 Variáveis de ambiente: MONGO_URI (omissão mongodb://127.0.0.1:27017), MONGO_DB (omissão faostat_trade),
 DUCKDB_MEMORY_LIMIT (omissão 4GB; só para o painel da P1b, lido do Parquet).
-Uso: .venv/bin/python analises/26_indices.py [--rep 5] [--rep-verif 3] [--rep-escrita 3] [--amostra 300000]
+Uso: .venv/bin/python analises/26_indices.py [--rep 5] [--rep-verif 3] [--rep-escrita 3] [--amostra 300000] [--sufixo _mppc-dev]
      [--so-inventario]   só a parte A (T3.11: depois de o 23 criar o {flow, item_code} na faostat_trade)
 Saída: resultados/26_indices_<MONGO_DB>.txt (com --so-inventario: …_inventario.txt)
 """
 import argparse
+import atexit
 import datetime
 import json
 import os
@@ -55,6 +56,7 @@ ap.add_argument("--rep", type=int, default=5)
 ap.add_argument("--rep-verif", type=int, default=3)
 ap.add_argument("--rep-escrita", type=int, default=3)
 ap.add_argument("--amostra", type=int, default=300_000)
+ap.add_argument("--sufixo", default="", help="acrescentado ao nome da saída, ex.: _mppc-dev")
 ap.add_argument("--so-inventario", action="store_true",
                 help="só a parte A (só leitura); saída resultados/26_indices_<MONGO_DB>_inventario.txt")
 args = ap.parse_args()
@@ -62,7 +64,8 @@ args = ap.parse_args()
 MONGO_URI = os.environ.get("MONGO_URI", "mongodb://127.0.0.1:27017")
 MONGO_DB = os.environ.get("MONGO_DB", "faostat_trade")
 MEM = os.environ.get("DUCKDB_MEMORY_LIMIT", "4GB")
-OUT = os.path.join(BASE, "resultados", f"26_indices_{MONGO_DB}{'_inventario' if args.so_inventario else ''}.txt")
+OUT = os.path.join(BASE, "resultados",
+                   f"26_indices_{MONGO_DB}{'_inventario' if args.so_inventario else ''}{args.sufixo}.txt")
 out = []
 
 
@@ -81,6 +84,21 @@ t_inicio = time.time()
 cli = MongoClient(MONGO_URI, serverSelectionTimeoutMS=5000)
 src = cli[MONGO_DB]
 tf = src.trade_flows
+# Revisão do PR #51 (mppc-dev): não mexer em bases temporárias que já existam; apagá-las mesmo se o script falhar a meio
+# ou for interrompido (atexit corre depois de uma exceção ou de Ctrl+C; não depois de um SIGKILL).
+assert not {BD_COPIA, BD_ESCRITAS} & set(cli.list_database_names()), \
+    f"{BD_COPIA} ou {BD_ESCRITAS} já existe (corrida anterior interrompida?): ver e apagar à mão; não se mexe nelas"
+
+
+@atexit.register
+def _limpar():
+    for bd in (BD_COPIA, BD_ESCRITAS):
+        try:
+            cli.drop_database(bd)
+        except Exception:  # noqa: BLE001 — servidor em baixo: nada a fazer
+            pass
+
+
 hi = cli.admin.command("hostInfo")
 cache = cli.admin.command("serverStatus")["wiredTiger"]["cache"]["maximum bytes configured"]
 p(f"Corrido em {datetime.datetime.now(datetime.timezone.utc):%Y-%m-%dT%H:%M:%S}+00:00; MongoDB "
@@ -88,7 +106,8 @@ p(f"Corrido em {datetime.datetime.now(datetime.timezone.utc):%Y-%m-%dT%H:%M:%S}+
   f"Python {platform.python_version()}; servidor RAM {hi['system']['memSizeMB']:,} MB, {hi['system']['numCores']} CPUs, "
   f"cache do WiredTiger {cache / MiB:,.0f} MiB")
 p(f"Opções: --rep {args.rep} --rep-verif {args.rep_verif} --rep-escrita {args.rep_escrita} --amostra {args.amostra:,}; "
-  f"tempos indicativos (cache quente: cada medição depois de uma corrida de aquecimento)")
+  f"tempos indicativos (cache quente: as consultas têm uma corrida de aquecimento antes; as verificações e as escritas não "
+  f"— vêm logo a seguir às consultas, na mesma cópia; ver o intervalo [mín–máx])")
 
 
 # ---------------- utilitários ----------------
@@ -264,11 +283,16 @@ for nome, chave, uni in (("chave_unica", CHAVE, True), ("declarante_flow", IDX_D
     p(f"  {nome} criado em {time.time() - t:.1f} s")
 sc = stats(cp)
 p(f"  {'índice':<16} {'faostat_trade (criado antes da carga) MiB':>42} {'cópia (criado depois) MiB':>27} {'diferença':>10}")
-for nome in info:
-    a, b = s["indexSizes"][nome], sc["indexSizes"].get(nome, 0)
+comuns = [n for n in info if n in sc["indexSizes"]]  # revisão do PR #51: só os que existem nas duas
+for nome in comuns:
+    a, b = s["indexSizes"][nome], sc["indexSizes"][nome]
     p(f"  {nome:<16} {a / MiB:>42.1f} {b / MiB:>27.1f} {100 * (a - b) / b:>+9.1f}%")
-p(f"  total            {s['totalIndexSize'] / MiB:>42.1f} {sc['totalIndexSize'] / MiB:>27.1f} "
-  f"{100 * (s['totalIndexSize'] - sc['totalIndexSize']) / sc['totalIndexSize']:>+9.1f}%")
+ta, tb = sum(s["indexSizes"][n] for n in comuns), sum(sc["indexSizes"][n] for n in comuns)
+p(f"  total ({len(comuns)} comuns) {ta / MiB:>37.1f} {tb / MiB:>27.1f} {100 * (ta - tb) / tb:>+9.1f}%")
+outros = [n for n in info if n not in sc["indexSizes"]]
+if outros:
+    p(f"  (na {MONGO_DB} há também {outros}: não se criam na cópia, que tem só os índices de antes da T3.11 — "
+      f"os candidatos medem-se abaixo, um de cada vez)")
 
 
 def com_indice(nome):

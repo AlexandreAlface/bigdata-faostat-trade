@@ -93,8 +93,8 @@ Documentos B2 lidos (`resultados/13_documentos_por_filtro.txt`, de 3.319.673):
 Medido com o B2 inteiro (script 18): a P3 usa o índice único pelo prefixo `{partner_code, flow}` — 15.628 documentos
 examinados, 12 ms; P1 e P2 leem cerca de metade da coleção (`COLLSCAN`, ~1 s). Fora de P1–P3, uma consulta por país
 declarante (ex.: Portugal, CRUD da T3.12) usa `{reporter_code, flow}`: 33.860 documentos, 23 ms (sem ele: 961 ms).
-*T3.11 (script 26, `faostat_trade`):* a P1 de cereais (CPC `011`) passa de `COLLSCAN` (3.319.673 examinados, 2.460 ms)
-para `{flow, item_code}` (42.587, 362 ms); a P2 continua a ler quase metade (~23 s a agregação inteira, com ou sem esse
+*T3.11 (script 26, numa cópia da `trade_flows`; na `faostat_trade` o `COLLSCAN` deu 2.500 ms):* a P1 de cereais (CPC
+`011`) passa de `COLLSCAN` (3.319.673 examinados, 2.460 ms) para `{flow, item_code}` (42.587, 362 ms); a P2 continua a ler quase metade (~23 s a agregação inteira, com ou sem esse
 índice). Tamanhos dos índices: `DECISOES.md`, D10 (revisão T3.11).
 
 ---

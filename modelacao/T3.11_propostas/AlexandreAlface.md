@@ -120,7 +120,7 @@ P1a = cereais (CPC `011…`, 15 produtos) de todos os declarantes; P1b = os mesm
 ## 2. Perguntas ★ (mudam o carregador ou a D10/D11)
 
 **★1. `{flow, item_code}` passa de candidato a índice criado pelo carregador?**
-Factos: §1.3 e §1.4. A P1 passa de 3,32 M documentos examinados para 42.587 (2.500 → 362 ms); a P2 continua igual
+Factos: §1.3 e §1.4. A P1 passa de 3,32 M documentos examinados para 42.587 (2.460 → 362 ms, ambos na cópia do script 26; na `faostat_trade` o `COLLSCAN` deu 2.500 ms); a P2 continua igual
 (+1,3%); custa 21,2 MiB (criado depois; antes da carga, dedução por §1.2, mais) e +7,5% a inserir, 0% na F1. O
 subconjunto de produtos da P1 ainda não está definido (T3.2, Fase 2): aqui mediu-se com os cereais (1,28% do B2).
 Pensa: a P1 da Fase 2 vai usar um subconjunto pequeno (cereais, alguns grupos CPC) ou "todos os alimentos"? Que ordem
@@ -155,8 +155,9 @@ abaixo do critério de 20%). O espaço recupera-se, se for preciso, com uma oper
 
 **Proposta B — se ★1 = sim, como se cria na `faostat_trade` sem recarregar.** O 23 cria os índices no passo 3, antes
 do "já carregado". Basta acrescentar o índice ao 23 (e à verificação (c) "índice em falta") e correr outra vez a carga de
-2024: cria o índice, não escreve dados e verifica tudo (≈ 67 s, T3.9). O tamanho mede-se nessa corrida (será o tamanho
-"criado depois", como na cópia).
+2024: cria o índice, não escreve dados e verifica tudo (≈ 67 s, T3.9). O tamanho será o de "criado depois", como na
+cópia. *Correção (revisão do PR #51, mppc-dev):* o "já carregado" do 23 não imprime tamanhos — mediu-se com o script 26
+`--so-inventario` (ver a Conclusão).
 
 **Proposta C — tamanhos para o relatório (T5.1).** Uma tabela só (§1.1 + §1.2): dados BSON 2.249,8 MiB; disco zstd
 (465,1 logo depois da carga, 446,8 hoje — dizer que varia); índices por nome (e o total) criados antes vs depois;
@@ -172,12 +173,12 @@ documentos a mais (§1.3, G44). Vai para as regras das consultas da T3.13.
 - **T3.13 (consultas de demonstração):** as pipelines de P1, P2, P3 e as de país, com os filtros do script 26; mostra
   o `explain` só para dizer que índice cada uma usa. **Não repete** os tempos com/sem índice.
 - **T5.3 (desempenho):** é a secção do relatório "a mesma consulta com e sem índice". Usa o `resultados/26_…`: o
-  exemplo principal é a P1a sem/com `{flow, item_code}` (3,32 M → 42.587 documentos; 2.500 → 362 ms), mais os dois
+  exemplo principal é a P1a sem/com `{flow, item_code}` (3,32 M → 42.587 documentos; 2.460 → 362 ms, medidos na cópia), mais os dois
   contra-exemplos (a P1b com o `declarante_flow` e o `years.year`). Única medição nova que vale a pena: o script 26 na
   máquina de 8 GB (mppc-dev), se houver tempo — é uma cache 4× menor, informação que não temos.
 
 **Proposta F — o ponto da T3.9 fica fechado assim:** as verificações demoram por causa do `$unwind` de 25 M entradas,
-não por falta de índice (§1.5); o 23 não muda por causa delas.
+não por falta de índice (§1.5; **dedução**); o 23 não muda por causa delas.
 
 | Proposta | Estado |
 |---|---|
@@ -199,3 +200,39 @@ não por falta de índice (§1.5); o 23 não muda por causa delas.
   partir de uma base vazia será criado antes e, pela §1.2, deve ficar maior (dedução).
 - **Sem a comparação com mppc-dev:** não fez ficha da T3.11 (verificado no GitHub no início e no fim da sessão).
 
+
+---
+
+## Revisão do PR #51 por mppc-dev (2026-12-06)
+
+mppc-dev conferiu os números contra `resultados/` (todos batem) e reviu o código. O que se corrigiu:
+
+- **2.500 vs 2.460 ms:** a ★1, a proposta E e o `esquema_final.md` passaram a dizer 2.460 → 362 ms, os dois medidos na
+  cópia (na `faostat_trade` o `COLLSCAN` deu 2.500 ms). O DECISOES e o CONTEXTO já estavam certos.
+- **Proposta B:** o "já carregado" do 23 não imprime tamanhos; mediu-se com o `--so-inventario` do 26. **Proposta F:**
+  marcada como dedução.
+- **Script 26:**
+  - deixou de dividir por zero quando a `faostat_trade` já tem o `flow_item`: a comparação antes/depois usa só os
+    índices que existem nas duas;
+  - recusa correr se `t311_teste_indices` ou `t311_teste_escritas` já existirem (como os scripts 16–25) e apaga-as mesmo
+    se falhar a meio (`atexit`, também com Ctrl+C);
+  - o cabeçalho passa a dizer que só as consultas têm uma corrida de aquecimento antes;
+  - `--sufixo` (ex.: `_mppc-dev`).
+  Testado: recusa com uma base `t311_*` existente sem a apagar; corrida curta (`--rep 1`, amostra 20.000) com a
+  `faostat_trade` de 4 índices até ao fim (saída de teste apagada). As medições de `resultados/26_indices_faostat_trade.txt`
+  não mudam: as correções não tocam no que se mede.
+- **Aquecimento nas verificações** (o cabeçalho do resultado já gravado diz "cada medição depois de uma corrida de
+  aquecimento", o que só é verdade nas consultas): as 3 repetições de cada verificação ficaram muito juntas (ex.: carga 1,
+  (a) 53,4 [53,4–53,4] s sem índice; 58,9 [58,8–59,4] com), por isso a 1.ª repetição não se destaca nesta máquina. Na
+  máquina de 8 GB pode destacar-se: ver o intervalo [mín–máx].
+- Também: estado da D11 com a T3.11; README (passo 24 com o `flow_item`, passo 27 com as opções novas).
+
+**Pontos de opinião levantados (as decisões ficam como estão):**
+- Ordem `{flow, item_code}` vs `{item_code, flow}`: escolhida pela regra do prefixo (G4), não medida — já está registada na
+  D10 como proposta do tutor.
+- Atlas: com o `flow_item`, a base passa os 512 MB que mppc-dev atribui ao plano M0 (dedução dele: ~527 MiB na máquina de
+  8 GB; aqui 607,3 MiB). O limite do M0 ainda **não tem fonte** registada → decide-se com o plano do Atlas (D12, nota),
+  não na T3.11.
+- P3 e Portugal sem índice (T5.3): ficam os números do script 18 (Portugal 961 → 23 ms) e os do 26 (P1a); a P3 sem
+  índice não se mede agora (prazo de 10/12).
+- `$in` com mais de 200 produtos (G45): cabe na ressalva da D10 — mede-se quando a T3.2 (Fase 2) fixar o subconjunto.
