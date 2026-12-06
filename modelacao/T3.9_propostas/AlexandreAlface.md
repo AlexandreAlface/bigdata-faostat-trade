@@ -82,11 +82,11 @@ Perguntas:
 
 | # | Resposta (AlexandreAlface) | Comentário do tutor (IA) | Estado |
 |---|---|---|---|
-| 1 | | | |
-| 2 | | | |
-| 3 | | | |
-| 4 | | | |
-| 5 | | | |
+| 1 | "Já estou enjoado de perguntas" (pedido de proposta) | **Proposta do tutor:** **Uma carga oficial na `faostat_trade`** (1986–2023, depois 2024): é a que fica para a T3.11–T3.13. **Mais duas repetições numa base temporária `t39_medicao`** (apagada no fim), para dar a **mediana de 3** e o intervalo mín.–máx. No relatório: mediana (mín.–máx.), "indicativo, uma máquina". Porquê: um só tempo não distingue o efeito do ruído (no script 24 as variantes de Portugal diferiram menos do que o ruído), e a proteção da D12 impede repetir na `faostat_trade` — e ainda bem. | proposta do tutor — por confirmar |
+| 2 | "Já estou enjoado de perguntas" (pedido de proposta) | **Proposta do tutor:** **`fsync` antes de ler os tamanhos**, como o script 18 (G37), porque sem ele o disco sai baixo (protótipo: 0,0 MiB; G36: *checkpoints* de 60 em 60 s). Registar: dados (`size`), disco (`storageSize`), cada índice e o total dos índices por coleção, e o `dbStats` da base (o que se compara com o Atlas, D12). | proposta do tutor — por confirmar |
+| 3 | "Já estou enjoado de perguntas" (pedido de proposta) | **Proposta do tutor:** **As duas.** O pico do Python fica como está e junta-se o `mongod`: cache configurada, bytes na cache no fim da carga e memória residente (`serverStatus`). Dedução: na máquina de 8 GB pesa mais o `mongod`, cuja cache pode ir até 50% de (RAM − 1 GB) (G36), enquanto o Python fica limitado a um bloco (181–277 MiB no protótipo). | proposta do tutor — por confirmar |
+| 4 | "Já estou enjoado de perguntas" (pedido de proposta) | **Proposta do tutor:** **Sim**, na mesma `t39_medicao`, uma vez: custa ~2 min (script 18), responde à pergunta que só mppc-dev fez na T3.8 e mostra se a F1 de 2024 deixa o disco maior do que uma carga única (os 941.016 documentos crescem depois de gravados). A `faostat_trade` fica só com as duas cargas da D2. | proposta do tutor — por confirmar |
+| 5 | "Já estou enjoado de perguntas" (pedido de proposta) | **Proposta do tutor:** Três peças para a T5.1: (i) **tabela de tempos por fase**, com as duas máquinas lado a lado; (ii) **tabela da cadeia de tamanhos** CSV → Parquet → intermédio → BSON → disco + índices, que mostra o Volume (T1.1) e o efeito da compressão; (iii) um gráfico de barras dessa cadeia. **Tudo em MiB** (2^20 bytes), com o CSV convertido, e uma nota a dizer isso: misturar GB e MiB confunde (8,5 GB ≠ 8,5 GiB). | proposta do tutor — por confirmar |
 
 ## 2. O script 24 com o B2 inteiro: validador e 2.º índice, antes ou depois (tema b)
 
@@ -124,10 +124,10 @@ Perguntas:
 
 | # | Resposta (AlexandreAlface) | Comentário do tutor (IA) | Estado |
 |---|---|---|---|
-| 6 | | | |
-| 7 | | | |
-| 8 | | | |
-| 9 | | | |
+| 6 | "Já estou enjoado de perguntas" (pedido de proposta) | **Proposta do tutor:** Critério fixado **antes** de medir: só se muda o carregador se a variante "depois" for **≥ 20% mais rápida no total e fora do intervalo mín.–máx.** das 3 repetições da variante "antes"; caso contrário fica "antes" (já implementado, um inválido nunca entra, a retoma não depende de nada). Porquê fixar antes: escolher a regra depois de ver o número deixa encaixar a regra no resultado — e na apresentação podem perguntar porquê 20% e não 10%. Os 20% são uma margem acima do ruído visto com Portugal (as variantes ficaram todas a menos de 10% umas das outras, script 24). | proposta do tutor — por confirmar |
+| 7 | "Já estou enjoado de perguntas" (pedido de proposta) | **Proposta do tutor:** ★ Com o B2 inteiro, **só o que falta decidir**: parte A (validador antes vs depois) e, da parte B, **(A) vs (C)** — a (B) está excluída por correção. 3 repetições. **Não repetir a C** (a correção já ficou provada com Portugal, e o passo da F1 sem índice custaria ~17 min sem mudar nada), nem a D e a E (já medidas, não dependem do tamanho). **Mudar o 24:** ler o Parquet em blocos (como o 23) em vez de o pôr todo na memória, e uma opção `--partes` para escolher as partes. Dedução: ~15 cargas → ~25–30 min aqui. | proposta do tutor — por confirmar |
+| 8 | "Já estou enjoado de perguntas" (pedido de proposta) | **Proposta do tutor:** **Só aqui.** Com leitura em blocos o 24 até cabia em 8 GB, mas ~15 cargas na máquina de mppc-dev demorariam horas (o script 22 lá levou ~15× mais). No relatório: "variantes medidas só na máquina de 31 GiB; a carga escolhida foi medida nas duas". | proposta do tutor — por confirmar |
+| 9 | "Já estou enjoado de perguntas" (pedido de proposta) | **Proposta do tutor:** **Antes** da carga oficial. Se o 24 mudar o carregador, a `faostat_trade` já fica carregada com o código final. Depois obrigaria a apagar a `faostat_trade` à mão (o `--recomecar` é recusado lá) e a carregar outra vez. | proposta do tutor — por confirmar |
 
 ## 3. Custo das verificações com 26,3 M entradas e retoma a meio com o B2 inteiro (tema c)
 
@@ -160,10 +160,10 @@ Perguntas:
 
 | # | Resposta (AlexandreAlface) | Comentário do tutor (IA) | Estado |
 |---|---|---|---|
-| 10 | | | |
-| 11 | | | |
-| 12 | | | |
-| 13 | | | |
+| 10 | "Já estou enjoado de perguntas" (pedido de proposta) | **Proposta do tutor:** ★ Numa **base temporária `t39_teste_retoma`**, com o 23 como está: carga 1 com `--recomecar --falhar-depois-de 326` (a meio dos 653 blocos), depois a mesma carga sem opções (→ retoma com F1). Confere-se: as verificações (a)–(c) contra o manifesto (iguais às da carga sem falha) e contadores `docs_created` = 3.264.379, `docs_updated` = 0. Mede-se o tempo da retoma (dedução: ~3–4 min). No fim apaga-se a base; o resultado fica em `resultados/23_carregar_t39_teste_retoma.txt`. | proposta do tutor — por confirmar |
+| 11 | "Já estou enjoado de perguntas" (pedido de proposta) | **Proposta do tutor:** **As duas, na mesma base temporária.** A do cliente já existe e é reprodutível. A do servidor (`podman stop`/`kill` do contentor a meio da carga, voltar a arrancar, correr o 23 outra vez) custa uma corrida a mais e dá ao relatório um caso real para a D4/T4: esperado (dedução, a confirmar pela medição) — o `mongod` volta a arrancar com o que tinha guardado, a `loads` fica sem `finished_at` e a retoma com F1 completa a carga. Se o resultado for outro, é um achado. | proposta do tutor — por confirmar |
+| 12 | "Já estou enjoado de perguntas" (pedido de proposta) | **Proposta do tutor:** **Aceitar.** As verificações são o que dá sentido ao `finished_at` (D12). Critério: se demorarem menos do que a escrita, não se discute; se demorarem mais, regista-se qual pesa (pergunta 13) e fica como ponto para a T3.11 (um índice novo é D10/D11, não se decide aqui). | proposta do tutor — por confirmar |
+| 13 | "Já estou enjoado de perguntas" (pedido de proposta) | **Proposta do tutor:** ★ **Sim:** um tempo por verificação (a), (b), (c), (d), exemplos e `--conferir-estado`. Custa uma linha de código por bloco e diz qual pesa. | proposta do tutor — por confirmar |
 
 ## 4. O efeito dos nomes dos campos no disco (tema d — D11, ponto 3)
 
@@ -185,8 +185,8 @@ Perguntas:
 
 | # | Resposta (AlexandreAlface) | Comentário do tutor (IA) | Estado |
 |---|---|---|---|
-| 14 | | | |
-| 15 | | | |
+| 14 | "Já estou enjoado de perguntas" (pedido de proposta) | **Proposta do tutor:** **Medir.** A D11 (ponto 3) deixou a promessa "medir na T3.9": sem o número, fica uma lacuna no relatório. **Não reabre a D11:** os nomes curtos foram rejeitados pela **cache**, onde os dados estão descomprimidos (G9, verificada), não pelo disco. O número do disco só quantifica o custo aceite da legibilidade ("x MiB no disco, 35% na cache"). | proposta do tutor — por confirmar |
+| 15 | "Já estou enjoado de perguntas" (pedido de proposta) | **Proposta do tutor:** ★ **Script novo `25_nomes_disco.py`** (o 24 é sobre validador e índices). Três variantes do B2 inteiro, cada uma numa base temporária `t39_teste_nomes` (apagada no fim), sem validador (o da D11 tem os nomes longos), com os mesmos índices: **VF** (snappy), **VF com nomes de 1 letra** (snappy) e **VF com `zstd`** (G36). Por variante: dados, disco e índices, depois de `fsync`. ~2 min cada (script 18). | proposta do tutor — por confirmar |
 
 ## 5. Esta máquina vs a de 8 GB de mppc-dev, e o que vai para o relatório (tema e)
 
@@ -219,10 +219,10 @@ Perguntas:
 
 | # | Resposta (AlexandreAlface) | Comentário do tutor (IA) | Estado |
 |---|---|---|---|
-| 16 | | | |
-| 17 | | | |
-| 18 | | | |
-| 19 | | | |
+| 16 | "Já estou enjoado de perguntas" (pedido de proposta) | **Proposta do tutor:** ★ **No cabeçalho do 23**, automaticamente: SO, RAM, CPUs, versão do MongoDB e cache configurada (`hostInfo`/`serverStatus`), e o `--lote`. **À mão**, numa tabela da comparação: o tipo de disco e se o MongoDB corre nativo ou em contentor (mppc-dev diz como é o dele). | proposta do tutor — por confirmar |
+| 17 | "Já estou enjoado de perguntas" (pedido de proposta) | **Proposta do tutor:** Matriz mínima. **Aqui:** `faostat_trade` carga 1 + carga 2 (`--lote 5000`); `t39_medicao`: mais 2 repetições, a carga direta `todos` e uma carga 1 com `--lote 1000`. **mppc-dev:** carga 1 + carga 2 na sua `faostat_trade` (`--lote 5000`) e, se o tempo deixar, uma carga 1 com `--lote 1000` numa base temporária. Portugal não (já feito na T3.8). | proposta do tutor — por confirmar |
+| 18 | "Já estou enjoado de perguntas" (pedido de proposta) | **Proposta do tutor:** Como na T3.7/T3.8: os resultados de mppc-dev entram com o **sufixo `_mppc-dev`** (ele renomeia o ficheiro antes do commit, ex.: `23_carregar_faostat_trade_mppc-dev.txt`). Não precisa de código. | proposta do tutor — por confirmar |
+| 19 | "Já estou enjoado de perguntas" (pedido de proposta) | **Proposta do tutor:** **Os dois:** tabela com os números absolutos de cada máquina e uma coluna com a razão. Conclusão a tirar só do que se medir: se a carga passa na máquina de 8 GB, a regra da máquina mais fraca fica cumprida ("funciona, em x vezes o tempo"); se a cache dele for menor do que o B2, diz-se isso como facto medido, sem atribuir a lentidão a uma causa que não se mediu (D6). | proposta do tutor — por confirmar |
 
 ## 6. Contagens finais: MongoDB vs Parquet (tema f)
 
@@ -255,9 +255,9 @@ Perguntas:
 
 | # | Resposta (AlexandreAlface) | Comentário do tutor (IA) | Estado |
 |---|---|---|---|
-| 20 | | | |
-| 21 | | | |
-| 22 | | | |
+| 20 | "Já estou enjoado de perguntas" (pedido de proposta) | **Proposta do tutor:** **Sozinha não chega**, porque é indireta. Com o facto novo há uma conferência **direta** e barata: cada linha do Parquet é exatamente uma medida no MongoDB. Resposta para a apresentação: "contámos as medidas no MongoDB, ano a ano, e são iguais às linhas do Parquet: 52.410.630". | proposta do tutor — por confirmar |
+| 21 | "Já estou enjoado de perguntas" (pedido de proposta) | **Proposta do tutor:** ★ **Uma verificação nova no 23:** medidas por ano no MongoDB (soma das 4 medidas, por `years.year`, nas entradas desta carga) = linhas por ano do `tm_long.parquet` (lido com o pyarrow, só a coluna do ano; o caminho vem do manifesto). Apanha uma linha perdida e um ano errado, que as atuais não apanham. **Não mexe no script 22 nem no manifesto.** Rejeitado: a soma de `t` (double, obrigava a tolerância; apanha pouco a mais). | proposta do tutor — por confirmar |
+| 22 | "Já estou enjoado de perguntas" (pedido de proposta) | **Proposta do tutor:** **Sim**, `--conferir-estado dados/processados/preparado/todos`. Prova que a carga 2 **não estragou o que a carga 1 deixou**: as verificações da carga 2 só olham para as entradas com `load_id` 2, e a F1 reescreveu 941.016 documentos que tinham anos de 1986–2023. | proposta do tutor — por confirmar |
 
 ---
 
