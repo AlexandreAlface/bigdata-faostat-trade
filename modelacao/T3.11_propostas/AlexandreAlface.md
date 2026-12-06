@@ -139,9 +139,9 @@ documentos) ganha ou perde no total? E a carga inicial, que só acontece uma vez
 
 | # | Resposta (AlexandreAlface) | Comentário do tutor | Estado |
 |---|---|---|---|
-| ★1 | | | pendente |
-| ★2 | | | pendente |
-| ★3 | | | pendente |
+| ★1 | "sim" | Ordem não indicada → **proposta do tutor:** `{flow, item_code}` (o nome da D10; serve também filtros só por `flow`; a P2 não perde: +1,3%). Ressalva: medido com os cereais; com o subconjunto final da P1 (T3.2, Fase 2) mede-se outra vez. | ✔ decidido (AlexandreAlface, 2026-12-06) |
+| ★2 | "sim" (rejeitado) | Coerente com a regra da D10 ("só se compensar"): é o maior índice e piora a P1 e a P2. | ✔ decidido |
+| ★3 | "não" | A conta dá-te razão (dedução): numa carga anual as verificações poupariam 14,3 s, mas a F1 ficaria ~15% mais lenta (~+20 s sobre os 136 s de escrita da carga 2); a carga inicial perde nas duas. | ✔ decidido |
 
 ---
 
@@ -181,4 +181,21 @@ não por falta de índice (§1.5); o 23 não muda por causa delas.
 
 | Proposta | Estado |
 |---|---|
-| A, B, C, D, E, F | por confirmar |
+| A, B, C, D, E, F | ✔ confirmadas por AlexandreAlface ("sim se for o melhor") — **propostas do tutor** |
+
+---
+
+## Conclusão (2026-12-06)
+
+- **Ficam 4 índices** na `trade_flows`: `_id`, `chave_unica`, `declarante_flow` e **`flow_item {flow, item_code}`**.
+  Rejeitados: `{years.year}` e `{years.load_id}`. Registo: `DECISOES.md`, D10 (revisão T3.11) e D11.
+- **Código:** `analises/23_carregar.py` cria o `flow_item` no passo 3 e confirma-o na verificação (c);
+  `analises/26_indices.py` ganhou `--so-inventario` (só a parte A).
+- **Sem recarregar** (proposta B): a carga de 2024 corrida outra vez deu "já carregado" na `faostat_trade` (índice criado
+  em 5,2 s; verificações 65,1 s; 0 falhas — `resultados/23_carregar_faostat_trade.txt`) e na `faostat_trade_proto`.
+- **Tamanho final** (`resultados/26_indices_faostat_trade_inventario.txt`, depois de `fsync`): índices **160,6 MiB**
+  (`_id_` 35,5, `chave_unica` 80,2, `declarante_flow` 23,7, `flow_item` 21,2); disco dos dados 446,8 MiB (zstd); disco +
+  índices **607,3 MiB**. O `flow_item` tem o tamanho de "criado depois" (21,2 MiB, igual à cópia); numa carga nova a
+  partir de uma base vazia será criado antes e, pela §1.2, deve ficar maior (dedução).
+- **Sem a comparação com mppc-dev:** não fez ficha da T3.11 (verificado no GitHub no início e no fim da sessão).
+
