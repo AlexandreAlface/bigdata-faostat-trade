@@ -54,7 +54,10 @@ Regras que os tipos não mostram:
   2.147.483.647 — hoje nenhum). **Na escrita:** Python `float()` em `t` e `int()` nos inteiros; mongosh `Double(100)`
   em `t` (o mongosh grava `100.0` como int) e `Long("…")` acima do limite (script 18, parte E).
 - **Índices:** `_id` (automático) + único `{partner_code, flow, reporter_code, item_code}` + `{reporter_code, flow}`
-  (D11 revista), criados pelo carregador antes da carga (confirmado com o B2 inteiro na T3.9).
+  (D11 revista) + **`{flow, item_code}`** (T3.11, para a P1), criados pelo carregador antes da carga (confirmado com o
+  B2 inteiro na T3.9). Rejeitados na T3.11: `{years.year}` e `{years.load_id}` (script 26; D10).
+- **Janela de anos nas consultas:** sempre `years: {$elemMatch: {year: {$gte: a, $lte: b}}}` — sem `$elemMatch` cada
+  limite pode ser cumprido por um ano diferente (P1 de cereais: +354 documentos errados; script 26, G44).
 - **Compressor:** a `trade_flows` é criada com **zstd** (D11, revisão T3.9): 465,1 MiB no disco em vez de 802,4 com
   snappy; base `faostat_trade` com 604,7 MiB de disco + índices (T3.9).
 
@@ -90,6 +93,9 @@ Documentos B2 lidos (`resultados/13_documentos_por_filtro.txt`, de 3.319.673):
 Medido com o B2 inteiro (script 18): a P3 usa o índice único pelo prefixo `{partner_code, flow}` — 15.628 documentos
 examinados, 12 ms; P1 e P2 leem cerca de metade da coleção (`COLLSCAN`, ~1 s). Fora de P1–P3, uma consulta por país
 declarante (ex.: Portugal, CRUD da T3.12) usa `{reporter_code, flow}`: 33.860 documentos, 23 ms (sem ele: 961 ms).
+*T3.11 (script 26, `faostat_trade`):* a P1 de cereais (CPC `011`) passa de `COLLSCAN` (3.319.673 examinados, 2.460 ms)
+para `{flow, item_code}` (42.587, 362 ms); a P2 continua a ler quase metade (~23 s a agregação inteira, com ou sem esse
+índice). Tamanhos dos índices: `DECISOES.md`, D10 (revisão T3.11).
 
 ---
 
