@@ -489,7 +489,9 @@ def op_f1(doc):
         {"$literal": doc["years"]}]}}}], upsert=True)
 
 
-forma = "insert_many" if docs_before == 0 and tf.estimated_document_count() == 0 else "F1"
+# T3.9: find_one e não estimated_document_count — depois de uma paragem brusca do servidor a contagem rápida fica
+# errada (medido: 3.125.627 em vez de 3.264.379); se desse 0 com documentos lá dentro, a retoma escolhia insert_many.
+forma = "insert_many" if docs_before == 0 and tf.find_one({}, {"_id": 1}) is None else "F1"
 p(f"\n== 6. B2: forma {forma} (coleção {'vazia' if forma == 'insert_many' else 'com documentos'} no início); "
   f"blocos de {LOTE:,}")
 lidos = inseridos = criados_f1 = modificados_f1 = 0
@@ -578,6 +580,9 @@ except OperationFailure as e:  # ex.: sem permissão num serviço gerido
 p(f"\n== Tamanhos ($collStats e dbStats, {nota_fsync}; MiB = 2^20 bytes)")
 for nome in ("trade_flows", "countries", "items", "flags", "loads"):
     s = next(db[nome].aggregate([{"$collStats": {"storageStats": {}}}]))["storageStats"]
+    if nome == "trade_flows" and s["count"] != docs_agora:
+        p(f"  AVISO: o $collStats diz {s['count']:,} documentos e a contagem real é {docs_agora:,} (contagem rápida "
+          f"errada depois de uma paragem brusca do servidor); dados e disco desta linha também são estimativas")
     p(f"  {nome:<12} {s['count']:>10,} docs; dados {s['size'] / MiB:>9.1f} MiB; disco {s['storageSize'] / MiB:>8.1f} "
       f"MiB; índices {s['totalIndexSize'] / MiB:.1f} MiB (" +
       ", ".join(f"{k} {x / MiB:.1f}" for k, x in s["indexSizes"].items()) + ")")

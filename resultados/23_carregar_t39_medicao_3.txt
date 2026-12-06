@@ -1,0 +1,188 @@
+====================================================================================================
+Corrida 2026-12-06T18:16:20+00:00 · pasta dados/processados/preparado/1986-2023 · base t39_medicao_3 · opções: --recomecar
+Manifesto: anos 1986–2023 (38), declarante todos, preparado em 2026-12-06T15:34:19+00:00
+Ficheiros conferidos (sha256 = manifesto). Release 2025-12-23 (full).
+MongoDB 8.0.38; pymongo; pico de memória medido com resource
+Máquina (T3.9-R16): cliente Linux 7.3.4-300.fc45.x86_64, Python 3.15.2; servidor Ubuntu 24.04, RAM 31,784 MB, 20 CPUs; cache do WiredTiger 15,380 MiB; --lote 5,000
+--recomecar: base t39_medicao_3 apagada.
+
+CARGA NOVA 1: escrita na loads sem finished_at; docs_before = 0.
+countries: 221 lidos; criados 221, alterados 0
+items: 572 lidos; criados 572, alterados 0
+flags: 4 lidos; criados 4, alterados 0
+
+== 6. B2: forma insert_many (coleção vazia no início); blocos de 5,000
+lidos 3,264,379 documentos; inseridos 3,264,379; 29,285 documentos/s na escrita
+
+== 7. Verificações
+  -- (a) entradas com load_id 1 vs manifesto desta carga
+  verificação                                          esperado          MongoDB
+  documentos                                          3,264,379        3,264,379  ok
+  anos (documento + ano)                             25,317,148       25,317,148  ok
+  value_1000usd                                      25,317,148       25,317,148  ok
+  quantity.t                                         24,816,546       24,816,546  ok
+  quantity.head                                         290,062          290,062  ok
+  quantity.number                                         5,918            5,918  ok
+  anos sem quantidade (quantity = {})                   298,302          298,302  ok
+  flag não A no valor                                   173,196          173,196  ok
+  flag não A em t                                       451,306          451,306  ok
+  flag não A nas cabeças                                  8,277            8,277  ok
+  flag não A em No                                           51               51  ok
+  soma de value_1000usd                          62,558,009,697   62,558,009,697  ok
+  -- (e) medidas por ano (load_id 1) vs linhas por ano do tm_long.parquet
+  verificação                                          esperado          MongoDB
+  sha256 do tm_long.parquet = manifesto (1 = sim)                1                1  ok
+  linhas do Parquet / medidas no MongoDB (total)       50,429,674       50,429,674  ok
+  anos em que diferem                                         0                0  ok
+  -- (b) referências e anos repetidos (base inteira)
+  verificação                                          esperado          MongoDB
+  anos repetidos dentro de um documento                       0                0  ok
+  países (countries)                                        221              221  ok
+  produtos (items, da lista da FAO)                         572              572  ok
+  flags                                                       4                4  ok
+  -- (c) invariantes da base inteira
+  verificação                                          esperado          MongoDB
+  reporter_code sem país em countries                         0                0  ok
+  partner_code sem país em countries                          0                0  ok
+  item_code sem produto em items                              0                0  ok
+  campos do tipo null (B2)                                    0                0  ok
+  load_id que não existe na loads                             0                0  ok
+  índice único em falta                                       0                0  ok
+  índice declarante_flow em falta                             0                0  ok
+  -- (c) coerência de docs_created
+  verificação                                          esperado          MongoDB
+  docs_created entre 0 e os docs da carga                     0                0  ok
+  -- (d) contadores do pymongo vs números calculados na base
+  verificação                                          esperado          MongoDB
+  criados (pymongo)                                   3,264,379        3,264,379  ok
+  alterados (pymongo)                                         0                0  ok
+
+Carga 1 terminada e conferida: criados 3,264,379, alterados 0 (calculados na base: documentos agora 3,264,379 − antes 0; tocados 3,264,379).
+Soft delete não aplicado (T3.12; D12, ponto 8): entries_removed fica ausente.
+
+== Exemplos para a demonstração (regra fixa: o de maior valor desta carga)
+  alterado (já tinha anos de outras cargas): nenhum
+  criado por esta carga: China, mainland (41) -> Brazil (21), Soya beans (236), Import: 31 anos; últimos: 2020 valor=24911366 q={'t': 64277600.0} load_id=1; 2021 valor=33120437 q={'t': 58146822.01} load_id=1; 2022 valor=37321441 q={'t': 54393540.0} load_id=1; 2023 valor=40954090 q={'t': 71592496.82} load_id=1
+
+== loads
+  _id anos        decl. release    tipo  início (UTC)        fim (UTC)               antes     lidos   criados alterados
+    1 1986–2023   todos 2025-12-23 full  2026-12-06 18:16:20 2026-12-06 18:21:26         0   3264379   3264379         0
+
+== Tamanhos ($collStats e dbStats, depois de fsync; MiB = 2^20 bytes)
+  trade_flows   3,264,379 docs; dados    2171.3 MiB; disco    534.3 MiB; índices 133.6 MiB (_id_ 34.7, chave_unica 74.6, declarante_flow 24.3)
+  countries           221 docs; dados       0.0 MiB; disco      0.0 MiB; índices 0.0 MiB (_id_ 0.0)
+  items               572 docs; dados       0.1 MiB; disco      0.0 MiB; índices 0.0 MiB (_id_ 0.0)
+  flags                 4 docs; dados       0.0 MiB; disco      0.0 MiB; índices 0.0 MiB (_id_ 0.0)
+  loads                 1 docs; dados       0.0 MiB; disco      0.0 MiB; índices 0.0 MiB (_id_ 0.0)
+  base t39_medicao_3: dados 2,171.3 MiB; disco 534.4 MiB; índices 133.7 MiB; disco + índices 668.1 MiB
+  mongod no fim (T3.9-R3): memória residente 7,083 MiB; cache do WiredTiger 7,052 de 15,380 MiB
+
+Tempos (s, indicativos): 1. manifesto e sha256 0.14; 3. coleções e índices 0.04; 5. referências 0.03; 6a. B2 ler e converter 62.19; 6b. B2 escrever 111.47; 7. verificações 129.50; 8. fsync e tamanhos 0.02; total 345.81
+Tempos das verificações (s): (a) contagens desta carga 52.08; (e) medidas por ano vs Parquet 42.22; (b) anos repetidos e referências 15.29; (c) órfãos, null, load_id, índices 18.44; exemplos para a demonstração 40.17
+Pico de memória do processo: 772 MiB
+
+OK
+Saída: código 0
+
+====================================================================================================
+Corrida 2026-12-06T18:22:06+00:00 · pasta dados/processados/preparado/2024 · base t39_medicao_3 · opções: --conferir-estado dados/processados/preparado/todos
+Manifesto: anos 2024–2024 (1), declarante todos, preparado em 2026-12-06T15:34:27+00:00
+Ficheiros conferidos (sha256 = manifesto). Release 2025-12-23 (full).
+MongoDB 8.0.38; pymongo; pico de memória medido com resource
+Máquina (T3.9-R16): cliente Linux 7.3.4-300.fc45.x86_64, Python 3.15.2; servidor Ubuntu 24.04, RAM 31,784 MB, 20 CPUs; cache do WiredTiger 15,380 MiB; --lote 5,000
+
+CARGA NOVA 2: escrita na loads sem finished_at; docs_before = 3,264,379.
+countries: 221 lidos; criados 0, alterados 0
+items: 572 lidos; criados 0, alterados 0
+flags: 4 lidos; criados 0, alterados 0
+
+== 6. B2: forma F1 (coleção com documentos no início); blocos de 5,000
+lidos 996,310 documentos; criados 55,294, modificados 941,016; 6,972 documentos/s na escrita
+
+== 7. Verificações
+  -- (a) entradas com load_id 2 vs manifesto desta carga
+  verificação                                          esperado          MongoDB
+  documentos                                            996,310          996,310  ok
+  anos (documento + ano)                                996,310          996,310  ok
+  value_1000usd                                         996,310          996,310  ok
+  quantity.t                                            976,036          976,036  ok
+  quantity.head                                           8,162            8,162  ok
+  quantity.number                                           448              448  ok
+  anos sem quantidade (quantity = {})                    19,826           19,826  ok
+  flag não A no valor                                     6,034            6,034  ok
+  flag não A em t                                        23,174           23,174  ok
+  flag não A nas cabeças                                    242              242  ok
+  flag não A em No                                            0                0  ok
+  soma de value_1000usd                           3,734,925,964    3,734,925,964  ok
+  -- (e) medidas por ano (load_id 2) vs linhas por ano do tm_long.parquet
+  verificação                                          esperado          MongoDB
+  sha256 do tm_long.parquet = manifesto (1 = sim)                1                1  ok
+  linhas do Parquet / medidas no MongoDB (total)        1,980,956        1,980,956  ok
+  anos em que diferem                                         0                0  ok
+  -- (b) referências e anos repetidos (base inteira)
+  verificação                                          esperado          MongoDB
+  anos repetidos dentro de um documento                       0                0  ok
+  países (countries)                                        221              221  ok
+  produtos (items, da lista da FAO)                         572              572  ok
+  flags                                                       4                4  ok
+  -- (c) invariantes da base inteira
+  verificação                                          esperado          MongoDB
+  reporter_code sem país em countries                         0                0  ok
+  partner_code sem país em countries                          0                0  ok
+  item_code sem produto em items                              0                0  ok
+  campos do tipo null (B2)                                    0                0  ok
+  load_id que não existe na loads                             0                0  ok
+  índice único em falta                                       0                0  ok
+  índice declarante_flow em falta                             0                0  ok
+  -- (c) coerência de docs_created
+  verificação                                          esperado          MongoDB
+  docs_created entre 0 e os docs da carga                     0                0  ok
+  -- (d) contadores do pymongo vs números calculados na base
+  verificação                                          esperado          MongoDB
+  criados (pymongo)                                      55,294           55,294  ok
+  alterados (pymongo)                                   941,016          941,016  ok
+
+== --conferir-estado: base inteira vs manifesto de dados/processados/preparado/todos (anos 1986–2024)
+  -- base inteira
+  verificação                                          esperado          MongoDB
+  documentos                                          3,319,673        3,319,673  ok
+  anos (documento + ano)                             26,313,458       26,313,458  ok
+  value_1000usd                                      26,313,458       26,313,458  ok
+  quantity.t                                         25,792,582       25,792,582  ok
+  quantity.head                                         298,224          298,224  ok
+  quantity.number                                         6,366            6,366  ok
+  anos sem quantidade (quantity = {})                   318,128          318,128  ok
+  flag não A no valor                                   179,230          179,230  ok
+  flag não A em t                                       474,480          474,480  ok
+  flag não A nas cabeças                                  8,519            8,519  ok
+  flag não A em No                                           51               51  ok
+  soma de value_1000usd                          66,292,935,661   66,292,935,661  ok
+
+Carga 2 terminada e conferida: criados 55,294, alterados 941,016 (calculados na base: documentos agora 3,319,673 − antes 3,264,379; tocados 996,310).
+Soft delete não aplicado (T3.12; D12, ponto 8): entries_removed fica ausente.
+
+== Exemplos para a demonstração (regra fixa: o de maior valor desta carga)
+  alterado (já tinha anos de outras cargas): China, mainland (41) -> Brazil (21), Soya beans (236), Import: 32 anos; últimos: 2021 valor=33120437 q={'t': 58146822.01} load_id=1; 2022 valor=37321441 q={'t': 54393540.0} load_id=1; 2023 valor=40954090 q={'t': 71592496.82} load_id=1; 2024 valor=36455785 q={'t': 74647380.0} load_id=2
+  criado por esta carga: Ukraine (230) -> Pakistan (165), Soya beans (236), Export: 1 anos; últimos: 2024 valor=123024 q={'t': 290380.0} load_id=2
+
+== loads
+  _id anos        decl. release    tipo  início (UTC)        fim (UTC)               antes     lidos   criados alterados
+    1 1986–2023   todos 2025-12-23 full  2026-12-06 18:16:20 2026-12-06 18:21:26         0   3264379   3264379         0
+    2 2024–2024   todos 2025-12-23 full  2026-12-06 18:22:06 2026-12-06 18:26:27   3264379    996310     55294    941016
+
+== Tamanhos ($collStats e dbStats, depois de fsync; MiB = 2^20 bytes)
+  trade_flows   3,319,673 docs; dados    2249.8 MiB; disco    769.8 MiB; índices 140.3 MiB (_id_ 35.5, chave_unica 80.6, declarante_flow 24.3)
+  countries           221 docs; dados       0.0 MiB; disco      0.0 MiB; índices 0.0 MiB (_id_ 0.0)
+  items               572 docs; dados       0.1 MiB; disco      0.0 MiB; índices 0.0 MiB (_id_ 0.0)
+  flags                 4 docs; dados       0.0 MiB; disco      0.0 MiB; índices 0.0 MiB (_id_ 0.0)
+  loads                 2 docs; dados       0.0 MiB; disco      0.0 MiB; índices 0.0 MiB (_id_ 0.0)
+  base t39_medicao_3: dados 2,249.8 MiB; disco 770.0 MiB; índices 140.4 MiB; disco + índices 910.4 MiB
+  mongod no fim (T3.9-R3): memória residente 7,316 MiB; cache do WiredTiger 7,207 de 15,380 MiB
+
+Tempos (s, indicativos): 1. manifesto e sha256 0.01; 3. coleções e índices 0.00; 5. referências 0.02; 6a. B2 ler e converter 2.87; 6b. B2 escrever 142.90; 7. verificações 114.39; 8. fsync e tamanhos 0.02; total 286.92
+Tempos das verificações (s): (a) contagens desta carga 17.13; (e) medidas por ano vs Parquet 14.94; (b) anos repetidos e referências 15.74; (c) órfãos, null, load_id, índices 19.34; --conferir-estado 44.49; exemplos para a demonstração 26.03
+Pico de memória do processo: 396 MiB
+
+OK
+Saída: código 0
+

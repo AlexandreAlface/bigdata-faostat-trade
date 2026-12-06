@@ -261,6 +261,131 @@ Perguntas:
 
 ---
 
-## Conclusão
+## Conclusão (2026-12-06)
 
-(por preencher depois das respostas)
+As 22 respostas foram pedidas ao tutor ("já estou enjoado de perguntas") e **confirmadas por AlexandreAlface sem
+alterações** → são todas **propostas do tutor** (declarar na T6.2). Uma ideia de mppc-dev foi acrescentada, com crédito: correr
+outra vez a carga de 2024 na `faostat_trade` para ver o "já carregado" com o B2 inteiro (a ficha dele, a2). Medições
+nesta máquina (31 GiB, 20 CPUs, MongoDB 8.0.38 em Podman, cache de 15.380 MiB); tempos indicativos.
+
+**Implementado:**
+- `analises/23_carregar.py`:
+  - cabeçalho com a máquina;
+  - tempo de cada verificação;
+  - **verificação (e)**: medidas por ano = linhas por ano do `tm_long.parquet`;
+  - tamanhos depois de `fsync`, com o `dbStats` e a memória do `mongod`;
+  - ligação perdida → FALHA registada;
+  - **correção:** a forma escolhe-se com `find_one` e não com `estimated_document_count` (ver a retoma do servidor,
+    abaixo).
+- `analises/24_variantes_carga.py`: lê em blocos; `--partes`, `--indices`; veredicto com o critério da R6.
+- `analises/25_nomes_disco.py` (novo).
+
+### 1. Script 24 com o B2 inteiro (`resultados/24_variantes_carga_1986-2023.txt`, mediana de 3 [mín.–máx.])
+
+| Variante | Total (s) | Critério (R6: ≥ 20% e abaixo do mínimo) |
+|---|---:|---|
+| validador antes | 161,1 [160,9–162,6] | — |
+| validador depois (inserir 113,5 + `collMod` e `$nor` 54,1) | 168,1 [167,3–168,2] | 4,4% **mais lenta** → fica **antes** |
+| (A) índices antes | 172,6 [170,8–174,9] | — |
+| (C) `declarante_flow` depois (inserir 163,9 + criar 5,1) | 169,0 [166,1–170,6] | 2,1% mais rápida → fica **(A)** |
+
+O carregador **não muda**: validador e os dois índices antes da carga. As perguntas 5 e 6 da T3.8 ficam fechadas.
+
+### 2. Carga completa — `faostat_trade` + 2 repetições (`resultados/23_carregar_{faostat_trade,t39_medicao_2,t39_medicao_3}.txt`)
+
+| Fase (s; mediana [mín.–máx.]) | Carga 1 — 1986–2023, `insert_many` | Carga 2 — 2024, F1 |
+|---|---:|---:|
+| 6a. ler e converter (Python) | 60,7 [60,7–62,2] | 2,8 [2,8–2,9] |
+| 6b. escrever | 108,8 [108,5–111,5] | 140,6 [139,9–142,9] |
+| 7. verificações | 129,5 [127,6–129,8] | 114,4 [113,3–114,4] |
+| total (com referências, exemplos e tamanhos) | **341,3** [338,5–345,8] | **283,7** [283,2–286,9] |
+| documentos/s na escrita | 30.002 | 7.086 |
+| pico de memória do Python | 772 MiB [768–781] | 401 MiB [396–404] |
+
+- **Contagens (as 3 repetições):**
+  - carga 1: 3.264.379 criados;
+  - carga 2: **55.294 criados e 941.016 alterados** (= script 15);
+  - `--conferir-estado todos`: a base inteira bate com o manifesto `todos` (3.319.673 documentos, 26.313.458 anos,
+    soma 66.292.935.661);
+  - **(e)**: medidas = linhas do Parquet — 50.429.674 (1986–2023) e 1.980.956 (2024), 0 anos diferentes.
+- **"Já carregado" com o B2 inteiro** (ideia de mppc-dev): não escreveu nada; 67,0 s de verificações; 0 falhas.
+- **Tempo de cada verificação** (mediana, s):
+
+  | Verificação | Carga 1 | Carga 2 |
+  |---|---:|---:|
+  | (a) contagens desta carga | 52,1 | 17,0 |
+  | (e) medidas por ano vs Parquet | 41,9 | 14,8 |
+  | (b) anos repetidos e referências | 15,3 | 15,8 |
+  | (c) órfãos, null, `load_id`, índices | 18,3 | 19,1 |
+  | `--conferir-estado` | — | 44,5 |
+  | exemplos (fora do "7") | 39,5 | 25,9 |
+
+  Na carga 1 as verificações (129,5 s) **levam mais do que a escrita** (108,8 s). Pela R12 isto fica registado e é um
+  **ponto para a T3.11**: pesam a (a), a (e) e os exemplos, que filtram por `years.load_id`, um campo sem índice.
+- **Tamanhos depois de `fsync`, `trade_flows`** (mediana das 3):
+
+  | Momento | Dados | Disco | Índices |
+  |---|---:|---:|---:|
+  | Depois da carga 1 | 2.171,3 MiB | 534,0 MiB | 131,4 MiB |
+  | Depois da carga 2 | 2.249,8 MiB (= scripts 16 e 18) | 802,4 MiB [769,8–804,1] | 139,9 MiB |
+
+  Base `faostat_trade` inteira: **943,0 MiB** de disco + índices.
+- **Carga direta de `todos`** (`t39_todos`, pergunta de mppc-dev na T3.8): 358,6 s; disco **554,8 MiB**, índices
+  138,5 MiB. → **A carga em dois tempos deixa o disco ~45% maior** (802,4 vs 554,8 MiB) com os mesmos dados (dedução:
+  os 941.016 documentos que crescem são regravados e o espaço antigo fica no ficheiro; causa não investigada →
+  `compact`, T5.2). O script 18 tinha medido 488,0 MiB de disco e 95,2 MiB de índices para os mesmos 2.249,8 MiB de
+  dados; a diferença para os 554,8 / 138,5 de agora não foi investigada.
+- **Memória do `mongod` no fim:**
+  - na `faostat_trade`: residente 2.964 MiB e cache 2.735 MiB depois da carga 1; 3.356 / 3.015 MiB depois da carga 2;
+  - nas corridas seguintes subiu até 12.480 MiB, porque o servidor é o mesmo e a cache acumula as bases anteriores;
+  - por isso só o 1.º número representa uma carga sozinha.
+  - Dedução: na máquina de mppc-dev (cache de 3.543 MiB, reportado por ele) a cache fica cheia.
+- **`--lote 1000`** (`t39_lote1000`, 1 corrida): total 336,1 s, escrita 112,4 s, pico 663 MiB. Com 5.000 (mediana):
+  341,3 s, 108,8 s, 772 MiB → **mesmo tempo, −14% de memória no Python**.
+
+### 3. Retomas com o B2 inteiro (bases temporárias, apagadas no fim)
+
+- **Falha do cliente** (`t39_teste_retoma`, `--falhar-depois-de 326` = 1.630.000 documentos):
+  - a retoma com F1 criou **1.634.379** e modificou **0**;
+  - no fim, `docs_created` = 3.264.379 e `docs_updated` = 0; todas as verificações ok;
+  - 574,8 s (escrita 341,9 s, 9.549 documentos/s — 3,1× mais lenta do que o `insert_many`).
+- **Falha do servidor** (`t39_teste_servidor`, `podman kill` = SIGKILL ao contentor 40 s depois do início):
+  - o 23 registou "LIGAÇÃO PERDIDA no bloco 142" (710.000 lidos; 141 blocos confirmados = 705.000);
+  - o MongoDB voltou em 4 s; a retoma criou **2.557.879**, modificou 0 e as verificações bateram (604,7 s);
+  - dedução: ficaram na base 706.500 documentos (3.264.379 − 2.557.879) → **nenhum documento confirmado se
+    perdeu** e 1.500 do bloco em curso tinham entrado.
+  - **Achado:** depois da paragem brusca, o `$collStats` contava **3.125.627** documentos (a contagem real é
+    3.264.379), mesmo depois do `fsync`. A documentação confirma-o (G39, G40): a contagem e os tamanhos rápidos ficam
+    errados até se correr `validate`.
+  - Consequência no código: o 23 escolhia a forma com `estimated_document_count()`. Depois de uma paragem logo no
+    início de uma carga inicial, a estimativa podia dar 0 com documentos na base → `insert_many` → erro 11000 → a
+    retoma ficava impossível.
+  - **Corrigido** com `find_one` e testado (retoma de Portugal → F1). O 23 também avisa quando o `$collStats` não bate
+    com a contagem real.
+  - Para o relatório (D4): com um só nó, os escritos confirmados sobreviveram a um SIGKILL; a carga ficou "não
+    terminada" na `loads` e a retoma completou-a sem duplicados.
+
+### 4. Nomes dos campos e compressor no disco (`resultados/25_nomes_disco_todos.txt`, B2 1986–2024, depois de `fsync`, 1 corrida)
+
+| Variante | Dados (cache) | Disco | Índices | Disco + índices | Inserir |
+|---|---:|---:|---:|---:|---:|
+| VF (nomes da D11, snappy) | 2.249,8 MiB | 554,9 | 132,3 | 687,2 | 125,8 s |
+| VF, zstd | 2.249,8 | **308,2 (−44,5%)** | 132,6 | 440,9 | 126,6 s |
+| 1 letra, snappy | **1.422,1 (−36,8%)** | 516,0 (**−7,0%**) | 140,6 | 656,6 | 151,5 s |
+| 1 letra, zstd | 1.422,1 | 286,1 (−48,4%) | 131,9 | 418,0 | 152,3 s |
+
+- **D11, ponto 3, medido:** os nomes curtos poupam 36,8% de BSON (o que conta na cache — G9), mas só **7,0% no disco**,
+  porque o snappy já comprime os nomes repetidos. **A D11 fica** (resposta 14): o custo aceite da legibilidade é
+  ~39 MiB no disco e ~828 MiB na cache.
+- **Achado fora das perguntas:** o **zstd** corta o disco em 44,5% (−246,7 MiB) sem mudar o tempo de inserir (uma
+  corrida). Não estava em nenhuma decisão → **em aberto** para o grupo, com a comparação. Proposta do tutor: zstd na
+  `trade_flows` — interessa para o Atlas (943 MiB hoje) e para os backups (T5.2). Custo: o compressor escolhe-se ao
+  criar a coleção (G36), por isso mudá-lo obriga a recarregar. Depois de uma decisão, entra como revisão da D11.
+
+### 5. Para a comparação com mppc-dev
+
+Na máquina de 8 GB falta:
+- a carga 1 + carga 2 na `faostat_trade` dele (`--lote 5000`), com o 23 desta branch, que já escreve a máquina, a
+  memória do `mongod` e o tempo de cada verificação;
+- se o tempo deixar, uma carga 1 com `--lote 1000` numa base temporária;
+- os resultados com o sufixo `_mppc-dev` (R18).
