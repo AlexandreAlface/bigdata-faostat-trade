@@ -1,5 +1,5 @@
 {
-  "_comentario": "Proposta do tutor (IA) para a T3.5, pedida por AlexandreAlface (2026-12-05), aceite sem alterações — decisão D11. Validadores $jsonSchema das 5 coleções; testados com dados reais em analises/17_validacao_jsonschema.py. Usar com validationLevel 'strict' e validationAction 'error' (as omissões do MongoDB, G8).",
+  "_comentario": "Proposta do tutor (IA) para a T3.5, pedida por AlexandreAlface (2026-12-05), aceite sem alterações — decisão D11; revisto em 2026-12-05 depois da revisão de mppc-dev (coleções em inglês, removed_in_load_id, ano máximo dinâmico). Validadores das 5 coleções; testados com dados reais em analises/17_validacao_jsonschema.py. O validador do B2 é {\"$and\": [b2, b2_expr]}: o $jsonSchema (b2) mais o ano máximo = ano atual ($expr com $$NOW, b2_expr); as outras coleções usam só o $jsonSchema. Usar com validationLevel 'strict' e validationAction 'error' (as omissões do MongoDB, G8).",
   "b2": {
     "$jsonSchema": {
       "bsonType": "object",
@@ -8,9 +8,9 @@
       "additionalProperties": false,
       "properties": {
         "_id": { "bsonType": "objectId" },
-        "reporter_code": { "bsonType": "int", "minimum": 1, "maximum": 4999, "description": "código FAO do país declarante (paises._id); os agregados (>= 5000) não entram" },
-        "partner_code": { "bsonType": "int", "minimum": 1, "maximum": 4999, "description": "código FAO do país parceiro (paises._id)" },
-        "item_code": { "bsonType": "int", "minimum": 1, "description": "código FAO do produto (produtos._id)" },
+        "reporter_code": { "bsonType": "int", "minimum": 1, "maximum": 4999, "description": "código FAO do país declarante (countries._id); os agregados (>= 5000) não entram" },
+        "partner_code": { "bsonType": "int", "minimum": 1, "maximum": 4999, "description": "código FAO do país parceiro (countries._id)" },
+        "item_code": { "bsonType": "int", "minimum": 1, "description": "código FAO do produto (items._id)" },
         "flow": { "enum": ["Import", "Export"], "description": "sentido: Import (declarado pelo importador, CIF) ou Export (pelo exportador, FOB)" },
         "years": {
           "bsonType": "array",
@@ -21,7 +21,7 @@
             "required": ["year", "quantity", "value_1000usd", "load_id"],
             "additionalProperties": false,
             "properties": {
-              "year": { "bsonType": "int", "minimum": 1986, "description": "ano de referência; sem máximo, porque cada release traz um ano novo (D2)" },
+              "year": { "bsonType": "int", "minimum": 1986, "description": "ano de referência; o máximo (ano atual) está no b2_expr, que acompanha o relógio: cada release traz um ano novo (D2) sem mexer no validador" },
               "quantity": {
                 "bsonType": "object",
                 "additionalProperties": false,
@@ -37,18 +37,23 @@
               "flag_t": { "enum": ["E", "I", "X"], "description": "flag das toneladas, só quando não é A" },
               "flag_head": { "enum": ["E", "I", "X"], "description": "flag das cabeças, só quando não é A" },
               "flag_number": { "enum": ["E", "I", "X"], "description": "flag da unidade No, só quando não é A" },
-              "load_id": { "bsonType": "int", "minimum": 1, "description": "_id da carga que escreveu este ano (cargas._id)" },
-              "removed_in": { "bsonType": "date", "description": "soft delete: data do release em que o valor deixou de vir" }
+              "load_id": { "bsonType": "int", "minimum": 1, "description": "_id da carga que escreveu este ano (loads._id)" },
+              "removed_in_load_id": { "bsonType": "int", "minimum": 1, "description": "soft delete: _id da carga (loads._id) cujo release deixou de trazer este valor; ausente = em vigor" }
             }
           }
         }
       }
     }
   },
-  "paises": {
+  "b2_expr": {
+    "$expr": {
+      "$allElementsTrue": [{ "$map": { "input": "$years", "as": "e", "in": { "$lte": ["$$e.year", { "$year": "$$NOW" }] } } }]
+    }
+  },
+  "countries": {
     "$jsonSchema": {
       "bsonType": "object",
-      "title": "Países (D8): só os 221 países com dados; sem agregados regionais",
+      "title": "countries — países (D8): só os 221 países com dados; sem agregados regionais",
       "required": ["_id", "name", "m49"],
       "additionalProperties": false,
       "properties": {
@@ -58,10 +63,10 @@
       }
     }
   },
-  "produtos": {
+  "items": {
     "$jsonSchema": {
       "bsonType": "object",
-      "title": "Produtos (D8): os 572 da lista da FAO, incluindo os 14 ainda sem dados",
+      "title": "items — produtos (D8): os 572 da lista da FAO, incluindo os 14 ainda sem dados",
       "required": ["_id", "name", "cpc", "quantity_units"],
       "additionalProperties": false,
       "properties": {
@@ -77,14 +82,14 @@
       }
     }
   },
-  "cargas": {
+  "loads": {
     "$jsonSchema": {
       "bsonType": "object",
-      "title": "Diário das cargas (D2)",
+      "title": "loads — diário das cargas (D2)",
       "required": ["_id", "release", "release_type", "years_loaded", "started_at"],
       "additionalProperties": false,
       "properties": {
-        "_id": { "bsonType": "int", "minimum": 1, "description": "número da carga (B2: years.load_id)" },
+        "_id": { "bsonType": "int", "minimum": 1, "description": "número da carga (B2: years.load_id e years.removed_in_load_id)" },
         "release": { "bsonType": "date", "description": "data de publicação do release na FAO, meia-noite UTC" },
         "release_type": { "enum": ["full", "revision", "partial"], "description": "tipos da fonte D3" },
         "years_loaded": { "bsonType": "array", "minItems": 1, "items": { "bsonType": "int", "minimum": 1986 } },
@@ -112,7 +117,7 @@
   "flags": {
     "$jsonSchema": {
       "bsonType": "object",
-      "title": "Flags da FAO (resposta 9)",
+      "title": "flags — flags da FAO (resposta 9)",
       "required": ["_id", "description"],
       "additionalProperties": false,
       "properties": {

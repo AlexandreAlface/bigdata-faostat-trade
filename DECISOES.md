@@ -141,6 +141,8 @@ Estados: **em aberto** · **decidida** · **revista** (nunca apagar uma decisão
   valor; o que a última carga mudou (regenerar C); o que a última carga completa não tocou (*soft delete*) — com
   +326,2 MiB de BSON em vez de +928,5 MiB (`resultados/16_esquema_campos.txt`). Rejeitado: data de carga só com o
   dia (duas cargas no mesmo dia, como na demonstração, não se distinguiriam). *Soft delete* = campo `removed_in`.
+- *Revisão (2026-12-05, revisão de mppc-dev — ver D11):* *soft delete* = **`removed_in_load_id`** (int, a carga que
+  deixou de trazer o valor), não `removed_in` (Date); a coleção `cargas` passa a chamar-se **`loads`**.
 
 ## D3 — Versionamento / revisões
 - Estado: **decidida** (2026-12-05) — resolvida pela D2: `release` e data de carga em cada ano + coleção `cargas`;
@@ -148,7 +150,8 @@ Estados: **em aberto** · **decidida** · **revista** (nunca apagar uma decisão
 - Estado anterior: em aberto.
 - Problema: só existe um release; não se podem inventar revisões. Mantém-se: as revisões citam-se da fonte D3,
   não se demonstram com os nossos dados.
-- *Nomes e tipos (2026-12-05, T3.5):* ver D11 e a revisão da D2 — `years.load_id`, `cargas.release` (Date),
+- *Nomes e tipos (2026-12-05, T3.5; revistos no mesmo dia — D11):* ver D11 e a revisão da D2 — `years.load_id`,
+  `loads.release` (Date), `years.removed_in_load_id` (int). Antes: `cargas.release` (Date),
   `years.removed_in` (Date).
 
 ## D4 — CAP/BASE durante cargas incrementais
@@ -226,7 +229,8 @@ Estados: **em aberto** · **decidida** · **revista** (nunca apagar uma decisão
 - Alternativa rejeitada: *Extended Reference pattern* [G1] — copiar o nome para cada documento evita o `$lookup`,
   mas duplica dados que as perguntas só usam no resultado final.
 - Proposta do tutor (IA), confirmada pelo grupo.
-- *Campos das coleções de referência (2026-12-05, T3.5):* ver D11 (`paises`, `produtos`, mais `cargas` e `flags`).
+- *Campos das coleções de referência (2026-12-05, T3.5):* ver D11 (`paises`, `produtos`, mais `cargas` e `flags`;
+  nomes revistos no mesmo dia: `countries`, `items`, `loads`, `flags`).
 
 ## D9 — Âmbito da Fase 1: só o que o enunciado pede
 - Estado: **decidida** (2026-12-05, grupo: "só o que o enunciado pede para a Fase 1")
@@ -276,9 +280,12 @@ Estados: **em aberto** · **decidida** · **revista** (nunca apagar uma decisão
   `{sentido}` sozinho não (`COLLSCAN`). Ficam 2 índices (`_id` + este) em vez de 3 — cada índice custa nas
   escritas (G13). Nomes: `sentido` → `flow`; `anos.year` → `years.year` (candidato 4); `{sentido, item_code}` →
   `{flow, item_code}` (candidato 3). A `flag` fica por medida, só quando não é A (D11).
+- *Revisão (2026-12-05, revisão de mppc-dev — ver D11):* acrescenta-se o índice **`{reporter_code, flow}`** (consultas
+  por país declarante, medidas no script 18): ficam 3 índices — `_id`, a chave única e este.
 
 ## D11 — Esquema final: documento B2, índices, coleções de referência e validação
-- Estado: **decidida** (2026-12-05) — T3.5 (#17), proposta de AlexandreAlface
+- Estado: **revista** (2026-12-05, revisão de mppc-dev — ver "Revisão" no fim desta secção; nomes, `removed_in`, índices,
+  tipos e ano máximo mudaram). Antes: **decidida** (2026-12-05) — T3.5 (#17), proposta de AlexandreAlface
   (`modelacao/T3.5_propostas/AlexandreAlface.md`, respostas, comentários do tutor e conclusão). **Sem a comparação
   com a proposta paralela de mppc-dev** (ainda por fazer; mppc-dev offline): o dono do repositório decidiu avançar.
   Quando a proposta de mppc-dev existir, compara-se e qualquer mudança entra aqui como revisão.
@@ -344,6 +351,49 @@ Estados: **em aberto** · **decidida** · **revista** (nunca apagar uma decisão
   coleções de referência; inteiramente do tutor: a validação.
 - **Por decidir (T3.7/T3.8):** nome da base (não `mestrado`, CONTEXTO) e da coleção B2; como se escreve "substituir
   o ano se existir, acrescentar se não" (D2) numa atualização.
+- *Revisão (2026-12-05) — revisão de mppc-dev:* mppc-dev reproduziu os scripts 16 e 17 na sua máquina (Windows,
+  8 GB de RAM, MongoDB 8.0.23 — reportado por ele) e conferiu os números da D11 e do `CONTEXTO.md`; levantou 6 pontos
+  e a portabilidade dos scripts. Decisões de AlexandreAlface; medições nos scripts 18 (B2 inteiro carregado num
+  MongoDB local) e 19; fontes G20–G27 (a ler).
+  1. **Flag por medida, só quando não é A: mantém-se.** A revisão não trouxe facto novo, só os custos já aceites
+     (`$ifNull` nas consultas; uma flag perdida na carga passaria a A → conferir contagens na T3.9).
+  2. **Soft delete = `removed_in_load_id`** (int ≥ 1, `loads._id` da carga cujo release deixou de trazer o valor) em
+     vez de `removed_in` (Date): coerente com `load_id`; a data do release lê-se na coleção de cargas. Nome proposto
+     por mppc-dev.
+  3. **+ índice `{reporter_code: 1, flow: 1}`** (revê o "um só índice" da revisão da D10). Medido com o B2 inteiro
+     (script 18, MongoDB 8.0.38, `explain`, mediana de 5): Portugal (174) como declarante — sem ele `COLLSCAN`,
+     3.319.673 documentos examinados, 961 ms; com ele `IXSCAN`, 33.860, 23 ms. Portugal + Export: 1.183 → 13 ms.
+     P3 (12 ms, `IXSCAN` na chave única) e "todos os Export" (`COLLSCAN`, ~1 s) não mudam. Custo: 15,3 MiB; inserir
+     300.000 documentos +9,2% (6,5 → 7,1 s); acrescentar um ano a documentos existentes (`$push`, como a carga anual)
+     não ficou mais lento (−9,8%; causa não investigada). Nenhuma de P1–P3 precisa dele (dedução); serve as consultas
+     por país (Portugal; CRUD da T3.12). Rejeitado: só os 2 índices (cada consulta por país lê a coleção toda).
+  4. **Coleções em inglês:** `paises` → **`countries`**, `produtos` → **`items`** (como `item_code`), `cargas` →
+     **`loads`** (como `load_id`), `flags`. Proposta do tutor, aceite. Nome da base e da coleção B2: T3.7/T3.8.
+  5. **Agregados regionais fora de `countries`: mantém-se.**
+  6. **Tipos — um só tipo por campo** (G23: *"Consistent types prevent unexpected values"*; misturar tipos não
+     estraga filtros nem ordenação — G21 — é uma regra de coerência). `quantity.t` fica **só `double`**: 39,6% das
+     toneladas têm casas decimais; o double ocupa 8 bytes e o int32 4 (G27), por isso não "guarda mais"; é aproximado
+     em binário (G26), mas reproduz o texto original nas 52,4 M linhas (script 16). Os inteiros (`value_1000usd`,
+     `head`, `number`) **mantêm int/long** (confirmado por AlexandreAlface), para estar pronto para valores acima de
+     2.147.483.647 (pergunta do grupo):
+     hoje há **0** acima; o mais perto é `head`, máx. 871.686.800 = 40,6% do limite (México ← Países Baixos,
+     *Other live animals, n.e.c.*, 2011; o maior de cada ano em 2012–2024 está entre 213.756.000 e 363.113.000);
+     `value_1000usd` 1,9% (soja, China ← Brasil, 2023); `number` 9,1% (script 19). Acima do limite o pymongo grava
+     long e o validador aceita (script 17); o `$sum` de int32 passa a long sozinho (script 19). Rejeitados: só `int`
+     (recusaria esses valores); só `long` (dedução: +4 bytes por valor e conversão explícita em todas as escritas,
+     porque o pymongo e o mongosh gravam int32 por omissão). **Na escrita:** Python `float()` em `t` e `int()` nos
+     inteiros; mongosh `Double(100)` em `t` (o mongosh grava `100` e `100.0` como int — G20, script 18) e
+     `Long("…")` acima do limite.
+  7. **Ano máximo = ano atual, dinâmico:** `{$and: [<$jsonSchema>, {$expr: … {$lte: ["$$e.year", {$year: "$$NOW"}]}}]}`
+     (G24, G25; no ficheiro: `b2` + `b2_expr`). Medido: aceita 2024 e 2026, rejeita 2027 e 20250; o `$nor` continua
+     a encontrar inválidos (script 18). Rejeitado: `maximum` fixo (obriga a `collMod` todos os anos — o que a D11
+     queria evitar).
+  8. **Portabilidade:** limite de memória do DuckDB pela variável `DUCKDB_MEMORY_LIMIT` e `encoding="utf-8"` nos
+     ficheiros — feito nos scripts 17–19; nos outros (01, 02, 12–16), no PR de mppc-dev.
+  Validação de novo (script 17, validadores revistos): 0 documentos reais rejeitados; **27 de 27** testes como
+  esperado; inserir a amostra 0,30 s sem validador e 0,78 s com (indicativo; mppc-dev mediu 1,3× na sua máquina com
+  o validador anterior). O B2 inteiro também passa: 0 rejeitados em 3.319.673 (script 18, validador sem o `$expr`);
+  no disco 488 MiB (snappy) + índices 95,2 MiB.
 
 ---
 
@@ -370,3 +420,4 @@ Estados: **em aberto** · **decidida** · **revista** (nunca apagar uma decisão
 | 2026-12-05 | T3.3: propostas paralelas de Velocidade e comparação; D2 decidida (ingestão incremental idempotente, release e data de carga por ano, *soft delete*, demonstração por ano de referência, Change Streams e alertas na Fase 2); D3 decidida; D4 com o contributo da T3.3; script 15; fontes D3 e G3 verificadas, M6 nova |
 | 2026-12-05 | Revisão do PR #44 (mppc-dev): D2 com dois `full` em 2020 e 2023; alertas — M6 agrega ao parceiro Mundo, inclinação do grupo bilateral, a decidir na Fase 2; registo de uso de IA com a tabela reparada |
 | 2026-12-05 | T3.5: D11 decidida (esquema final: B2, índice único, `paises`/`produtos`/`cargas`/`flags`, validação `$jsonSchema`) **sem a comparação com mppc-dev** (offline; decisão do dono do repositório); revisões de D2 (`load_id`), D7 (nomes em inglês), D10 (um só índice único, `flow`); D3 e D8 apontam para a D11; scripts 16–17; fontes G4–G19 verificadas pelo grupo |
+| 2026-12-05 | T3.5, revisão de mppc-dev: D11 revista — `removed_in_load_id`, + índice `{reporter_code, flow}` (D10), coleções `countries`/`items`/`loads`/`flags`, `t` só double e inteiros int/long, ano máximo dinâmico (`$$NOW`); flag e agregados mantêm-se; D2, D3, D8 e D10 apontam para a D11; scripts 18–19; fontes G20–G27 (a ler) |

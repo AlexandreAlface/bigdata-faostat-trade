@@ -224,7 +224,8 @@ Factos (script 16, parte F; tabelas de códigos da FAO que vêm com o release):
 - A P1 escolhe os produtos por **prefixo CPC** (D1 v8), ex.: cereais em grão = `011…`.
 - Nomes com caracteres não ASCII: 3 países, 2 produtos; o maior nome de produto tem 220 bytes.
 - Papéis: 195 países declaram; 26 só aparecem como parceiro (`resultados/02_perfil.txt`).
-- Unidades de quantidade de cada produto: secção 2 (538 só t; 17 com cabeças; *Bees* em `No`).
+- Unidades de quantidade de cada produto: secção 2 (538 só t; 18 com cabeças; *Bees* em `No`; 1 sem quantidade). *Correção (2026-12-05): dizia 17 com
+  cabeças — erro de soma do tutor (10 + 6 + 1 + 1 = 18; 538 + 18 + 1 + 1 = 558).*
 - `cargas` (D2): data, release, documentos criados/alterados, duração; guarda as medições da T3.9.
 - `flags` (resposta 9): tabela da FAO com 4 códigos e descrição (A, E, I, X); a FAO usou `T` até 2023 (D3).
 
@@ -336,3 +337,5 @@ Redigida pelo tutor a partir das respostas; secções 1–5 confirmadas por Alex
 Registado em 2026-12-05, a pedido do dono do repositório e **sem a comparação com mppc-dev** (offline): D11 e
 revisões da D2, D7 e D10 no `DECISOES.md`; factos dos scripts 16 e 17 no `CONTEXTO.md`; G4–G19 lidas pelo grupo
 (verificada). Pendente: comparar com a proposta de mppc-dev quando existir (mudanças → revisão da D11).
+*Atualização (2026-12-05):* mppc-dev reviu a D11 em vez de fazer uma proposta às cegas; as respostas de
+AlexandreAlface aos 6 pontos estão no `DECISOES.md` (D11, "Revisão") e no `modelacao/esquema_final.md`.

@@ -1,7 +1,7 @@
 Validadores: modelacao/T3.5_propostas/AlexandreAlface_validadores.json
 
 == Documentos reais preparados
-paises: 221 · produtos: 572 · flags: 4 · cargas: 1 (carga de teste) · B2 (amostra): 34,870 documentos, 269,208 anos
+countries: 221 · items: 572 · flags: 4 · loads: 1 (carga de teste) · B2 (amostra): 34,870 documentos, 269,208 anos
   anos sem quantidade (quantity = {}): 3,085
   anos com cabeças: 3,102
   anos com number (Bees): 6,366
@@ -19,17 +19,17 @@ paises: 221 · produtos: 572 · flags: 4 · cargas: 1 (carga de teste) · B2 (am
 MongoDB 8.0.38
 
 == 1. Inserção dos documentos reais (validationLevel strict, validationAction error)
-paises        221 inseridos, 0 rejeitados
-produtos      572 inseridos, 0 rejeitados
+countries     221 inseridos, 0 rejeitados
+items         572 inseridos, 0 rejeitados
 flags           4 inseridos, 0 rejeitados
-cargas          1 inseridos, 0 rejeitados
+loads           1 inseridos, 0 rejeitados
 b2         34,870 inseridos, 0 rejeitados
 
-== 2. Documentos que não cumprem o esquema ({$nor: [{$jsonSchema: ...}]})
+== 2. Documentos que não cumprem o validador ({$nor: [validador]})
 b2        0
-paises    0
-produtos  0
-cargas    0
+countries 0
+items     0
+loads     0
 flags     0
 
 == 3. Uma alteração de cada vez num documento real (reporter 1, partner 167, item 976, Import; ano alterado: 2018)
@@ -48,18 +48,22 @@ REJEITADO  (esperado)  flag_t = 'T' (código antigo da FAO)
 aceite     (esperado)  flag_t = 'E'
 REJEITADO  (esperado)  ano 1985
 aceite     (esperado)  ano 2025 (ano novo, D2)
+aceite     (esperado)  ano 2026 (ano atual)
+REJEITADO  (esperado)  ano 2027 (depois do ano atual)
+REJEITADO  (esperado)  ano 20250 (gralha)
 REJEITADO  (esperado)  ano como texto ('2017')
 REJEITADO  (esperado)  sem load_id
-aceite     (esperado)  removed_in como Date
-REJEITADO  (esperado)  removed_in como texto
+aceite     (esperado)  removed_in_load_id = 2 (soft delete na carga 2)
+REJEITADO  (esperado)  removed_in_load_id como Date
+REJEITADO  (esperado)  removed_in (nome antigo, Date)
 REJEITADO  (esperado)  years vazio
 REJEITADO  (esperado)  nome do país embebido (reporter_name, contra a D8)
 REJEITADO  (esperado)  reporter_code de um agregado (5000)
 REJEITADO  (esperado)  reporter_code como texto
-23 de 23 como esperado
+27 de 27 como esperado
 
 == 4. Tempo de inserção da amostra do B2 com e sem validador (indicativo: 3 repetições, a menor)
-b2_sem_validador  34,870 documentos: 0.30 s  (repetições: 0.43, 0.30, 0.30)
-b2                34,870 documentos: 0.64 s  (repetições: 0.65, 0.64, 0.64)
+b2_sem_validador  34,870 documentos: 0.30 s  (repetições: 0.39, 0.30, 0.30)
+b2                34,870 documentos: 0.78 s  (repetições: 0.80, 0.78, 0.79)
 
 (base t35_teste_validacao apagada)
