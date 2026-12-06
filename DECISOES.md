@@ -490,6 +490,21 @@ Estados: **em aberto** · **decidida** · **revista** (nunca apagar uma decisão
   6. **Por confirmar com o B2 inteiro (T3.9):** validador e índices antes da carga (o carregador faz assim). Com
      Portugal (script 24, mediana de 3) as variantes ficam entre 1,6 e 1,8 s — ruído; a variante "índice único
      depois" está excluída por correção (ponto 3).
+- *Revisão (2026-12-06, T3.8 — comparação com mppc-dev, `modelacao/T3.8_propostas/comparacao.md`):* mppc-dev fez a sua
+  ficha (perguntas do seu próprio tutor, sem código) e correu o script 22 na sua máquina (8 GB, Windows, 4 GB de
+  limite — reportado por ele): **passa**, 317,8 s (aqui 21,3 s). Coincidem: Portugal, `faostat_trade_proto`, um só
+  carregador, validador e índice único antes, forma automática, *upsert* nas referências, `loads` em dois tempos.
+  Decisões de AlexandreAlface sobre as 11 divergências:
+  - **"Já carregado"** = sha256 dos zips + anos + subconjunto, e verifica (rejeitado: `source_files` com o sha256 do
+    intermédio, que muda a cada preparação — medido; e só recusar). **Retoma automática com F1** (rejeitados:
+    `--retomar` e retoma com `insert_many` a ignorar 11000 — incoerente com o modo automático). **Verificações por
+    `years.load_id`** (rejeitado: por ano — falsa falha quando um `full` deixa de trazer um valor, dedução).
+  - **`--lote` acrescentado ao script 23** (omissão 5.000) — ideia de mppc-dev; com 1.000 o resultado é o mesmo.
+  - Rejeitados: `--modo` (forçar não ajuda), `--sem-indices-secundarios` (a T5.3 resolve sem recarregar),
+    `ctypes` (fica o `psutil`), `mongodb/carregar_b2.py` (fica `analises/23`, regra do `CLAUDE.md`), conversão
+    `float()`/`int()` (o validador recusaria um tipo errado; 0 recusados).
+  - **Para a T3.9:** o script 23 na máquina de 8 GB (Portugal e B2 inteiro, lotes 5.000 e 1.000) — mppc-dev não pôde
+    agora; o script 24 com o B2 inteiro (validador e 2.º índice antes/depois).
 
 ---
 
@@ -520,3 +535,4 @@ Estados: **em aberto** · **decidida** · **revista** (nunca apagar uma decisão
 | 2026-12-06 | T3.7: D12 em análise (proposta de AlexandreAlface, sem a comparação com mppc-dev): `faostat_trade`/`trade_flows`, dois scripts com Parquet intermédio, F1 na carga anual, `insert_many` na inicial, *soft delete* só em `full` e nos anos trazidos, `loads` no início e no fim, verificações; D11 aponta para a D12; script 20; fontes G28–G35 (a ler) |
 | 2026-12-06 | T3.7, comparação com mppc-dev: D12 decidida; ponto 3 revisto para V3 (agrupar no DuckDB sem ordenar os anos — com `ORDER BY` falha com 4 GB, achado de mppc-dev); regra "máquina mais fraca"; scripts 21 (variantes com 4 GB) e 22 (script de preparação) |
 | 2026-12-06 | T3.8 (sem a comparação com mppc-dev): D12 revista (protótipo Portugal em `faostat_trade_proto`; um só carregador; forma pelo estado da coleção; retoma com F1; `loads` com "já carregado" que verifica, contadores calculados na base; verificações; `finished_at` = terminou e conferiu); D11 revista (`loads.reporter_code`, `loads.docs_before`); `docs/fontes/releases.json`; scripts 23 (carregador) e 24 (variantes) |
+| 2026-12-06 | T3.8, comparação com mppc-dev: "já carregado" com o subconjunto e a verificar, retoma automática com F1, verificações por `load_id`; `--lote` no script 23 (ideia de mppc-dev); rejeitados `--modo`, `--sem-indices-secundarios`, `--retomar`; script 22 passa na máquina de 8 GB (317,8 s) |

@@ -87,9 +87,9 @@ não foi corrida (não há carregador dele), por isso as suas escolhas não têm
 | 1 | "O mais *bullet proof*": a de AlexandreAlface — sha256 dos zips + anos + subconjunto (`loads.reporter_code`), e o "já carregado" **verifica** | Fecha os dois buracos medidos/deduzidos (sha256 do intermédio muda; Portugal e depois o mundo na mesma base). | ✔ AlexandreAlface, 2026-12-06 — proposta do tutor |
 | 2 | "Ficamos com o meu": retoma **automática** (outra chave ou > 1 aberta → recusa) | Sem `--retomar`; a carga agendada da Fase 2 (D2) retoma sem ninguém. | ✔ AlexandreAlface, 2026-12-06 |
 | 3 | (com a 2) retoma com **F1**; qualquer recusado é falha | Resolve a incoerência da proposta de mppc-dev (modo automático escolhe F1 numa retoma). Medido no script 23. | ✔ AlexandreAlface, 2026-12-06 |
-| 4 | | | |
+| 4 | **Sem `--modo`** | A forma decide-se só pelo estado da coleção; forçar não ajuda em nenhum caso (dedução a partir do script 20, C1 e C5). | ✔ AlexandreAlface, 2026-12-06 |
 | 5 | "`--lote` *god tier*": acrescentado ao script 23 (omissão 5.000) — **ideia de mppc-dev** | Feito. Teste com `--lote 1000` numa base temporária (`t38_teste_lote`, apagada): as duas cargas deram o mesmo (32.971 criados; depois 889 e 13.526; verificações ok). Medir dois tamanhos na máquina de 8 GB e com o B2 inteiro (T3.9). | ✔ AlexandreAlface, 2026-12-06 |
-| 6 | | | |
+| 6 | **Sem `--sem-indices-secundarios`** no carregador | A T5.3 compara com e sem índice apagando/recriando o índice ou forçando a leitura sem ele, sem recarregar; as variantes de índices medem-se no script 24. | ✔ AlexandreAlface, 2026-12-06 |
 | 7 | Filtrar as verificações por **`years.load_id`** | O filtro por ano daria uma falsa falha quando um `full` deixa de trazer um valor (dedução). | ✔ AlexandreAlface, 2026-12-06 |
-| 8 | | | |
-| 9 | | | |
+| 8 | **`psutil`** (fica no `requirements.txt`); o carregador fica em **`analises/23_carregar.py`** (regra do `CLAUDE.md`); **não se convertem tipos** (o validador `strict` recusaria um tipo errado; 0 recusados) | — | ✔ AlexandreAlface, 2026-12-06 |
+| 9 | mppc-dev **não pode agora** | Fica para a **T3.9**: o script 23 na máquina de 8 GB (Portugal e o B2 inteiro, `--lote` 5.000 e 1.000; tempo e pico de memória). | adiada para a T3.9 |
