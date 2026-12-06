@@ -6,6 +6,8 @@ variam (o que se agrupa/compara) e que campos são precisos** — é daqui que s
 - Estatísticas de cada campo: `resultados/10_dicionario_dados.md`
 - Decisões e definições pendentes de cada pergunta: `DECISOES.md` (D1)
 - Quando uma resposta desta ficha se tornar decisão, passa para o `DECISOES.md`.
+- **Nota (2026-12-06):** esta ficha é o registo da T3.1 e usa os nomes de então (`sentido`, `paises`, `produtos`…). Os
+  nomes e tipos finais estão em `modelacao/esquema_final.md` e na D11 (`flow`, `countries`, `items`…).
 
 ---
 

@@ -284,7 +284,8 @@ Estados: **em aberto** · **decidida** · **revista** (nunca apagar uma decisão
   por país declarante, medidas no script 18): ficam 3 índices — `_id`, a chave única e este.
 
 ## D11 — Esquema final: documento B2, índices, coleções de referência e validação
-- Estado: **revista** (2026-12-05, revisão de mppc-dev — ver "Revisão" no fim desta secção; nomes, `removed_in`, índices,
+- Estado: **revista** (2026-12-06, T3.8: campos da `loads`; T3.9: ponto 3 medido e **zstd** na `trade_flows` — ver as
+  revisões no fim desta secção). Antes: **revista** (2026-12-05, revisão de mppc-dev — ver "Revisão" no fim desta secção; nomes, `removed_in`, índices,
   tipos e ano máximo mudaram). Antes: **decidida** (2026-12-05) — T3.5 (#17), proposta de AlexandreAlface
   (`modelacao/T3.5_propostas/AlexandreAlface.md`, respostas, comentários do tutor e conclusão). **Sem a comparação
   com a proposta paralela de mppc-dev** (ainda por fazer; mppc-dev offline): o dono do repositório decidiu avançar.
@@ -403,8 +404,24 @@ Estados: **em aberto** · **decidida** · **revista** (nunca apagar uma decisão
   `docs_created`/`docs_updated` certos depois de uma retoma). `rows_read` = documentos lidos do intermédio. Proposta do
   tutor, confirmada por AlexandreAlface. Ficheiro: `modelacao/T3.5_propostas/AlexandreAlface_validadores.json`.
 
+- *Revisão (2026-12-06, T3.9 — ponto 3 medido; ver D12, revisão T3.9):* script 25, B2 1986–2024, depois de `fsync`: nomes de
+  1 letra poupam **36,8% de BSON** (1.422,1 vs 2.249,8 MiB — o que conta na cache, G9) mas só **7,0% no disco** com o snappy
+  (516,0 vs 554,9 MiB). **Os nomes da D11 ficam.** Achado em aberto (proposta do tutor, por decidir com a comparação):
+  compressor **zstd** na `trade_flows` — disco −44,5% (308,2 MiB) sem mudar o tempo de inserir (uma corrida); o compressor
+  escolhe-se ao criar a coleção (G36), por isso mudá-lo obriga a recarregar.
+
+- *Revisão (2026-12-06, T3.9 — **zstd decidido**):* AlexandreAlface decidiu "usa o [zstd no] `trade_flows`" (proposta do
+  tutor, confirmada) **sem a comparação com mppc-dev** (decisão do dono do repositório, como na T3.5). A `trade_flows` é
+  criada com `block_compressor=zstd` (`storageEngine`); as outras 4 coleções ficam com o de omissão (são pequenas). O 23
+  **recusa** uma `trade_flows` que já exista com outro compressor (só se escolhe ao criar — G36). A `faostat_trade` foi
+  apagada e recarregada (`resultados/23_carregar_faostat_trade.txt`): carga 1 336,5 s, carga 2 277,0 s (nas medianas com
+  snappy: 341,3 e 283,7 s), todas as verificações ok; no fim `trade_flows` **465,1 MiB no disco** (snappy: 802,4) e a base
+  **604,7 MiB** de disco + índices (snappy: 943,0). A `faostat_trade_proto` foi refeita com a demonstração da T3.8 (mesmas
+  contagens: 17.971 criados na retoma; 889 e 13.526 em 2024).
+
 ## D12 — Preparação e carga: nomes, dois scripts, forma da atualização, `loads` e verificações
-- Estado: **decidida e revista** (2026-12-06) — ver as "Revisões" no fim desta secção (ponto 3: V3; T3.8: pontos 6, 9 e 10). Antes: **em análise** — T3.7
+- Estado: **decidida e revista** (2026-12-06) — ver as "Revisões" no fim desta secção (ponto 3: V3; T3.8: pontos 6, 9 e 10;
+  T3.9: carga completa, verificação (e), `fsync`, retomas, `find_one`, fecho sem a comparação). Antes: **em análise** — T3.7
   (#19), proposta de AlexandreAlface (`modelacao/T3.7_propostas/AlexandreAlface.md`), confirmada por ele; comparação com
   a nota de mppc-dev em `modelacao/T3.7_propostas/comparacao.md`. Muitas respostas foram pedidas ao tutor
   ("o que a literatura disser") → **propostas do tutor (IA), confirmadas por AlexandreAlface** (declarar na T6.2).
@@ -458,6 +475,8 @@ Estados: **em aberto** · **decidida** · **revista** (nunca apagar uma decisão
     3 GB, falha com 2 GB (`resultados/22_margem_memoria.txt`). 1986–2023: 3.264.379 documentos; 2024: 996.310.
   - **Nota (Atlas):** na fase final o grupo pensa usar o MongoDB Atlas (AWS); o `MONGO_URI` (ponto 1) cobre a mudança.
     Por confirmar: se o plano escolhido aguenta 488 MiB de dados no disco + 95 MiB de índices (script 18).
+    *Atualização (T3.9):* a base carregada (`faostat_trade`, zstd) tem **604,7 MiB** de disco + índices
+    (`resultados/23_carregar_faostat_trade.txt`); o plano do Atlas continua por escolher e sem fonte registada.
 - *Revisão (2026-12-06, T3.8 — protótipo do carregador):* proposta de AlexandreAlface
   (`modelacao/T3.8_propostas/AlexandreAlface.md`, 25 perguntas; respostas 3, 7, 8 e 12–25 pedidas ao tutor como
   "o mais *bullet proof*" → **propostas do tutor, confirmadas por AlexandreAlface**); **sem a comparação com mppc-dev**
@@ -506,6 +525,37 @@ Estados: **em aberto** · **decidida** · **revista** (nunca apagar uma decisão
   - **Para a T3.9:** o script 23 na máquina de 8 GB (Portugal e B2 inteiro, lotes 5.000 e 1.000) — mppc-dev não pôde
     agora; o script 24 com o B2 inteiro (validador e 2.º índice antes/depois).
 
+- *Revisão (2026-12-06, T3.9 — carga completa):* proposta de AlexandreAlface (`modelacao/T3.9_propostas/AlexandreAlface.md`,
+  22 perguntas; **todas pedidas ao tutor** — "já estou enjoado de perguntas" — e confirmadas sem alterações → **propostas do
+  tutor, confirmadas por AlexandreAlface**); **sem a comparação com mppc-dev** (a ficha dele ainda não tem respostas). Evidência:
+  `resultados/24_variantes_carga_1986-2023.txt`, `resultados/23_carregar_faostat_trade_snappy.txt` (+ `t39_*`; a recarga com zstd em `23_carregar_faostat_trade.txt`), `resultados/25_nomes_disco_todos.txt`.
+  1. **Ponto 6 da revisão T3.8 fechado — validador e os dois índices antes da carga.** Critério fixado antes de medir: só se
+     muda com ≥ 20% e abaixo do mínimo das repetições. B2 inteiro (mediana de 3): validador antes 161,1 s vs depois 168,1 s
+     (o `$nor` custa 54,1 s); índices (A) 172,6 s vs (C) 169,0 s (2,1%). O carregador não muda.
+  2. **Carga completa na `faostat_trade`:** 1986–2023 com `insert_many` 341,3 s (mediana de 3: escrita 108,8, verificações
+     129,5, ler e converter 60,7; pico do Python 772 MiB); 2024 com F1 283,7 s (55.294 criados, 941.016 alterados = script 15).
+     A base inteira confere com o manifesto `todos`. Disco + índices no fim: 943,0 MiB. A carga em dois tempos deixa o disco
+     ~45% maior do que uma carga direta de 1986–2024 (802,4 vs 554,8 MiB; causa não investigada → T5.2).
+  3. **Verificações acrescentadas:** (e) **medidas por ano = linhas por ano do `tm_long.parquet`** (cada linha do Parquet é
+     uma medida — 50.429.674 + 1.980.956 = 52.410.630), a conferência direta MongoDB vs Parquet da Issue #21; tempo de cada
+     verificação. Na carga 1 as verificações levam mais do que a escrita (pesam as que filtram por `years.load_id`, sem índice)
+     → ponto para a T3.11; não se muda nada aqui.
+  4. **Tamanhos lidos depois de `fsync`** (sem ele o disco saía baixo — G36, G37), com o `dbStats` da base e a memória do
+     `mongod`; cabeçalho com a máquina (RAM, CPUs, cache do WiredTiger, `--lote`).
+  5. **Retomas com o B2 inteiro:** depois de uma falha do cliente (bloco 326) e de um SIGKILL ao servidor (bloco 142), a
+     retoma com F1 completou a carga sem duplicados e com as verificações certas; nenhum documento confirmado se perdeu.
+     **Correção (bug encontrado no teste do servidor):** a forma escolhe-se com `find_one` e não com
+     `estimated_document_count()`, que fica errada depois de uma paragem brusca (medido 3.125.627 em vez de 3.264.379; G39,
+     G40); uma ligação perdida passa a FALHA registada.
+  6. **`--lote`:** 1.000 e 5.000 dão o mesmo tempo aqui; 1.000 gasta 14% menos memória no Python (663 vs 772 MiB). Omissão
+     mantém-se (5.000); a máquina de 8 GB decide na comparação.
+  7. **Script 24** passa a ler em blocos (`--partes`, `--indices`); **script 25** novo (nomes e compressor no disco).
+  Por fazer: as mesmas cargas na máquina de 8 GB (mppc-dev) e a comparação.
+
+- *Revisão (2026-12-06, T3.9 — fecho):* **sem a comparação com mppc-dev** — decisão de AlexandreAlface (dono do repositório),
+  como na T3.5; a ficha de mppc-dev (`t3.9-carga-mppc-dev`, sem respostas) fica fora do PR. Ideia dele usada: repetir a
+  carga de 2024 ("já carregado" com o B2 inteiro). Ver a revisão "zstd decidido" na D11.
+
 ---
 
 ## Versões intermédias
@@ -536,3 +586,6 @@ Estados: **em aberto** · **decidida** · **revista** (nunca apagar uma decisão
 | 2026-12-06 | T3.7, comparação com mppc-dev: D12 decidida; ponto 3 revisto para V3 (agrupar no DuckDB sem ordenar os anos — com `ORDER BY` falha com 4 GB, achado de mppc-dev); regra "máquina mais fraca"; scripts 21 (variantes com 4 GB) e 22 (script de preparação) |
 | 2026-12-06 | T3.8 (sem a comparação com mppc-dev): D12 revista (protótipo Portugal em `faostat_trade_proto`; um só carregador; forma pelo estado da coleção; retoma com F1; `loads` com "já carregado" que verifica, contadores calculados na base; verificações; `finished_at` = terminou e conferiu); D11 revista (`loads.reporter_code`, `loads.docs_before`); `docs/fontes/releases.json`; scripts 23 (carregador) e 24 (variantes) |
 | 2026-12-06 | T3.8, comparação com mppc-dev: "já carregado" com o subconjunto e a verificar, retoma automática com F1, verificações por `load_id`; `--lote` no script 23 (ideia de mppc-dev); rejeitados `--modo`, `--sem-indices-secundarios`, `--retomar`; script 22 passa na máquina de 8 GB (317,8 s) |
+| 2026-12-06 | T3.9 (sem a comparação com mppc-dev): carga completa na `faostat_trade` (341,3 + 283,7 s, 943 MiB); validador e índices ficam antes (script 24 com o B2 inteiro); verificação (e) medidas = linhas do Parquet; `fsync` antes dos tamanhos; retomas depois de falhas do cliente e do servidor; bug da contagem estimada corrigido no 23; D11 ponto 3 medido (nomes −7,0% no disco; zstd −44,5% em aberto); scripts 24 (blocos) e 25 (novo); fontes G36–G40 (a ler) |
+| 2026-12-06 | T3.9, fecho sem a comparação (decisão do dono): zstd na `trade_flows` (D11 revista; o 23 recusa outro compressor); `faostat_trade` recarregada (604,7 MiB disco + índices, era 943,0) e protótipo refeito |
+| 2026-12-06 | Atualização dos documentos depois da T3.9: estados da D11/D12, nota do Atlas (604,7 MiB), `esquema_final.md` (campos da `loads`, zstd), `CONTEXTO.md` (máquina de mppc-dev), `PLANO_FASE1.md` (entrega e apresentação a 10/12/2026), fontes G20–G40 verificadas, README com a carga no MongoDB |

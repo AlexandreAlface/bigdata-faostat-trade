@@ -1,0 +1,16 @@
+Corrido em 2026-12-06; MongoDB 8.0.38; pasta dados/processados/preparado/todos (anos 1986–2024); esperado 3,319,673 documentos; sem validador; índices _id + chave única + declarante_flow; fsync antes de cada medição; MiB = 2^20 bytes
+
+variante nomes    compr.        docs  dados MiB  B/doc  disco MiB  índices MiB  disco+índ.  inserir s
+VF      D11      snappy   3,319,673    2,249.8    710      554.9        132.3       687.2      125.8
+VF-z    D11      zstd     3,319,673    2,249.8    710      308.2        132.6       440.9      126.6
+V1L     1 letra  snappy   3,319,673    1,422.1    449      516.0        140.6       656.6      151.5
+V1L-z   1 letra  zstd     3,319,673    1,422.1    449      286.1        131.9       418.0      152.3
+
+Diferenças face à VF (a da faostat_trade):
+  VF-z   dados      +0.0 MiB (+0.0%); disco   -246.7 MiB (-44.5%); índices   +0.4 MiB
+  V1L    dados    -827.7 MiB (-36.8%); disco    -39.0 MiB (-7.0%); índices   +8.4 MiB
+  V1L-z  dados    -827.7 MiB (-36.8%); disco   -268.8 MiB (-48.4%); índices   -0.4 MiB
+
+Razão dados/disco (compressão): VF 4.05×; VF-z 7.30×; V1L 2.76×; V1L-z 4.97×
+
+Base temporária t39_teste_nomes apagada. Tempo total: 560 s
