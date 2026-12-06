@@ -100,10 +100,12 @@ para não haver duas versões. Termos usados lá: P1/P2/P3 (perguntas), modelos 
 - Python: `.venv/bin/python` (duckdb, pandas, pyarrow, pymongo; ver `requirements.txt`).
 - MongoDB **8.0.38** (medido 2026-12-05, máquina do AlexandreAlface): contentor Podman `mongodb` (imagem `mongo:8.0`,
   volume `mongodb-data`), em `127.0.0.1:27017`, **sem autenticação**; `pymongo` 4.20.2 liga-se. Já existe uma base
-  `mestrado` que não é deste projeto — usar um nome próprio (por decidir na T3.7/T3.8, D11). Os scripts 16 (parte H),
-  17, 18 e 19 criam e apagam bases temporárias `t35_teste_*`; o 18 carrega o B2 inteiro (~6 min, ~10 GB livres).
+  `mestrado` que não é deste projeto — o projeto usa **`faostat_trade`** (coleção B2 `trade_flows`; D12), com
+  `MONGO_URI`/`MONGO_DB`. Os scripts 16 (parte H), 17, 18 e 19 criam e apagam bases temporárias `t35_teste_*` e o 20
+  `t37_teste_preparacao`; o 18 carrega o B2 inteiro (~6 min, ~10 GB livres). O script 22 (preparação) escreve em
+  `dados/processados/preparado/<anos>/` (fora do Git).
   Máquina de mppc-dev (reportado por ele): Windows, 8 GB de RAM, MongoDB 8.0.23 — usar `DUCKDB_MEMORY_LIMIT=4GB`
-  (scripts 17–19; nos outros, PR dele). Contentor criado à mão: o colega precisa do seu
+  (scripts 17–22; nos outros, PR dele; o 21 e o 22 já usam 4GB por omissão). Regra da D12: testar na máquina mais fraca. Contentor criado à mão: o colega precisa do seu
   (→ `docker-compose`, T5.2). Docker e Podman disponíveis. Máquina: 31 GiB RAM, 20 CPUs, ~880 GB livres.
 - Fase final (intenção do grupo, 2026-12-06, por confirmar): MongoDB Atlas (AWS); até lá, só local. Endereço e base
   por `MONGO_URI`/`MONGO_DB` (D12).
