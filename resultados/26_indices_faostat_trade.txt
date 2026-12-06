@@ -1,0 +1,89 @@
+Corrido em 2026-12-06T20:44:25+00:00; MongoDB 8.0.38; base lida: faostat_trade; cliente Linux 7.3.4-300.fc45.x86_64, Python 3.15.2; servidor RAM 31,784 MB, 20 CPUs, cache do WiredTiger 15,380 MiB
+Opções: --rep 5 --rep-verif 3 --rep-escrita 3 --amostra 300,000; tempos indicativos (cache quente: cada medição depois de uma corrida de aquecimento)
+
+Filtros: cereais = items com CPC a começar por 011 (15: [15, 27, 44, 56, 71, 75, 79, 83, 89, 92, 94, 97, 101, 103, 108]); painel P1b = declarantes com Import value em todos os anos 2016–2023 no tm_long.parquet: 130
+
+######## A. Inventário dos índices da trade_flows (faostat_trade, depois de fsync; MiB = 2^20 bytes)
+  documentos 3,319,673; dados (BSON) 2,249.8 MiB; disco (zstd) 446.8 MiB; índices 139.3 MiB = 31.2% do disco dos dados; disco + índices 586.1 MiB
+  compressor da coleção: block_compressor=zstd
+  índice           chaves                                                         único      MiB  bytes/doc  configuração WiredTiger do índice
+  _id_             [('_id', 1)]                                                   False     35.5       11.2  block_compressor=(nenhum), prefix_compression=true
+  chave_unica      [('partner_code', 1), ('flow', 1), ('reporter_code', 1), ('item_code', 1)] True      80.2       25.3  block_compressor=(nenhum), prefix_compression=true
+  declarante_flow  [('reporter_code', 1), ('flow', 1)]                            False     23.7        7.5  block_compressor=(nenhum), prefix_compression=true
+  cache do WiredTiger: 15,380 MiB; índices = 0.9% da cache; dados (BSON, como ficam na cache) = 14.6%
+
+######## B. Consultas com os filtros da T3.1 na faostat_trade (índices atuais: _id_, chave_unica, declarante_flow)
+explain do filtro ($match); agregação = $match + $unwind + $match do ano + $group (mediana de 5, cache quente)
+  consulta                                     plano escolhido                                         chaves docs exam. devolvidos  agregação ms (méd. [mín–máx])
+  P1a cereais, todos os declarantes            COLLSCAN                                                     0  3,319,673     27,484        2,500 [2,484–2,521]
+  P1b cereais, painel 2016–2023                FETCH <- IXSCAN(declarante_flow)                     1,439,094  1,438,965     23,948        2,755 [2,726–2,790]
+  P2 todos os Export 2000–2023                 COLLSCAN                                                     0  3,319,673  1,403,953       22,986 [22,736–23,096]
+  P3 Rússia parceiro, Import 17–23             FETCH <- IXSCAN(chave_unica)                            15,628     15,628     10,792          151 [148–164]
+  CRUD Portugal declarante (174)               FETCH <- IXSCAN(declarante_flow)                        33,860     33,860     33,860          210 [204–215]
+  CRUD Rússia parceiro, 2 sentidos             FETCH <- IXSCAN(chave_unica)                            33,938     33,938     33,938          226 [220–230]
+  As mesmas consultas com o COLLSCAN forçado (hint {$natural: 1}), para comparar com o plano escolhido:
+  P1a cereais, todos os declarantes [COLLSCAN] COLLSCAN                                                     0  3,319,673     27,484        2,509 [2,487–2,534]
+  P1b cereais, painel 2016–2023 [COLLSCAN]     COLLSCAN                                                     0  3,319,673     23,948        2,499 [2,484–2,507]
+  P2 todos os Export 2000–2023 [COLLSCAN]      COLLSCAN                                                     0  3,319,673  1,403,953       23,026 [22,367–23,099]
+
+  P1a com $elemMatch (o mesmo ano entre 2016 e 2023): 27,484 documentos; sem $elemMatch ({'years.year': {$gte: 2016, $lte: 2023}}: cada condição pode ser cumprida por um ano diferente): 27,838 (+354)
+  seletividade: Import 1,742,699 (52.5%); Import + cereais 42,587 (1.28%); + janela 2016–2023 27,484 (0.83%)
+
+######## C. Cópia da trade_flows em t311_teste_indices (zstd), índices criados DEPOIS dos dados
+  $out: 3,319,673 documentos (origem 3,319,673) em 14.8 s; disco 307.4 MiB; block_compressor=zstd
+  chave_unica criado em 5.8 s
+  declarante_flow criado em 4.9 s
+  índice            faostat_trade (criado antes da carga) MiB   cópia (criado depois) MiB  diferença
+  _id_                                                   35.5                        35.1      +1.2%
+  chave_unica                                            80.2                        38.3    +109.6%
+  declarante_flow                                        23.7                        18.5     +27.6%
+  total                                                 139.3                        91.9     +51.7%
+
+  Consultas da P1 e da P2 na cópia (mesmos documentos, disco novo): referência só com os 3 índices
+  consulta                                     plano escolhido                                         chaves docs exam. devolvidos  agregação ms (méd. [mín–máx])
+  P1a cereais, todos os declarantes            COLLSCAN                                                     0  3,319,673     27,484        2,460 [2,457–2,477]
+  P1b cereais, painel 2016–2023                FETCH <- IXSCAN(declarante_flow)                     1,439,094  1,438,965     23,948        2,754 [2,739–2,819]
+  P2 todos os Export 2000–2023                 COLLSCAN                                                     0  3,319,673  1,403,953       22,737 [22,678–22,829]
+
+  -- candidato flow_item [('flow', 1), ('item_code', 1)]: criado em 5.2 s; 21.2 MiB (6.7 bytes/doc); multikey: False
+  consulta                                     plano escolhido                                         chaves docs exam. devolvidos  agregação ms (méd. [mín–máx])
+  P1a cereais, todos os declarantes            FETCH <- IXSCAN(flow_item)                              42,598     42,587     27,484          362 [359–367]
+  P1b cereais, painel 2016–2023                FETCH <- IXSCAN(flow_item)                              42,598     42,587     23,948          341 [336–343]
+  P2 todos os Export 2000–2023                 FETCH <- IXSCAN(flow_item)                           1,576,974  1,576,974  1,403,953       23,023 [22,897–23,170]
+
+  -- candidato anos [('years.year', 1)]: criado em 30.0 s; 127.4 MiB (40.2 bytes/doc); multikey: True
+  consulta                                     plano escolhido                                         chaves docs exam. devolvidos  agregação ms (méd. [mín–máx])
+  P1a cereais, todos os declarantes            FETCH <- IXSCAN(anos, multikey)                      8,590,916  2,140,795     27,484        8,163 [8,139–8,174]
+  P1b cereais, painel 2016–2023                FETCH <- IXSCAN(declarante_flow)                     1,439,094  1,438,965     23,948        2,779 [2,769–2,805]
+  P2 todos os Export 2000–2023                 FETCH <- IXSCAN(anos, multikey)                      20,502,591  2,959,016  1,403,953       33,068 [32,807–33,160]
+
+  Verificações do script 23 (mesmas pipelines; mediana de 3) sem e com {years.load_id}
+  sem índice, load_id 1: plano do $match COLLSCAN; chaves 0; docs exam. 3,319,673; devolvidos 3,264,379
+  sem índice, load_id 2: plano do $match COLLSCAN; chaves 0; docs exam. 3,319,673; devolvidos 996,310
+
+  -- candidato load_id [('years.load_id', 1)]: criado em 11.7 s; 19.2 MiB (6.1 bytes/doc); multikey: True
+  com índice, load_id 1: plano do $match FETCH <- IXSCAN(load_id, multikey); chaves 3,264,379; docs exam. 3,264,379; devolvidos 3,264,379
+  com índice, load_id 2: plano do $match FETCH <- IXSCAN(load_id, multikey); chaves 996,310; docs exam. 996,310; devolvidos 996,310
+  verificação              load           sem índice s           com índice s  diferença  resultado igual
+  (a) contagens               1     53.4 [53.4–53.4]      58.9 [58.8–59.4]     +10.2%  True
+  (e) medidas por ano         1     41.4 [41.2–41.4]      45.2 [44.9–45.2]      +9.2%  True
+  exemplos                    1     39.7 [39.5–39.8]      46.9 [46.8–47.0]     +18.3%  True
+  (a) contagens               2     16.8 [16.8–16.8]      12.2 [12.2–12.3]     -27.2%  True
+  (e) medidas por ano         2     14.3 [14.2–14.3]      11.0 [11.0–11.0]     -22.9%  True
+  exemplos                    2     25.4 [25.4–25.5]      19.0 [19.0–19.0]     -25.3%  True
+  soma carga 1: sem 134.5 s, com 151.0 s (+12.3%)
+  soma carga 2: sem 56.5 s, com 42.2 s (-25.2%)
+  base t311_teste_indices apagada
+
+######## D. Custo de {years.load_id} e de {flow, item_code} nas escritas (t311_teste_escritas; amostra aleatória de 300,000 documentos da faostat_trade; validador da D11; mediana de 3)
+  amostra: 300,000 documentos, 2,382,076 anos
+  variante                      insert s (med. [todas])  vs 3 índices                  F1 s (med. [todas])  vs 3 índices
+  3 índices            9.02          [8.88, 9.04, 9.02]         +0.0%    32.97       [32.99, 32.97, 31.93]         +0.0%
+  3 + load_id         10.25       [10.25, 10.27, 10.21]        +13.7%    37.99       [37.99, 38.27, 37.52]        +15.2%
+  3 + flow_item        9.69           [9.69, 9.7, 9.67]         +7.5%    32.66       [32.66, 33.09, 32.61]         -0.9%
+  índices depois de insert + F1 (3 índices, 300,000 docs): _id_ 2.9 MiB, chave_unica 3.4 MiB, declarante_flow 1.7 MiB
+  índices depois de insert + F1 (3 + load_id, 300,000 docs): _id_ 2.9 MiB, chave_unica 3.4 MiB, declarante_flow 1.7 MiB, load_id 2.2 MiB
+  índices depois de insert + F1 (3 + flow_item, 300,000 docs): _id_ 2.9 MiB, chave_unica 3.4 MiB, declarante_flow 1.7 MiB, flow_item 2.1 MiB
+  base t311_teste_escritas apagada
+
+Tempo total: 2665 s

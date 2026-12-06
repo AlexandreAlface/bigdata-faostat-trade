@@ -82,6 +82,10 @@ FAOSTAT Detailed Trade Matrix (comércio agrícola bilateral), release de **23/1
 | Nomes e compressor no disco (B2 1986–2024) | VF snappy 554,9 MiB; VF zstd 308,2 (−44,5%); 1 letra snappy 516,0 (−7,0%; BSON −36,8%); 1 letra zstd 286,1 | `25_nomes_disco_todos.txt` |
 | `faostat_trade` final (zstd, T3.9) | carga 1 336,5 s, carga 2 277,0 s; `trade_flows` 2.249,8 MiB de dados, **465,1 MiB no disco**, 139,4 MiB de índices; base **604,7 MiB** disco + índices (snappy era 943,0) | `23_carregar_faostat_trade.txt` |
 | Carga completa na máquina de 8 GB (mppc-dev, Windows, MongoDB 8.0.23, zstd) | prep. 4 GB: 1986–2023 255,8 s, 2024 13,5 s; `faostat_trade` (`--lote 5000`): carga 1 **627,4 s** (escrita 199,6 s, 16.354 docs/s; verif. 233,2 s; pico Python 347 MiB; cache 2.638/3.543 MiB), carga 2 **539,0 s** (escrita 296,7 s, 3.358 docs/s; verif. 195,6 s; pico 161 MiB; cache 2.734/3.543 MiB), "já carregado" 113,7 s; contagens 100% iguais (`52.410.630` medidas = Parquet); disco **366,2 MiB** + índices 139,5 MiB = **505,9 MiB**; `--lote 1000` (carga 1, `t39_lote1000`): 654,1 s, escrita 198,5 s (16.442 docs/s), pico 339 MiB | `22_preparar_b2_{1986-2023,2024}_mppc-dev.txt`, `23_carregar_{faostat_trade,t39_lote1000}_mppc-dev.txt` |
+| Consultas com os filtros da T3.1 (`faostat_trade`, 3 índices, cache quente) | P1 cereais (CPC `011`, Import, 2016–2023) `COLLSCAN` 3.319.673 examinados → 27.484 (0,83%), 2.500 ms; P1 só no painel de 130: o planeador escolhe `declarante_flow` (1,44 M examinados) e fica 10% mais lenta do que o `COLLSCAN` (2.755 vs 2.499 ms); P2 `COLLSCAN` ~23 s (agregação inteira); P3 `IXSCAN` 15.628, 151 ms; sem `$elemMatch` na janela de anos a P1 apanha +354 documentos | `26_indices_faostat_trade.txt` |
+| Índices candidatos (T3.11, cópia da `trade_flows`) | `{flow, item_code}`: 21,2 MiB, P1 2.460 → 362 ms (42.587 examinados), P2 +1,3%, inserir +7,5%, F1 −0,9%; `{years.year}` (multikey): 127,4 MiB, P1 3,3× e P2 +45% mais lentas; `{years.load_id}`: 19,2 MiB, verificações carga 1 +12,3% / carga 2 −25,2%, inserir +13,7%, F1 +15,2% | `26_indices_faostat_trade.txt` |
+| Índices criados antes vs depois dos dados | antes da carga (como o 23 faz) 139,3 MiB vs depois 91,9 MiB (+51,7%; `chave_unica` 80,2 vs 38,3); os índices não usam o zstd (só *prefix compression*) | idem |
+| `faostat_trade` com 4 índices (T3.11) | `flow_item` criado sem recarregar ("já carregado", 0 falhas): índices **160,6 MiB** (35,9% do disco dos dados, 446,8 MiB), disco + índices **607,3 MiB** | `26_indices_faostat_trade_inventario.txt` |
 
 ## Decisões
 
@@ -106,6 +110,8 @@ para não haver duas versões. Termos usados lá: P1/P2/P3 (perguntas), modelos 
 - O Parquet dá todos os valores como double: converter para inteiro antes de gravar (o validador `int` rejeita
   `85.0`). Valores em falta do pandas são NaN: nunca os gravar (um NaN estraga o `$sum`; o validador rejeita-o).
 - Nem o validador nem o índice único impedem um **ano repetido** dentro de `years` (script 20): conferir na carga.
+- Janela de anos: `years.year: {$gte: a, $lte: b}` deixa cada limite ser cumprido por um ano diferente (P1: +354 documentos errados); usar `years: {$elemMatch: {year: {…}}}` (G44, script 26).
+- Um índice que serve um filtro pouco seletivo pode deixar a consulta mais lenta do que ler a coleção (o planeador da 8.0 escolhe-o na mesma): P1 no painel com `declarante_flow`, `{years.year}`, `{years.load_id}` na carga 1 (script 26; G41, G42).
 - O tamanho no disco (`storageSize`) lido logo a seguir a uma carga sai baixo: o WiredTiger escreve por *checkpoints* (G36); no protótipo, "disco 0,0 MiB" com 24,3 MiB de dados. O script 18 fazia `fsync` antes (G37); o 23 passou a fazer `fsync` na T3.9.
 - Depois de uma paragem brusca do servidor, a contagem e os tamanhos do `$collStats`/`estimated_document_count` ficam errados até um `validate` (medido: 3.125.627 em vez de 3.264.379; G39, G40): contar com `count_documents`/`find_one`.
 - No mongosh, `100.0` fica **int** (o JavaScript não distingue): toneladas sem casas decimais escrevem-se `Double(100)`;
@@ -121,7 +127,8 @@ para não haver duas versões. Termos usados lá: P1/P2/P3 (perguntas), modelos 
   `t37_teste_preparacao`; o 18 carrega o B2 inteiro (~6 min, ~10 GB livres). O script 22 (preparação) escreve em
   `dados/processados/preparado/<anos>/` (fora do Git).
   Base **`faostat_trade`** carregada na T3.9 (1986–2023 + 2024, cargas 1 e 2; fica para a T3.11–T3.13). Os testes da T3.9 usam
-  bases `t39_*` (apagadas no fim); o script 25 cria e apaga `t39_teste_nomes`.
+  bases `t39_*` (apagadas no fim); o script 25 cria e apaga `t39_teste_nomes`. Desde a T3.11 a `trade_flows` tem **4 índices** (+ `flow_item`;
+  também na `faostat_trade_proto`); o script 26 só lê a `faostat_trade` e cria/apaga `t311_teste_indices` e `t311_teste_escritas` (~45 min).
   Base **`faostat_trade_proto`** (protótipo da T3.8, Portugal, cargas 1 e 2) **fica** para a T3.12/T3.13; recria-se com
   o script 23 e `--recomecar`. O 24 cria e apaga `t38_teste_variantes`. Releases conhecidos pelo carregador:
   `docs/fontes/releases.json` (um release novo regista-se lá antes de carregar). `psutil` no `requirements.txt`

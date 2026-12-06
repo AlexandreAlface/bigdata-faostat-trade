@@ -1,0 +1,16 @@
+Corrido em 2026-12-06T21:35:08+00:00; MongoDB 8.0.38; base lida: faostat_trade; cliente Linux 7.3.4-300.fc45.x86_64, Python 3.15.2; servidor RAM 31,784 MB, 20 CPUs, cache do WiredTiger 15,380 MiB
+Opções: --rep 5 --rep-verif 3 --rep-escrita 3 --amostra 300,000; tempos indicativos (cache quente: cada medição depois de uma corrida de aquecimento)
+
+Filtros: cereais = items com CPC a começar por 011 (15: [15, 27, 44, 56, 71, 75, 79, 83, 89, 92, 94, 97, 101, 103, 108]); painel P1b = declarantes com Import value em todos os anos 2016–2023 no tm_long.parquet: 130
+
+######## A. Inventário dos índices da trade_flows (faostat_trade, depois de fsync; MiB = 2^20 bytes)
+  documentos 3,319,673; dados (BSON) 2,249.8 MiB; disco (zstd) 446.8 MiB; índices 160.6 MiB = 35.9% do disco dos dados; disco + índices 607.3 MiB
+  compressor da coleção: block_compressor=zstd
+  índice           chaves                                                         único      MiB  bytes/doc  configuração WiredTiger do índice
+  _id_             [('_id', 1)]                                                   False     35.5       11.2  block_compressor=(nenhum), prefix_compression=true
+  chave_unica      [('partner_code', 1), ('flow', 1), ('reporter_code', 1), ('item_code', 1)] True      80.2       25.3  block_compressor=(nenhum), prefix_compression=true
+  declarante_flow  [('reporter_code', 1), ('flow', 1)]                            False     23.7        7.5  block_compressor=(nenhum), prefix_compression=true
+  flow_item        [('flow', 1), ('item_code', 1)]                                False     21.2        6.7  block_compressor=(nenhum), prefix_compression=true
+  cache do WiredTiger: 15,380 MiB; índices = 1.0% da cache; dados (BSON, como ficam na cache) = 14.6%
+
+--so-inventario: só a parte A. Tempo total: 0 s
