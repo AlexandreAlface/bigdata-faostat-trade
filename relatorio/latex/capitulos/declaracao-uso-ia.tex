@@ -1,0 +1,54 @@
+% T6.2 (#32). Redigida pela IA (Claude Code) a partir de ia/REGISTO_USO_IA.md, DECISOES.md e ia/prompt_claude_code.md,
+% a pedido de AlexandreAlface (2026-12-07). Orçamento: 0,5 pág. (relatorio/00_mapa.md); o pormenor fica no repositório.
+% A CONFIRMAR PELO GRUPO antes da entrega: a frase da regra 2 e as contagens (sessões, scripts), que mudam até ao fim.
+%
+% Capítulo sem número: o estilo da classe (chapteripbeja25) escreve sempre "Capítulo N", mesmo no \chapter*; aqui,
+% só dentro deste grupo, o título sai sem essa linha (o resto do estilo é o da classe).
+\begingroup
+\makeatletter
+\renewcommand*{\printchaptertitle}[1]{%
+    \noindent\rule{\textwidth}{2pt}\\[0.001cm]
+    \vspace{\baselineskip}%
+    \noindent\chaptitlefont #1\par\nobreak
+    \noindent\doublerule[1pt]{2pt}\par\nobreak
+    \vspace{\baselineskip}%
+}
+\makeatother
+\chapter*{Declaração de Uso de IA}
+\endgroup
+\phantomsection % âncora para a entrada no índice (capítulo sem número)
+\addcontentsline{toc}{chapter}{Declaração de Uso de IA}
+
+Esta declaração segue a secção 4 do enunciado \parencite{brito2026_enunciado}. O repositório do projeto
+(\url{https://github.com/AlexandreAlface/bigdata-faostat-trade}) tem o que a regra 6 pede: as versões intermédias
+(Git e \ing{pull requests}), os esboços (\texttt{modelacao/}), as decisões (\texttt{DECISOES.md}, resumidas no
+Apêndice~\ref{ap:decisoes}), a investigação (\texttt{docs/fontes/}, \texttt{analises/}, \texttt{resultados/}) e o
+registo do uso da IA (\texttt{ia/}).
+
+\textbf{i) Ferramentas.} Claude Code (Anthropic, modelo Claude Opus 5.5), a principal; Claude (claude.ai), num texto
+com casos de estudo usado na escolha das perguntas; Google Antigravity (modelos Claude Opus 5.5 e Gemini 4 Neon), na
+análise inicial do enunciado e dos dados, numa proposta individual (T3.1), numa revisão e na verificação na máquina
+de 8 GB.
+
+\textbf{ii) Tarefas apoiadas e \ing{prompts}.} O \ing{prompt} inicial (\texttt{ia/prompt\_claude\_code.md}, mantido
+nas instruções do projeto, \texttt{CLAUDE.md}) tem as frases da regra 3 (``Analisa a minha proposta de solução de
+[\ldots]''; ``Não me dês a solução; quero que sejas o meu tutor.'') e as regras 4 e 5. A IA foi tutora nas decisões
+de modelação, arquitetura distribuída e CAP/BASE: fez perguntas e apontou problemas nas propostas de cada membro (nas
+D2, D10 e D12, cada membro fez uma proposta e o grupo comparou-as). Quando o grupo a pediu, deu uma proposta
+explicada, registada como ``proposta do tutor, confirmada pelo grupo'' (D4, D10--D12, D14--D16, T3.12, T3.13, T5.2,
+T5.3). Escreveu e correu os scripts de exploração e medição (\texttt{analises/00} a \texttt{32}), procurou fontes e
+redigiu em LaTeX partes deste relatório a partir das notas, das decisões e das medições do grupo. As 64 sessões estão
+resumidas em \texttt{ia/REGISTO\_USO\_IA.md} (quem, o que a IA fez, o que o grupo decidiu) e as conversas, com os
+\ing{prompts}, em \texttt{ia/conversas/}.
+
+\textbf{iii) Verificação humana.} Cada número vem de um script do repositório e da saída que ele gravou (os do
+Capítulo~\ref{cap:vs} estão ligados aos ficheiros no Apêndice~\ref{ap:factos}); o que não é medição está marcado
+como \textit{Dedução}. As fontes encontradas pela IA ficam ``a ler'' no registo de fontes até o grupo as ler.
+% ATENÇÃO (2026-12-07): os caps. 3 e 5 citam 19 fontes ainda "a ler" (N1-N7, A1-A12). Quando estiverem todas
+% verificadas, acrescentar à frase anterior: "; só as verificadas são citadas" (regra 4).
+Cada \ing{pull request} foi revisto pelo outro membro, com as exceções registadas uma a uma. A preparação,
+as cargas, o CRUD e as consultas foram repetidos na máquina de 8 GB do outro membro. A revisão apanhou erros da IA
+(por exemplo, tempos citados de outra corrida e um rácio calculado com percentagens arredondadas), corrigidos sem
+apagar o registo. Os dados são públicos (FAOSTAT); não foram colocados nas ferramentas dados pessoais sensíveis,
+investigação não publicada nem documentos confidenciais (regra 2). O grupo assume a responsabilidade pela correção
+técnica, pela validade, pela autoria e pela compreensão de todo o conteúdo (regra 1).

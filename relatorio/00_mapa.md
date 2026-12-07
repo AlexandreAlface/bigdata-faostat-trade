@@ -46,10 +46,13 @@ resumo/abstract, índices, bibliografia e apêndices **não contam**). Vale a co
 | 5. Arquitetura distribuída, CAP/BASE | 15% | **1,5** | 2,5 | mppc-dev | por fazer (#26–#29) |
 | 6. Administração, desempenho, escalabilidade | — | 1 | 1,5 | AlexandreAlface (T5.1, #30) | material pronto (T3.9, T3.11, T5.2, T5.3) |
 | 7. Conclusões | — | 0,5 | 1 | AlexandreAlface (fecho) | por fazer |
-| Uso de IA (regra 6) | — | 0,25 | 0,5 | AlexandreAlface (T6.2) | por fazer |
+| Uso de IA (regra 6) | — | 0,25 | 0,5 | AlexandreAlface (T6.2) | **escrito** (#32): `capitulos/declaracao-uso-ia.tex`, capítulo sem número antes da bibliografia; **medido 1,35 págs.** (orçamento 0,5: cortar ou decidir que não conta) |
 | Bibliografia | — | 1,5 | — | AlexandreAlface (T6.3) | por fazer |
 | **Total** | | **20** | **20** | | |
 
+Apêndice C (não conta; T6.2, AlexandreAlface 2026-12-07): tabelas das decisões D0–D16 e das tarefas Tx.y com a Issue, quem
+e o estado (`apendices/apendiceC-decisoes-tarefas.tex`); o cap. 1 tem um parágrafo de convenções (Dn, Tx.y, #n, script NN)
+que remete para ele. Estado das tarefas a 2026-12-07: atualizar antes da entrega.
 Apêndice B (não conta; decisão de AlexandreAlface, 2026-12-07, para o cap. 2 caber nas 4,5 págs.): tabela dos factos
 medidos do cap. 2, cada número com o seu ficheiro de `resultados/` (`apendices/apendiceB-factos-5vs.tex`).
 Apêndice A (não conta): código completo de CRUD e consultas, tabela C1–C9, documento B2 completo, validador. No texto só
@@ -117,6 +120,9 @@ Todos os números estão medidos; tabela "Factos medidos" do `CONTEXTO.md` (cada
 ### Bibliografia e declaração de uso de IA
 - **Bibliografia (T6.3, #33):** passar para `03-bibliography.bib` (APA, `\cite` no texto — regra 4) só as fontes "verificada" em `docs/fontes/REFERENCIAS.md` — hoje 63 na `main` (+ G55–G61
   e N1–N7 nos PRs #56/#53, "a ler"); só as citadas no texto.
+- **Fontes "a ler" citadas (verificado 2026-12-07, T6.2):** os caps. 3 e 5 citam 19 fontes ainda "a ler" em
+  `REFERENCIAS.md` (N1–N7, A1–A12). Antes da entrega: o grupo lê-as (→ "verificada") ou tira as citações; depois
+  disso, a declaração de uso de IA pode dizer "só as verificadas são citadas" (comentário no ficheiro).
 - **Declaração de uso de IA (T6.2, #32):** a partir de `ia/REGISTO_USO_IA.md`; as decisões marcadas "declarar na T6.2" no
   `DECISOES.md` (propostas do tutor confirmadas pelo grupo); as exceções à regra de revisão; o **link do repositório**
   (regra 6).
