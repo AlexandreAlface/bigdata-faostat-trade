@@ -143,6 +143,12 @@ Estados: **em aberto** · **decidida** · **revista** (nunca apagar uma decisão
   dia (duas cargas no mesmo dia, como na demonstração, não se distinguiriam). *Soft delete* = campo `removed_in`.
 - *Revisão (2026-12-05, revisão de mppc-dev — ver D11):* *soft delete* = **`removed_in_load_id`** (int, a carga que
   deixou de trazer o valor), não `removed_in` (Date); a coleção `cargas` passa a chamar-se **`loads`**.
+- *Revisão (2026-12-07, T3.12 — ver D12, revisão T3.12):* o *soft delete* está implementado no carregador e demonstrado.
+  Com o release que temos **não há nenhum caso** (a regra marca 0 entradas nas 4 cargas reais — script 27, A2); a
+  demonstração usa uma **ausência simulada** (o ficheiro real de 2024 de Portugal sem 2 fluxos; nenhum valor inventado).
+  Acrescento à frase de honestidade (para o relatório): a chegada de um ano novo tem fonte (D3); um valor que deixa de vir
+  **não tem fonte nem caso medido** — é uma possibilidade aceite na T3.3 (ponto de mppc-dev), demonstrada com uma
+  ausência simulada.
 
 ## D3 — Versionamento / revisões
 - Estado: **decidida** (2026-12-05) — resolvida pela D2: `release` e data de carga em cada ano + coleção `cargas`;
@@ -317,7 +323,8 @@ Estados: **em aberto** · **decidida** · **revista** (nunca apagar uma decisão
   AlexandreAlface ("sim se for o melhor") → declarar na T6.2.
 
 ## D11 — Esquema final: documento B2, índices, coleções de referência e validação
-- Estado: **revista** (2026-12-06, T3.11: ponto 2 com o 4.º índice `{flow, item_code}` — ver a D10). Antes: **revista** (2026-12-06, T3.8: campos da `loads`; T3.9: ponto 3 medido e **zstd** na `trade_flows` — ver as
+- Estado: **revista** (2026-12-07, T3.12: ponto 8 — o filtro das entradas marcadas é por entrada; ver a revisão T3.12 no fim
+  desta secção). Antes: **revista** (2026-12-06, T3.11: ponto 2 com o 4.º índice `{flow, item_code}` — ver a D10). Antes: **revista** (2026-12-06, T3.8: campos da `loads`; T3.9: ponto 3 medido e **zstd** na `trade_flows` — ver as
   revisões no fim desta secção). Antes: **revista** (2026-12-05, revisão de mppc-dev — ver "Revisão" no fim desta secção; nomes, `removed_in`, índices,
   tipos e ano máximo mudaram). Antes: **decidida** (2026-12-05) — T3.5 (#17), proposta de AlexandreAlface
   (`modelacao/T3.5_propostas/AlexandreAlface.md`, respostas, comentários do tutor e conclusão). **Sem a comparação
@@ -455,8 +462,19 @@ Estados: **em aberto** · **decidida** · **revista** (nunca apagar uma decisão
 - *Revisão (2026-12-06, T3.11 — ver D10, revisão T3.11):* ponto 2 (índices) passa a `_id` + único + `{reporter_code, flow}` +
   **`{flow, item_code}`** (P1); `{years.year}` e `{years.load_id}` rejeitados (script 26).
 
+- *Revisão (2026-12-07, T3.12 — **ponto 8 corrigido**; `modelacao/T3.12_propostas/AlexandreAlface.md`, proposta D do tutor,
+  confirmada por AlexandreAlface):* o ponto 8 dizia que as consultas excluem as entradas marcadas com
+  `{"years.removed_in…": {$exists: false}}` **no documento**. Medido (script 27, A5 e D2): esse filtro **exclui o documento
+  inteiro** quando um só ano está marcado — com a entrada 2024 de X (só 2024) e de Y (39 anos) marcadas devolve 0
+  documentos em vez de 1 (Y tem 38 anos em vigor); no protótipo inteiro 33.858 em vez de 33.859. **Regra nova:** filtrar
+  **por entrada** — `years: {$elemMatch: {…, removed_in_load_id: {$exists: false}}}` no filtro, ou
+  `{"years.removed_in_load_id": {$exists: false}}` **depois** de um `$unwind`; um fluxo "existe" se tiver algum ano em vigor.
+  Fontes G47, G48 (a ler); nenhuma fala de `$exists` dentro de listas — o comportamento é o medido. Também medido: o
+  validador aceita a marca como int e recusa double/string (121); a F1 apaga a marca quando o ano volta (o valor volta a
+  estar em vigor sem código extra). Vale para a T3.13 e para o `esquema_final.md`.
+
 ## D12 — Preparação e carga: nomes, dois scripts, forma da atualização, `loads` e verificações
-- Estado: **decidida e revista** (2026-12-06) — ver as "Revisões" no fim desta secção (ponto 3: V3; T3.8: pontos 6, 9 e 10;
+- Estado: **decidida e revista** (2026-12-07, T3.12: ponto 8 implementado no carregador; 2026-12-06) — ver as "Revisões" no fim desta secção (ponto 3: V3; T3.8: pontos 6, 9 e 10;
   T3.9: carga completa, verificação (e), `fsync`, retomas, `find_one`, fecho sem a comparação). Antes: **em análise** — T3.7
   (#19), proposta de AlexandreAlface (`modelacao/T3.7_propostas/AlexandreAlface.md`), confirmada por ele; comparação com
   a nota de mppc-dev em `modelacao/T3.7_propostas/comparacao.md`. Muitas respostas foram pedidas ao tutor
@@ -603,6 +621,52 @@ Estados: **em aberto** · **decidida** · **revista** (nunca apagar uma decisão
   199,6 s (16.354 docs/s) e 347 MiB com `5.000` → **omissão `--lote 5000` confirmada** também na máquina mais fraca.
   Evidência: `resultados/22_preparar_b2_{1986-2023,2024}_mppc-dev.txt`, `resultados/23_carregar_{faostat_trade,t39_lote1000}_mppc-dev.txt`.
 
+- *Revisão (2026-12-07, T3.12 — CRUD e **ponto 8 implementado**):* proposta de AlexandreAlface
+  (`modelacao/T3.12_propostas/AlexandreAlface.md`; 2 perguntas ★ respondidas por ele, propostas A–F do tutor confirmadas
+  "desde que faça jus ao enunciado e ao nosso projeto" → declarar na T6.2). **Sem proposta paralela:** desde 2026-12-06
+  AlexandreAlface faz a secção 3 e mppc-dev a secção 4 e revê os PRs. Evidência: `resultados/27_crud_factos.txt`,
+  `resultados/27_crud_faostat_trade_proto.txt` (+ `…_falha_D1/D2.txt`), `resultados/23_carregar_t312_teste_carga.txt`;
+  fontes G46–G48 (a ler).
+  1. **★1 = A — o *soft delete* entra no carregador, com o código partilhado** `analises/b2_operacoes.py` (F1, conversão dos
+     documentos, *soft delete*), importado pelo 23 e pelo 27: a demonstração corre o código da carga. Rejeitadas: (B) duas
+     cópias do código (podem divergir); (C) só na demonstração (um `full` futuro carregado pelo 23 não marcaria nada).
+     O módulo não tem número: não é um passo da ordem de execução nem produz resultados.
+  2. **Como (proposta C):** uma operação `update_many` + `arrayFilters` (G46) com a regra do ponto 8 (release `full`, anos da
+     carga, `load_id` ≠ esta carga, ainda sem marca, subconjunto da carga); **depois** de todos os blocos escritos e **antes**
+     das verificações e do `finished_at` (a meio marcaria entradas que a carga ainda ia reescrever); idempotente (retoma);
+     `entries_removed` contado na base. Verificação (c) + `removed_in_load_id` desconhecido e marca que não é de uma carga
+     posterior. Custo medido: procurar 2–4 s na `faostat_trade` (`COLLSCAN`; ~1% de uma carga); verificação (c) +7,9 s.
+     Nas cargas reais: 0 marcas, `entries_removed` 0 (base temporária); teste negativo → FALHA nas duas verificações novas.
+  3. **★2 = A — demonstração com uma ausência simulada:** carga 3 no protótipo = o ficheiro real de 2024 de Portugal sem 2
+     fluxos (escolhidos pela regra fixa do 23); marca 2 entradas; tudo o que é simulado sai com "[SIMULAÇÃO]" (regra 5 do
+     enunciado). Rejeitadas: (B) só o caso real (0 marcas: nunca se vê uma); (C) um release antigo real da FAO (sem fonte de
+     que exista para descarregar; 3 dias até à entrega). Argumento do grupo: as cargas 1 e 2 já são uma simulação do mesmo
+     tipo (D2).
+  4. **CRUD (proposta A):** R1 pela chave natural com nomes e release de cada ano; R2 por país com o ano em vigor; D1 Delete
+     físico (anular a carga de 2024 em dois fluxos); C1/U1 pela F1 com as linhas reais do ficheiro do release; U2 repetida
+     (0 modificados); C2 (11000) e U3 (121) recusados; D2 *soft delete*. Fora: revisão de um valor e mudança de nomes (sem
+     caso real). *Acrescento (pergunta de AlexandreAlface "isso não se faz para as 3 perguntas?"):* **R3 (P1)** cereais
+     importados por Portugal em 2016–2023 e **R4 (P3)** importações de Portugal à Rússia com a flag — leituras simples, também
+     na `faostat_trade` com o filtro da pergunta (27.484 e 10.792 fluxos, iguais aos scripts 13/26); o caso Y já era da P2
+     (azeite). As agregações ficam na T3.13 (e são da Fase 2 no enunciado). Apresentação de cada caso: objetivo, código,
+     resultado, interpretação (formato da Fase 2, alínea c). Proposta do tutor, confirmada. **Onde (proposta B):** escritas só no protótipo (o 27 recusa a `faostat_trade` e um protótipo fora do estado
+     da T3.8), leituras também na `faostat_trade`; impressão digital (sem o `_id`) igual antes e depois — medido, também com
+     falhas simuladas a meio.
+  5. **Regras (proposta E):** anos só pela F1; tipos `int()`/`float()`; os 4 campos da chave não se alteram; Delete físico só
+     em administração — o que a fonte deixa de trazer é sempre *soft delete* (D2); um fluxo apaga-se inteiro (o `$pull` do
+     único ano é recusado, `minItems`).
+  6. **Fronteira (proposta F):** T3.12 = um fluxo ou um país (CRUD); T3.13 = agregações de P1–P3 na `faostat_trade`, com o
+     filtro por entrada da D11 (revisão T3.12).
+- *Revisão (2026-12-07, revisão preliminar do PR #52 por mppc-dev, a partir do diff):* todos os pontos confirmados e
+  corrigidos (lista em `modelacao/T3.12_propostas/AlexandreAlface.md`, "Revisão do PR #52"). O que muda nas decisões acima:
+  (a) a verificação (c) só faz o 2.º teste das marcas quando há marcas → custo **+2,6 s** na `faostat_trade` (18,7 → 21,3 s;
+  antes +7,9 s); (b) o `--conferir-estado` do 23 compara com o manifesto **só as entradas em vigor** (filtro por entrada, como a
+  D11 revista) e avisa se houver marcadas; (c) `loads` mostrada com `entries_removed` e o passo 6c com a mesma proteção de
+  ligação perdida do passo 6; (d) o 27 recusa correr sem os 4 índices da T3.11, repõe X e Y por conteúdo (falha depois do C1
+  testada) e só escreve a saída depois das proteções; `--sufixo` para a máquina de 8 GB. Tempos da ficha corrigidos para os
+  da corrida gravada. As posições de mppc-dev sobre os pontos de opinião ainda não foram dadas (o texto recebido tinha
+  exemplos por preencher).
+
 ---
 
 ## Versões intermédias
@@ -639,3 +703,5 @@ Estados: **em aberto** · **decidida** · **revista** (nunca apagar uma decisão
 | 2026-12-06 | T3.9, validação de mppc-dev na máquina de 8 GB (Windows, MongoDB 8.0.23, zstd): confirmação dos PRs #48/#49 (`zstd`, validador/índices antes, `--lote 5000`); carga completa `faostat_trade` (627,4 + 539,0 s; 505,9 MiB; cache WiredTiger 2.734/3.543 MiB; 0 falhas) e `--lote 1000` (`t39_lote1000`, 654,1 s, pico 339 MiB); correção de 2 notas desatualizadas (`CONTEXTO.md` `fsync`, `DECISOES.md` G28–G35) |
 | 2026-12-06 | T3.11 (sem a comparação com mppc-dev): D10/D11 revistas — `{flow, item_code}` criado (P1 6,8× mais rápida, 21,2 MiB), `{years.year}` rejeitado (P1 3,3× mais lenta, 127,4 MiB), `{years.load_id}` rejeitado (+15% na F1); índices antes da carga mantêm-se (+51,7% vs criados depois); `$elemMatch` nas janelas de anos; fronteira T3.13/T5.3; script 26; fontes G41–G45 (a ler) |
 | 2026-12-06 | Revisão do PR #51 (mppc-dev): estado da D11 com a T3.11; ficha e `esquema_final.md` com 2.460 → 362 ms (os dois na cópia; na `faostat_trade` 2.500 ms); script 26 corrigido (divisão por zero com 4 índices, bases temporárias protegidas e apagadas em caso de falha, cabeçalho do aquecimento, `--sufixo`); README |
+| 2026-12-07 | T3.12 (sem proposta paralela; mppc-dev revê): D12 revista — *soft delete* no carregador (passo 6c, `entries_removed`, 2 verificações novas) com código partilhado `analises/b2_operacoes.py` (★1 A); demonstração com ausência simulada (★2 A); D11 ponto 8 corrigido (filtrar entradas marcadas por entrada, não por documento — medido); D2 com a frase de honestidade do *soft delete*; script 27 (CRUD); fontes G46–G48 (a ler) |
+| 2026-12-07 | Revisão preliminar do PR #52 (mppc-dev): tempos da ficha corrigidos; 27 com `--sufixo`, saída só depois das proteções, reposição por conteúdo (+ `--falhar-em C1`), recusa sem os 4 índices, flags não A no R4; 23 com coluna `removidas`, 6c protegido, (c) sem o 2.º teste quando não há marcas (+2,6 s), `--conferir-estado` só com entradas em vigor; G49 |
