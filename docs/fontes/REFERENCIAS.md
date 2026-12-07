@@ -72,6 +72,18 @@ Estados: **a ler** (encontrada, ainda não lida na íntegra) · **verificada** (
 | G39 | MongoDB Manual — `db.collection.estimatedDocumentCount()`, secção *Unclean Shutdown*. | https://www.mongodb.com/docs/manual/reference/method/db.collection.estimatedDocumentCount/ | 2026-12-06 | T3.9, falha do servidor a meio da carga: *"After an unclean shutdown of a mongod using the Wired Tiger storage engine, count statistics reported by db.collection.estimatedDocumentCount() may be inaccurate."*; *"Run validate on each collection on the mongod to restore statistics after an unclean shutdown."* | verificada (grupo, 2026-12-06 — segundo AlexandreAlface) |
 | G40 | MongoDB Manual — `collStats` (comando), secção *Accuracy after Unexpected Shutdown*. | https://www.mongodb.com/docs/manual/reference/command/collStats/ | 2026-12-06 | T3.9: *"After an unclean shutdown of a mongod using the Wired Tiger storage engine, size statistics reported by collStats may be inaccurate."*; *"Checkpoints usually occur every 60 seconds."* | verificada (grupo, 2026-12-06 — segundo AlexandreAlface) |
 
+## Modelos NoSQL e comparação
+
+| ID | Referência | URL | Acesso | Para que serviu | Estado |
+|---|---|---|---|---|---|
+| N1 | Sadalage, P. J. & Fowler, M. (2012). *NoSQL Distilled: A Brief Guide to the Emerging World of Polyglot Persistence*. Addison-Wesley. | https://martinfowler.com/books/nosql.html | 2026-12-07 | T2.1 (D13): taxonomia dos 4 modelos NoSQL (chave-valor, documento, família de colunas, grafo), conceito de bases *aggregate-oriented* vs grafos, escalabilidade horizontal e persistência poliglota | a ler |
+| N2 | Kleppmann, M. (2017). *Designing Data-Intensive Applications* (cap. 2: *Data Models and Query Languages*). O'Reilly Media. | https://dataintensive.net/ | 2026-12-07 | T2.1 (D13): comparação crítica entre modelo relacional, documental e de grafo (localidade de dados, *joins*, evoluibilidade de esquema e consultas declarativas) | a ler |
+| N3 | Redis Documentation — *Redis Data Types* e *Keys*. | https://redis.io/docs/latest/develop/data-types/ · https://redis.io/docs/latest/develop/use/keys/ | 2026-12-07 | T2.1 (D13): modelo chave-valor (acesso por chave, estruturas de valor, limitações para filtros multi-atributo e agregações alargadas em memória) | a ler |
+| N4 | Apache Cassandra Documentation — *Data Modeling* (*Introduction* e *Logical Data Modeling*). | https://cassandra.apache.org/doc/latest/cassandra/data_modeling/index.html · https://cassandra.apache.org/doc/latest/cassandra/data_modeling/logical_modeling.html | 2026-12-07 | T2.1 (D13): modelo *wide-column* / família de colunas — modelação *query-driven*, *partition key*, desnormalização por consulta (uma tabela por padrão de acesso), ausência de *joins* e risco de *hot partitions* | a ler |
+| N5 | Neo4j Documentation — *Graph Database Concepts* (*Property Graph Model*). | https://neo4j.com/docs/getting-started/graphdb-concepts/ | 2026-12-07 | T2.1 (D13): modelo de grafo de propriedades (nós, relações dirigidas, propriedades, travessias multi-salto sem *joins* vs densidade de arestas) | a ler |
+| N6 | PostgreSQL Documentation — *Constraints* (secção 5.4.5, *Foreign Keys*). | https://www.postgresql.org/docs/current/ddl-constraints.html#DDL-CONSTRAINTS-FK | 2026-12-07 | T2.1 (D13): modelo relacional como referência — integridade referencial nativa (`FOREIGN KEY`) e restrições declarativas | a ler |
+| N7 | MongoDB Manual — *Data Modeling*. | https://www.mongodb.com/docs/manual/data-modeling/ | 2026-12-07 | T2.1 (D13): princípios do modelo documental (*data accessed together is stored together*, flexibilidade de esquema, *embedding* vs referências e validação) | a ler |
+
 ## Enunciado e regras
 
 | ID | Referência | Local | Para que serviu | Estado |
