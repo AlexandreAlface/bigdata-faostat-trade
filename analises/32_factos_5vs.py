@@ -10,8 +10,8 @@ Partes: A Volume · B Variedade · C Velocidade · D Veracidade. (O Valor usa di
 Unidades: MiB = 2^20 bytes, GiB = 2^30 bytes; "MB" nas saídas do carregador (RAM) também são 2^20 bytes.
 Números no formato português (ponto nos milhares, vírgula nas casas decimais).
 
-Uso:    .venv/bin/python analises/31_factos_5vs.py
-Saída:  resultados/31_factos_5vs.txt (código 1 se uma conferência falhar ou se um valor não for encontrado)
+Uso:    .venv/bin/python analises/32_factos_5vs.py
+Saída:  resultados/32_factos_5vs.txt (código 1 se uma conferência falhar ou se um valor não for encontrado)
 Ambiente: DUCKDB_MEMORY_LIMIT (omissão 4GB — regra da máquina mais fraca, D12).
 """
 import csv
@@ -26,7 +26,7 @@ import duckdb
 BASE = Path(__file__).resolve().parent.parent
 RES = BASE / "resultados"
 PQ = BASE / "dados" / "processados" / "tm_long.parquet"
-OUT = RES / "31_factos_5vs.txt"
+OUT = RES / "32_factos_5vs.txt"
 MEM = os.environ.get("DUCKDB_MEMORY_LIMIT", "4GB")
 
 out = []
@@ -79,7 +79,7 @@ def tempos(nome):
 
 
 # ---------------------------------------------------------------------------------------------------------------
-out.append("Factos para o capítulo 2 (5 Vs) — contas derivadas das saídas gravadas em resultados/ (script 31)")
+out.append("Factos para o capítulo 2 (5 Vs) — contas derivadas das saídas gravadas em resultados/ (script 32)")
 out.append(f"DuckDB {duckdb.__version__}, memory_limit {MEM}; MiB = 2^20 bytes, GiB = 2^30 bytes")
 out.append("")
 

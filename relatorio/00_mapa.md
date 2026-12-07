@@ -14,7 +14,10 @@ Lido do modelo (`_LEIA-ME.txt`, `01-main-document.tex`, `ipbeja-format.cls`, ver
   os de figuras e de tabelas** — mantêm-se) → capítulos → bibliografia → apêndices → anexos.
 - Cada `\chapter` começa numa página nova com um título de 25 pt: cada capítulo gasta espaço no início (dedução: ~1/3
   de página; medir quando compilar).
-- **Compilar aqui (2026-12-07): falha** — faltam `ebgaramond`, `chngcntr`, `datetime2`/`datetime2-calc`, `biblatex-apa`
+- **Atualização (secção 1, 2026-12-07): compila aqui** com os pacotes instalados e uma linha da classe corrigida para o
+  TeX Live 2026 (`\pt-en`; ver `CONTEXTO.md`, Ambiente). O modelo vazio tem 18 páginas; cada capítulo começa numa página
+  nova e o título ocupa ~metade dela (medido no cap. 2: ~220 palavras na 1.ª página, ~420–480 nas outras).
+- *Antes:* **Compilar aqui (2026-12-07): falha** — faltam `ebgaramond`, `chngcntr`, `datetime2`/`datetime2-calc`, `biblatex-apa`
   (`kpsewhich`). No Fedora: `sudo dnf install texlive-ebgaramond texlive-chngcntr texlive-datetime2
   texlive-datetime2-portuges texlive-tracklang texlive-biblatex-apa`. O LEIA-ME avisa que o Overleaf gratuito pode não
   compilar. Depois de instalado: compilar o modelo tal como está, medir as páginas da parte inicial e as palavras por
@@ -37,7 +40,7 @@ resumo/abstract, índices, bibliografia e apêndices **não contam**). Vale a co
 |---|---|---|---|---|---|
 | Capa, rosto, resumo, abstract, índices | — | ~6 (estimativa; medir) | — | AlexandreAlface (fecho) | modelo por preencher |
 | 1. Introdução (`capitulo1-introducao.tex`) | — | 0,75 | 1 | AlexandreAlface (fecho) | por fazer |
-| 2. Caracterização: 5 Vs + arquitetura Big Data | 30% | **3** | 4,5 | AlexandreAlface | por fazer (#4–#9, #35) |
+| 2. Caracterização: 5 Vs + arquitetura Big Data | 30% | **3** | 4,5 | AlexandreAlface | **escrito** (#4–#9, #35): 4,5 págs. medidas (págs. 10–13 + meia 14); tabela de factos no **Apêndice B** |
 | 3. Modelo NoSQL | 15% | **1,5** | 2,5 | mppc-dev | rascunho no PR #53 — **3.590 palavras (~7 págs.): cortar** |
 | 4. Modelação e implementação MongoDB | 40% | **4** | 6,5 | AlexandreAlface | material pronto (T3.1–T3.13) |
 | 5. Arquitetura distribuída, CAP/BASE | 15% | **1,5** | 2,5 | mppc-dev | por fazer (#26–#29) |
@@ -47,6 +50,8 @@ resumo/abstract, índices, bibliografia e apêndices **não contam**). Vale a co
 | Bibliografia | — | 1,5 | — | AlexandreAlface (T6.3) | por fazer |
 | **Total** | | **20** | **20** | | |
 
+Apêndice B (não conta; decisão de AlexandreAlface, 2026-12-07, para o cap. 2 caber nas 4,5 págs.): tabela dos factos
+medidos do cap. 2, cada número com o seu ficheiro de `resultados/` (`apendices/apendiceB-factos-5vs.tex`).
 Apêndice A (não conta): código completo de CRUD e consultas, tabela C1–C9, documento B2 completo, validador. No texto só
 os excertos que se discutem. Palavras por página: ~450–500 com este formato (estimativa — medir depois de compilar).
 

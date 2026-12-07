@@ -3,172 +3,123 @@
 
 % Orçamento: 4,5 pág. (cenário B: só da Introdução às Conclusões conta para as 20 — relatorio/00_mapa.md)
 % Quem: AlexandreAlface (T1.1–T1.6, T1.8; #4–#9, #35)
-% Números: cada um vem de um ficheiro de resultados/ (Tabela tab:factos); contas derivadas no script 31
-% (analises/31_factos_5vs.py -> resultados/31_factos_5vs.txt). O que não é medição vai marcado com \deducao.
+% Números: cada um vem de um ficheiro de resultados/ (Tabela tab:factos, no apêndice B — não conta para as
+% 20 páginas: AlexandreAlface, 2026-12-07); contas derivadas no script 32
+% (analises/32_factos_5vs.py -> resultados/32_factos_5vs.txt). O que não é medição vai marcado com \deducao.
 \providecommand{\deducao}{\textit{Dedução:}\ }
-\providecommand{\res}[1]{\texttt{#1}}
 
-O conjunto de dados é a \ing{Detailed Trade Matrix} da FAOSTAT \parencite{faostat_tm}: o comércio agrícola
-bilateral declarado por cada país (declarante) com cada parceiro, por produto, sentido (importação ou exportação),
-medida (valor ou quantidade) e ano, de 1986 a 2024, no \ing{release} de 23/12/2025. Caracteriza-se segundo os cinco
-Vs do enunciado \parencite{enunciado_bd}, a partir dos quais se justifica a arquitetura
-(Secção~\ref{sec:arquitetura}). Cada número foi medido com os scripts do repositório e está ligado ao seu ficheiro
-na Tabela~\ref{tab:factos}; o que é raciocínio nosso, e não medição, vem marcado com \textit{Dedução}.
+O conjunto de dados é a \ing{Detailed Trade Matrix} da FAOSTAT \parencite{faostat_tm_2025}: o comércio agrícola
+bilateral declarado por cada país (declarante) com cada parceiro, por produto, sentido, medida (valor ou
+quantidade) e ano, de 1986 a 2024, no \ing{release} de 23/12/2025. Caracteriza-se segundo os cinco Vs do enunciado
+\parencite{brito2026_enunciado}, que justificam a arquitetura (Secção~\ref{sec:arquitetura}). Cada número foi medido
+com os scripts do repositório e a Tabela~\ref{tab:factos} (Apêndice~\ref{ap:factos}) liga-o ao ficheiro onde
+foi gravado; o que é raciocínio nosso vem marcado com \textit{Dedução}.
 
-\begin{table}[!tb]
-\caption{Factos medidos usados neste capítulo e ficheiro de \texttt{resultados/} onde estão gravados}
-\label{tab:factos}
-\scriptsize
-\setlength{\tabcolsep}{3pt}
-\begin{tabular}{@{}l l l@{}}
-\hline\hline
-Facto & Valor & Ficheiro \\
-\hline
-\multicolumn{3}{@{}l}{\textbf{Volume}} \\
-Linhas; CSV $\rightarrow$ Parquet & 52.410.630; 7,91 GiB $\rightarrow$ 404,0 MiB & \res{01\_csv\_para\_parquet}, \res{31} \\
-Linhas (declarantes) em 1986 $\rightarrow$ 2023 & 424.770 (87) $\rightarrow$ 2.202.832 (152) & \res{02\_por\_ano} \\
-B2: documentos; BSON; disco + índices & 3.319.673; 2.249,8 MiB; 446,8 + 160,6 MiB & \res{26\_indices\_…\_inventario} \\
-B2 depois de chegar 2024 & +78,5 MiB de BSON & \res{23\_carregar\_faostat\_trade}, \res{31} \\
-Máquina de 8 GB: RAM; cache; dados + índices & 7,92 GiB; 3.543 MiB; 68,0\% da cache & \res{23\_…\_mppc-dev}, \res{31} \\
-Preparação do B2: aqui; 8 GB; DuckDB a 2 GB & 21,3 s; 317,8 s; falha (3 GB passa) & \res{22\_preparar\_b2\_todos*}, \res{22\_margem\_memoria} \\
-Agrupar em Python (alternativa) & pico de 5.333 MiB & \res{21\_preparacao\_memoria} \\
-\multicolumn{3}{@{}l}{\textbf{Variedade}} \\
-Colunas; unidades da quantidade & 16; t, An, 1000 An, No & \res{00\_inspecao\_inicial}, \res{02\_elementos\_unidades} \\
-Fluxos-ano com t e cabeças; valor sem quantidade & 101.842; 318.128 & \res{03\_validacao\_01\_02} \\
-Toneladas não inteiras; máximo & 39,6\%; 2.579.549.000 t ($>$ int32) & \res{16\_esquema\_campos} \\
-Fluxos com os dois lados declarados & 40,2\% de 18.740.781 & \res{12\_tamanho\_modelos} \\
-\multicolumn{3}{@{}l}{\textbf{Velocidade}} \\
-Declarantes em 2023 / 2024 & 152 / 117 & \res{02\_por\_ano} \\
-2024: documentos tocados; criados; alterados & 996.310 (30,0\%); 55.294; 941.016 & \res{15\_ingestao\_incremental}, \res{23}, \res{31} \\
-Carga de 2024: aqui / 8 GB & 277,0 / 539,0 s & \res{23\_carregar\_faostat\_trade*} \\
-Escrita F1 de 2024 vs inserir tudo (total) & 140,6 vs 116,7 s (283,7 vs 358,6 s) & \res{23\_carregar\_t39\_*}, \res{31} \\
-2.ª corrida igual (amostra de 1\%): F1 / \texttt{\$push} & 0 modificados / 9.973 com 2024 repetido & \res{20\_factos\_preparacao} \\
-Retoma depois de falha do cliente / servidor & cria 1.634.379 / 2.557.879; tudo confere & \res{23\_carregar\_t39\_teste\_*} \\
-Entradas marcadas (\ing{soft delete}) nas cargas reais & 0 & \res{27\_crud\_factos} \\
-\multicolumn{3}{@{}l}{\textbf{Veracidade}} \\
-Flags A / E / I / X; declarantes só com A & 98,74 / 0,64 / 0,35 / 0,27\%; 0 de 195 & \res{02\_perfil}, \res{03\_validacao\_01\_02} \\
-Anos com flags diferentes; flag I em t / valor & 309.328 (1,18\%); 0,709 / 0,0014\% & \res{16\_esquema\_campos}, \res{31} \\
-Quantidades não inteiras; zeros por elemento & 38,75--39,52\%; 11,1--13,6\% & \res{02\_perfil} \\
-Rússia: fluxos de exportação 2021 / 2022--24 & 7.753 / 0 & \res{28\_consultas\_faostat\_trade} \\
-Colômbia, \ing{crude organic material} 2003 / 04 / 05 & 0,2 / 3.570,5 / 221,7 Mt & \res{14\_tendencia\_pre\_pandemia} \\
-\multicolumn{3}{@{}l}{\textbf{Valor}} \\
-Declarantes de Import em todos os anos 2016--23 & 130 (152--162 por ano) & \res{28\_consultas\_faostat\_trade} \\
-Import de 2020, todos os produtos (painel de 97) & +4,2\% em valor; +3,7\% em t & \res{14\_tendencia\_pre\_pandemia} \\
-Exportadores de azeite 2000--05 $\rightarrow$ 2018--23 & 112 $\rightarrow$ 147 & \res{28\_consultas\_faostat\_trade} \\
-Declarantes de Import da Rússia 2021 / 22 / 23 & 150 / 145 / 138 & \res{28\_consultas\_faostat\_trade} \\
-\hline
-\end{tabular}
-\\[2pt]
-{\scriptsize\textit{Nota}: ficheiro = \texttt{resultados/<nome>.txt} (ou \texttt{.csv}); \texttt{31} =
-\texttt{31\_factos\_5vs.txt}, contas derivadas. MiB e GiB são potências de 2. ``Aqui'': 32 GB de RAM; ``8 GB'':
-máquina do outro membro (valores reportados por ele). Tempos indicativos.}
-\end{table}
 
 \section{Volume}
 \label{sec:volume}
 
-O CSV da FAO tem 52.410.630 linhas e 7,91 GiB; em Parquet (colunar, comprimido com zstd) fica com 404,0 MiB, e é
-sobre este ficheiro que se faz a análise e a preparação. O volume cresce: 424.770 linhas em 1986 e 2.202.832 em
-2023, com mais países a declarar (87 e 152) e mais fluxos por país. Na base, as linhas agrupam-se em 3.319.673
-documentos (Capítulo~\ref{cap:impl}): 2.249,8~MiB em BSON, 446,8~MiB no disco e 160,6~MiB de índices; 2024, um
-ano incompleto, acrescentou 78,5~MiB.
+O CSV da FAO tem 52.410.630 linhas e 7,91 GiB; em Parquet (colunar, com zstd) fica com 404,0 MiB. O volume cresce:
+424.770 linhas em 1986 e 2.202.832 em 2023, com mais países a declarar (87 e 152) e mais fluxos por país. Na base,
+as linhas agrupam-se em 3.319.673 documentos (Capítulo~\ref{cap:impl}): 2.249,8~MiB em BSON, 446,8~MiB no disco e
+160,6~MiB de índices; 2024, um ano incompleto, acrescentou 78,5~MiB.
 
 Em absoluto, este volume cabe num portátil; o que o torna exigente é a máquina mais fraca do grupo (8 GB de RAM),
 pela qual se escolheu cada passo pesado. O CSV ocupa quase toda a sua memória (7,91 de 7,92 GiB); agrupar as linhas
-em Python chega a um pico de 5.333 MiB; o DuckDB faz o mesmo com um limite de 3 GB (falha com 2 GB), em 317,8 s
-nessa máquina contra 21,3 s numa de 32 GB. Os dados da base, descomprimidos como ficam na cache
-\parencite{mongodb_wiredtiger}, e os índices somam 68\% da cache do WiredTiger dessa máquina.
+em Python chega a 5.333 MiB; o DuckDB faz o mesmo com um limite de 3 GB (falha com 2 GB); com 4 GB leva 317,8 s nessa
+máquina, contra 21,3 s numa de 32 GB. Os dados, descomprimidos como ficam na cache \parencite{mongodb_wiredtiger}, e os
+índices somam 68\% da cache do WiredTiger dessa máquina.
 \deducao o Volume obriga a nunca ler os dados de uma vez para a memória, mas ainda não obriga a distribuir.
 
 \section{Variedade}
 \label{sec:variedade}
 
-O esquema é uniforme: 16 colunas, iguais em todos os anos. A variedade está no conteúdo. A quantidade vem em quatro
-unidades (toneladas, cabeças, milhares de cabeças e número, este só para abelhas): 101.842 fluxos-ano têm toneladas
-e cabeças, e 318.128 valores não têm quantidade. Países e produtos têm dois códigos cada (FAO e M49; FAO e CPC), com
-zeros iniciais e códigos \texttt{F…} da FAO no lugar do CPC; os nomes nas linhas só diferem dos das listas de códigos
-na pontuação. 39,6\% das toneladas têm casas decimais e o máximo passa o limite do int32. Por fim, o mesmo fluxo
-pode ser declarado pelos dois países: só 40,2\% dos 18.740.781 fluxos (exportador, importador, produto, ano) têm os
-dois lados.
-\deducao a Variedade é baixa na estrutura e alta no significado, e resolve-se no modelo (Capítulo~\ref{cap:impl}):
-quantidade com uma chave por unidade, códigos nos documentos e nomes em coleções de referência.
+O esquema é uniforme (16 colunas, iguais em todos os anos); a variedade está no conteúdo. A quantidade vem em quatro
+unidades (toneladas, cabeças, milhares de cabeças e número, só para abelhas): 101.842 fluxos-ano têm toneladas e
+cabeças, e 318.128 valores não têm quantidade. Países e produtos têm dois códigos (FAO e M49; FAO e CPC), com zeros
+iniciais e códigos \texttt{F…} da FAO em vez do CPC; os nomes só diferem das listas de códigos na pontuação.
+39,6\% das toneladas têm casas decimais e o máximo passa o int32. O mesmo fluxo pode vir dos dois países: só 40,2\%
+dos 18.740.781 fluxos (exportador, importador, produto, ano) têm os dois lados.
+\deducao a Variedade é baixa na estrutura e alta no significado; resolve-se no modelo (Capítulo~\ref{cap:impl}):
+uma chave por unidade, códigos nos documentos e nomes em coleções de referência.
 
 \section{Velocidade e medida proposta}
 \label{sec:velocidade}
 
-\textbf{Limitação.} A FAO publica a matriz por lotes: um \ing{release} completo em dezembro de cada ano desde 2020
-(mais um em agosto de 2020 e dois em dezembro de 2023) e revisões em 2018, 2019, 2022 e 2023, algumas sobre anos
-antigos \parencite{faostat_historico}. O release de 23/12/2025 traz dados até 2024, com cerca de um ano de atraso,
-e o último ano chega incompleto (117 declarantes, contra 152 em 2023). A Velocidade é baixa e anual — a limitação
-para a qual a docente pediu medidas.
+\textbf{Limitação.} A FAO publica por lotes: um \ing{release} completo em dezembro de cada ano desde 2020 (mais um
+em agosto de 2020 e dois em dezembro de 2023) e revisões ou atualizações parciais em 2018, 2019, 2022 e 2023, algumas sobre anos antigos
+\parencite{faostat_update_history}. O release de 23/12/2025 traz dados até 2024 (cerca de um ano de atraso), e o
+último ano chega incompleto: 117 declarantes, contra 152 em 2023.
 
 \textbf{Medida proposta e implementada: ingestão incremental idempotente por release} (registo de decisões, D2 e
 D12). Cada release prepara-se só para os anos que traz. O carregador escreve cada documento com uma atualização em
-\ing{pipeline} (F1), que retira da lista os anos que chegam e junta os novos (\texttt{\$filter} +
-\texttt{\$concatArrays}), com \ing{upsert} pela chave única \parencite{mongodb_pipeline_updates,mongodb_updateone}:
-o mesmo passo serve um ano novo e a revisão de um ano antigo, e é atómico por documento
-\parencite{mongodb_atomicidade}. Cada ano guarda a carga que o escreveu (\texttt{load\_id}) e a coleção
-\texttt{loads} guarda o release, os anos, o sha256 dos ficheiros e as horas. Uma carga terminada não se repete; uma
-interrompida corre outra vez. Um valor que deixe de vir num release completo é marcado, não apagado
-(\ing{soft delete}).
+\ing{pipeline} (F1) que retira da lista os anos que chegam e junta os novos (\texttt{\$filter} +
+\texttt{\$concatArrays}), com \ing{upsert} pela chave única \parencite{mongodb_update_pipeline,mongodb_updateone}:
+o mesmo passo serve um ano novo e a revisão de um antigo, e é atómico por documento \parencite{mongodb_atomicity}.
+Cada ano guarda a carga que o escreveu (\texttt{load\_id}); a coleção \texttt{loads} guarda o release, os anos e o
+sha256 dos ficheiros. Uma carga já terminada (mesmo release e anos) só verifica, sem escrever; uma interrompida
+corre outra vez. Um valor que deixe de vir
+num release completo é marcado, não apagado (\ing{soft delete}).
 
-\textbf{O que foi medido.} A chegada de 2024 tocou 996.310 documentos da base (30,0\%): criou 55.294 e alterou
+\textbf{O que foi medido.} A chegada de 2024 tocou 996.310 documentos (30,0\% da base): criou 55.294 e alterou
 941.016, em 277,0 s (539,0 s na máquina de 8 GB), com as medidas escritas iguais às linhas de 2024 do Parquet.
-Corrida duas vezes, a F1 não modificou nada; com \texttt{\$push}, 9.973 documentos ficaram com 2024 repetido. Com o
-cliente parado e com o servidor morto a meio da carga, a nova corrida criou só o que faltava e todas as verificações
-bateram. O \ing{soft delete} não tem nenhum caso real (há um só release); demonstra-se com uma ausência simulada
+Corrida duas vezes numa amostra de 1\%, a F1 não modificou nada na segunda; com \texttt{\$push}, 9.973 documentos
+ficaram com 2024 repetido. Com o
+cliente parado ou o servidor morto a meio da carga, a nova corrida criou só o que faltava e as verificações bateram.
+O \ing{soft delete} não tem nenhum caso real (há um só release) e demonstra-se com uma ausência simulada
 (Capítulo~\ref{cap:impl}).
 
-\textbf{O que a medida não faz.} Não é mais rápida: na mesma máquina, escrever os 996.310 documentos de 2024 com a F1
-levou 140,6 s, mais do que inserir a base inteira numa coleção vazia (116,7 s); no total, 283,7 s contra 358,6 s.
-Não reduz o atraso da FAO, só o da ingestão. E a demonstração (1986--2023 e depois 2024, com dados reais) não
-reproduz a história das publicações, porque os anos antigos já vêm revistos.
-\deducao o ganho é a correção: repetir ou retomar uma carga não duplica, cada valor sabe de que release veio e a
-base não é apagada para recarregar. Na Fase 2, com um \ing{replica set}, os \ing{Change Streams}
+\textbf{O que a medida não faz.} Não é mais rápida: na mesma máquina, a F1 escreveu os 996.310 documentos de 2024 em
+140,6 s, mais do que inserir a base inteira numa coleção vazia (116,7 s); no total, 283,7 s contra 358,6 s. Não
+reduz o atraso da FAO, só o da ingestão; e a demonstração (1986--2023, depois 2024) não reproduz a história das
+publicações, porque os anos antigos já vêm revistos.
+\deducao o ganho é a correção: repetir ou retomar não duplica, cada valor sabe de que release veio e a base não é
+apagada para recarregar. Na Fase 2, com um \ing{replica set}, os \ing{Change Streams}
 \parencite{mongodb_changestreams} podem regenerar a coleção derivada dos dados espelhados durante a carga.
 
 \section{Veracidade}
 \label{sec:veracidade}
 
-Cada valor traz uma flag: 98,74\% são oficiais (A); os outros são estimados (E), imputados pela agência que recebe
-os dados (I) ou de uma organização externa (X), e nenhum dos 195 declarantes tem só flags A. A flag é de cada
-medida: em 309.328 anos o valor e a quantidade têm flags diferentes, e a imputação quase só atinge as quantidades
-(0,709\% das toneladas, 0,0014\% dos valores). A FAO diz que as quantidades estão arredondadas à tonelada
-\parencite{fao_tm_notas}, mas cerca de 39\% têm casas decimais. Entre 11\% e 14\% das linhas valem zero, e a falta de
-uma linha não é um zero. Os dois lados de um fluxo não estão reconciliados: exportações FOB, importações CIF, com
-10\% a 35\% de diferença \parencite{fao_tm_notas}. Há países que deixam de declarar (a Rússia, desde 2022) e
-quantidades implausíveis (a Colômbia exporta 3.570,5 Mt de \ing{crude organic material n.e.c.} em 2004, contra
-0,2 Mt em 2003).
+98,74\% dos valores são oficiais (flag A); os outros são estimados (E), imputados pela agência que recebe os dados
+(I) ou de uma organização externa (X), e nenhum dos 195 declarantes tem só flags A. A flag é de cada medida: em
+309.328 anos o valor e a quantidade têm flags diferentes, e a imputação quase só atinge as quantidades (0,709\% das
+toneladas, 0,0014\% dos valores). A FAO diz que as quantidades estão arredondadas à tonelada
+\parencite{fao_tm_notes_2015}, mas cerca de 39\% têm casas decimais. Entre 11\% e 14\% das linhas valem zero, e a
+falta de uma linha não é um zero. Os dois lados de um fluxo não estão reconciliados: exportações FOB, importações
+CIF, com 10\% a 35\% de diferença \parencite{fao_tm_notes_2015}. Há países que deixam de declarar (a Rússia, desde
+2022) e quantidades implausíveis (a Colômbia exporta 3.570,5 Mt de \ing{crude organic material n.e.c.} em 2004,
+contra 0,2 Mt em 2003).
 \deducao a base não corrige valores: guarda a flag de cada medida, nunca soma importações com exportações nem
-unidades diferentes, e as conclusões constatam factos, sem atribuir causas.
+unidades diferentes, e as conclusões constatam factos, sem causas.
 
 \section{Valor}
 \label{sec:valor}
 
 O valor está nas três perguntas que guiam o modelo. \textbf{P1 (pandemia):} impacto de 2020 no comércio alimentar e
-tempo de recuperação. Só 130 países declaram importações em todos os anos de 2016 a 2023 (152 a 162 em cada ano), o
-que obriga a um painel constante; e, com todos os produtos, as importações de 2020 não caíram (+4,2\% em valor,
-+3,7\% em toneladas): a resposta depende do subconjunto alimentar. \textbf{P2 (nichos de Portugal):} produtos em que
+tempo de recuperação. Só 130 países declaram importações em todos os anos de 2016 a 2023 (152 a 162 em cada ano),
+o que obriga a um painel constante; e, com todos os produtos e o painel de 97 países de 2010--2023, as importações
+de 2020 não caíram (+4,2\% em valor, +3,7\% em toneladas): a resposta depende do subconjunto alimentar. \textbf{P2 (nichos de Portugal):} produtos em que
 Portugal entrou ou saiu do top 5 mundial de exportadores com vantagem comparativa revelada (RCA $>$ 1)
-\parencite{balassa1965}, em blocos de seis anos de 2000 a 2023; no azeite, os exportadores passaram de 112 para 147.
-\textbf{P3 (Rússia):} para onde foram as exportações agrícolas russas depois de 2022? Sem declarações russas, só os
-parceiros respondem: 150 declararam importações da Rússia em 2021, 145 em 2022 e 138 em 2023.
+\parencite{balassa1965}, em blocos de seis anos de 2000 a 2023; no azeite, os exportadores passaram de 112 para
+147. \textbf{P3 (Rússia):} para onde foram as exportações agrícolas russas depois de 2022? Sem declarações russas,
+respondem os parceiros: 150 declararam importações da Rússia em 2021, 145 em 2022 e 138 em 2023.
 \deducao o Valor nasce também da Veracidade: a P3 só existe graças aos dados espelhados. A Fase 1 entrega a base e
 as consultas que encontram os documentos de cada pergunta; as respostas, com agregações, são da Fase 2.
 
 \section{Porque uma arquitetura Big Data}
 \label{sec:arquitetura}
 
-Nenhum V, sozinho, faria deste conjunto um caso de Big Data; juntos, pedem uma arquitetura em lote com cinco
-camadas (Figura~\ref{fig:arquitetura}): aquisição (ficheiros da FAO e o seu sha256), armazenamento colunar
-(Parquet), preparação (DuckDB), serviço (MongoDB) e consumo (CRUD e consultas). O \textbf{Volume}, medido contra a
-máquina de 8 GB, impede ler o CSV para a memória: o trabalho pesado faz-se num motor que processa fora da memória
-com um limite fixo (DuckDB, 4 GB), e o Python só orquestra. A \textbf{Velocidade} pede a ingestão incremental,
-idempotente e rastreável da Secção~\ref{sec:velocidade}. A \textbf{Veracidade} pede que a origem de cada número se
-mantenha (sha256, flag de cada medida, carga de cada ano) e que cada carga seja verificada (medidas no MongoDB
-iguais às linhas do Parquet). A \textbf{Variedade} e o \textbf{Valor} pedem um modelo de documentos desenhado para
-as perguntas, com índices para os seus filtros.
-\deducao não é preciso processar em fluxo contínuo (\ing{streaming}), porque os dados mudam uma vez por ano; a
+A arquitetura implementada é em lote, com cinco camadas (Figura~\ref{fig:arquitetura}): aquisição (ficheiros da
+FAO e o seu sha256), armazenamento colunar (Parquet), preparação (DuckDB), serviço (MongoDB) e consumo (CRUD e
+consultas). Cada camada responde a um V. O \textbf{Volume}, medido contra a máquina de 8 GB, impede ler o CSV para a
+memória: o trabalho pesado faz-se no DuckDB com um limite de memória fixo (4 GB; passa com 3), e o Python só
+orquestra. A \textbf{Velocidade} pede a ingestão incremental e
+idempotente da Secção~\ref{sec:velocidade}. A \textbf{Veracidade} pede que a origem de cada número se mantenha
+(sha256, flag de cada medida, carga de cada ano) e que cada carga seja verificada contra o Parquet. A
+\textbf{Variedade} e o \textbf{Valor} pedem um modelo de documentos desenhado para as perguntas, com índices para os
+seus filtros.
+\deducao nenhum V, sozinho, faria deste conjunto um caso de Big Data; juntos, justificam a arquitetura. Não é
+preciso processar em fluxo contínuo (\ing{streaming}), porque os dados mudam uma vez por ano; a
 distribuição (replicação e particionamento) discute-se no Capítulo~\ref{cap:cap}.
 
 \begin{figure}[!htb]
@@ -178,7 +129,7 @@ caminho de cada release novo (Velocidade); a tracejado, a Fase 2}
 \label{fig:arquitetura}
 \begin{tikzpicture}[
   font=\scriptsize,
-  caixa/.style={draw, rounded corners=2pt, align=center, minimum height=1.2cm, text width=2.75cm,
+  caixa/.style={draw, rounded corners=2pt, align=center, minimum height=1.1cm, text width=2.75cm,
                 inner sep=2pt, fill=gray!7},
   base/.style={caixa, fill=blue!7},
   fase2/.style={caixa, dashed, fill=white, text=black!65},
@@ -190,25 +141,23 @@ caminho de cada release novo (Velocidade); a tracejado, a Fase 2}
 ]
 \node[base] (fao) {\textbf{FAOSTAT}\\ \ing{Detailed Trade Matrix}\\ zips + sha256\\ release anual (dez.)};
 \node[caixa, right=of fao] (p01) {\textbf{01} CSV $\rightarrow$ Parquet\\ (DuckDB)\\ 7,91 GiB $\rightarrow$ 404 MiB};
-\node[caixa, right=of p01] (p22) {\textbf{22} Preparação\\ DuckDB, limite 4 GB:\\ tipos, \texttt{1000 An}, agrupar;\\
+\node[caixa, right=of p01] (p22) {\textbf{22} Preparação\\ (DuckDB, até 4 GB)\\ converte e agrupa;\\
                                     intermédio + manifesto};
 \node[caixa, right=of p22] (p23) {\textbf{23} Carregador\\ 1.ª carga: \texttt{insert\_many}\\ release novo: F1\\
                                     \texttt{loads} + verificações};
-\node[base, below=0.7cm of p23] (mdb) {\textbf{MongoDB} \texttt{faostat\_trade}\\ \texttt{trade\_flows} (B2),
+\node[base, below=0.75cm of p23] (mdb) {\textbf{MongoDB} \texttt{faostat\_trade}\\ \texttt{trade\_flows} (B2),
                                     \texttt{countries}, \texttt{items}, \texttt{flags}, \texttt{loads}; 4 índices};
 \node[caixa, left=of mdb] (crud) {\textbf{27 / 28}\\ CRUD e consultas\\ (filtros de P1, P2, P3)};
-\node[fase2, left=of crud] (agr) {\textbf{Fase 2}\\ agregações P1--P3\\ e visualizações};
-\node[caixa, below=of mdb] (bak) {\textbf{Backup}\\ \texttt{mongodump} depois\\ de cada carga};
-\node[fase2, left=of bak] (rs) {\textbf{Fase 2}\\ \ing{replica set}, \ing{sharding};\\ \ing{Change Streams}
-                                    $\rightarrow$ coleção C};
+\node[fase2, left=of crud] (f2) {\textbf{Fase 2}: agregações,\\ visualizações; \ing{replica set},\\ \ing{sharding},
+                                    \ing{Change Streams}};
+\node[caixa, left=of f2] (bak) {\textbf{Backup}\\ \texttt{mongodump} depois\\ de cada carga};
 \draw[seta] (fao) -- (p01);
 \draw[seta] (p01) -- (p22);
-\draw[vel] (p22) -- node[rotulo, above=1pt]{anos do\\ release} (p23);
+\draw[vel] (p22) -- (p23);
 \draw[vel] (p23) -- node[rotulo, right=2pt]{substitui ou acrescenta\\ cada ano (idempotente)} (mdb);
 \draw[seta] (mdb) -- (crud);
-\draw[f2] (crud) -- (agr);
-\draw[seta] (mdb) -- (bak);
-\draw[f2] (mdb.south west) -- (rs.north east);
+\draw[f2] (crud) -- (f2);
+\draw[seta] (mdb.south) -- ++(0,-0.3) -| (bak.south);
 \draw[vel] (fao.north) -- ++(0,0.32) -| node[rotulo, pos=0.25, above=1pt]{release novo: o mesmo caminho, só com
   os anos que traz} (p22.north);
 \end{tikzpicture}

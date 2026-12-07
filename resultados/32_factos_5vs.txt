@@ -1,4 +1,4 @@
-Factos para o capítulo 2 (5 Vs) — contas derivadas das saídas gravadas em resultados/ (script 31)
+Factos para o capítulo 2 (5 Vs) — contas derivadas das saídas gravadas em resultados/ (script 32)
 DuckDB 2.0.1, memory_limit 4GB; MiB = 2^20 bytes, GiB = 2^30 bytes
 
 ######## A. Volume

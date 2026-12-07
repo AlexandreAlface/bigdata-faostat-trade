@@ -712,6 +712,8 @@ Estados: **em aberto** · **decidida** · **revista** (nunca apagar uma decisão
     `$group`, G51) — escolha (b) de AlexandreAlface; a ressalva do ponto 1 fica mais precisa (as projeções usam expressões de
     agregação, G52, e o CRUD da T3.12 já usa `aggregate()`; a fronteira é "sem *pipeline* analítica que responda a P1–P3");
     os tempos citados passam a ser os da corrida gravada (antes eram os da 1.ª corrida — erro do tutor); 71 conferências.
+- *Correção de unidade (2026-12-07, secção 1 — script 32; sem decisão nova):* na revisão de 2026-12-06 (ponto 3, V3), o
+  pico de "Python a agrupar" é **5.333 MiB = 5,2 GiB** (`resultados/21_preparacao_memoria.txt`, V6), não "5,3 GiB".
 
 ---
 
@@ -756,3 +758,4 @@ Estados: **em aberto** · **decidida** · **revista** (nunca apagar uma decisão
 | 2026-12-07 | Fontes G41–G54 lidas pelo grupo → "verificada" em `REFERENCIAS.md` (segundo AlexandreAlface); as menções "(a ler)" nas revisões acima ficam como histórico |
 | 2026-12-07 | T5.3 (sem proposta paralela; mppc-dev revê): D10 revista sem decisão nova — C4 147× mais rápida com o `flow_item`, C1 1,75× mais lenta com ele (só o prefixo `flow`; 0 planos rejeitados), C9 `COLLSCAN` 2,6 s; proposta do tutor: sem `hint` na C1, C4 como exemplo principal no relatório; script 29 |
 | 2026-12-07 | T5.3: propostas do tutor confirmadas por AlexandreAlface ("sim, todas") — sem `hint` na C1; C4 exemplo principal no relatório, P1a do 26 a medição que justificou o índice, C1 contra-exemplo |
+| 2026-12-07 | Secção 1 (T1.1–T1.6, T1.8; #4–#9, #35), AlexandreAlface: **sem decisão nova** — cap. 2 em LaTeX (5 Vs, Velocidade = D2/D12 implementada e medida, arquitetura, diagrama TikZ); correção de unidade na D12 (5.333 MiB = 5,2 GiB); medido (script 32): a carga incremental de 2024 **não é mais rápida** do que recarregar tudo (escrita 140,6 vs 116,7 s); tabela de factos no apêndice B (formato do relatório — `relatorio/00_mapa.md`) |
