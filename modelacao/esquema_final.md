@@ -63,7 +63,8 @@ Regras que os tipos não mostram:
 - **Janela de anos nas consultas:** sempre `years: {$elemMatch: {year: {$gte: a, $lte: b}}}` — sem `$elemMatch` cada
   limite pode ser cumprido por um ano diferente (P1 de cereais: +354 documentos errados; script 26, G44).
 - **Compressor:** a `trade_flows` é criada com **zstd** (D11, revisão T3.9): 465,1 MiB no disco em vez de 802,4 com
-  snappy; base `faostat_trade` com 604,7 MiB de disco + índices (T3.9).
+  snappy; base `faostat_trade` com 604,7 MiB de disco + índices (T3.9); **607,3 MiB** com o 4.º índice `flow_item` (T3.11,
+  `resultados/26_indices_faostat_trade_inventario.txt`).
 
 ### 1.2 O que cada pergunta faz com cada campo
 

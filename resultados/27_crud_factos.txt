@@ -1,5 +1,6 @@
 ====================================================================================================
-T3.12 parte A — 2026-12-07T16:00:01+00:00 · MongoDB 8.0.38 · protótipo faostat_trade_proto · base completa faostat_trade (só lida)
+T3.12 parte A — 2026-12-07T16:35:41+00:00 · MongoDB 8.0.38 · protótipo faostat_trade_proto · base completa faostat_trade (só lida)
+(saída: resultados/27_crud_factos.txt)
 
 == A1. Estado das bases
   faostat_trade_proto: 33,860 documentos, 302,816 entradas (documento + ano); marcadas (years.removed_in_load_id): 0
@@ -11,17 +12,17 @@ T3.12 parte A — 2026-12-07T16:00:01+00:00 · MongoDB 8.0.38 · protótipo faos
 
 == A2. A regra do soft delete aplicada às cargas reais (só contar; nada é marcado)
   regra: release full; ano em years_loaded; load_id ≠ esta carga; ainda sem marca; no subconjunto da carga
-  faostat_trade_proto load 1 (anos 1986–2023): 0 documentos, 0 entradas a marcar; procurar = IXSCAN(declarante_flow), 0.04 s (indicativo)
+  faostat_trade_proto load 1 (anos 1986–2023): 0 documentos, 0 entradas a marcar; procurar = IXSCAN(declarante_flow), 0.05 s (indicativo)
   faostat_trade_proto load 2 (anos 2024–2024): 0 documentos, 0 entradas a marcar; procurar = IXSCAN(declarante_flow), 0.06 s (indicativo)
-  faostat_trade load 1 (anos 1986–2023): 0 documentos, 0 entradas a marcar; procurar = COLLSCAN, 3.76 s (indicativo)
-  faostat_trade load 2 (anos 2024–2024): 0 documentos, 0 entradas a marcar; procurar = COLLSCAN, 2.21 s (indicativo)
+  faostat_trade load 1 (anos 1986–2023): 0 documentos, 0 entradas a marcar; procurar = COLLSCAN, 3.81 s (indicativo)
+  faostat_trade load 2 (anos 2024–2024): 0 documentos, 0 entradas a marcar; procurar = COLLSCAN, 2.18 s (indicativo)
 
 == A3. Documentos de Portugal (174) no protótipo, pela história
   só 2024                      889
   2024 + anos anteriores    13,526
   sem 2024                  19,445
   documentos com 1 só ano (qualquer) 9,217; com 39 anos 685
-  por sentido: {'Export': 20086, 'Import': 13774}
+  por sentido: {'Import': 13774, 'Export': 20086}
   regra fixa (como os exemplos do 23): o de maior valor em 2024
   X (criado pela carga 2, só 2024): Portugal (174) -> Denmark (54), Raw cane or beet sugar (centrifugal only) (162), Export: 1 anos (2024–2024); 2024 = {'year': 2024, 'quantity': {'t': 20553.38}, 'value_1000usd': 12885, 'load_id': 2}
   Y (alterado pela carga 2):        Portugal (174) -> Spain (203), Olive oil (261), Export: 39 anos (1986–2024); 2024 = {'year': 2024, 'quantity': {'t': 128105.7}, 'value_1000usd': 819843, 'load_id': 2}
@@ -29,12 +30,12 @@ T3.12 parte A — 2026-12-07T16:00:01+00:00 · MongoDB 8.0.38 · protótipo faos
 == A4. explain das leituras por chave (executionStats)
   faostat_trade_proto
     R chave natural de Y {'reporter_code': 174, 'partner_code': 203, 'item_code': 261, 'flow': 'Export'}: FETCH <- IXSCAN(chave_unica); chaves 1, documentos examinados 1, devolvidos 1, 0 ms
-    R Portugal Export: FETCH <- IXSCAN(declarante_flow); chaves 20,086, documentos examinados 20,086, devolvidos 20,086, 13 ms
-    R Portugal Export com 2024 em vigor ($elemMatch): FETCH <- IXSCAN(declarante_flow); chaves 20,086, documentos examinados 20,086, devolvidos 8,783, 34 ms
+    R Portugal Export: FETCH <- IXSCAN(declarante_flow); chaves 20,086, documentos examinados 20,086, devolvidos 20,086, 14 ms
+    R Portugal Export com 2024 em vigor ($elemMatch): FETCH <- IXSCAN(flow_item); chaves 20,086, documentos examinados 20,086, devolvidos 8,783, 49 ms
   faostat_trade
     R chave natural de Y {'reporter_code': 174, 'partner_code': 203, 'item_code': 261, 'flow': 'Export'}: FETCH <- IXSCAN(chave_unica); chaves 1, documentos examinados 1, devolvidos 1, 0 ms
     R Portugal Export: FETCH <- IXSCAN(declarante_flow); chaves 20,086, documentos examinados 20,086, devolvidos 20,086, 25 ms
-    R Portugal Export com 2024 em vigor ($elemMatch): FETCH <- IXSCAN(declarante_flow); chaves 20,086, documentos examinados 20,086, devolvidos 8,783, 47 ms
+    R Portugal Export com 2024 em vigor ($elemMatch): FETCH <- IXSCAN(declarante_flow); chaves 20,086, documentos examinados 20,086, devolvidos 8,783, 46 ms
 
 == A5. Base temporária t312_teste: validador e índice único da D11; cópia de X e Y (dados reais)
   antes: 2 documentos, 40 entradas em vigor
@@ -53,4 +54,4 @@ T3.12 parte A — 2026-12-07T16:00:01+00:00 · MongoDB 8.0.38 · protótipo faos
   inserir outro documento com a chave natural de Y: recusado (código 11000, índice chave_unica)
   valor de 2024 de Y escrito como double (819843.0, como vem do Parquet): recusado (código 121)
 
-Fim: 2026-12-07T16:00:32+00:00
+Fim: 2026-12-07T16:36:12+00:00

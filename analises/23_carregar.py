@@ -66,7 +66,7 @@ import pyarrow.parquet as pq
 from pymongo import MongoClient, ReplaceOne
 from pymongo.errors import BulkWriteError, ConnectionFailure, DuplicateKeyError, OperationFailure
 
-from b2_operacoes import CAMPOS_CHAVE, documento, marcar_removidos, op_f1  # T3.12 (★1 A): o mesmo código no 27
+from b2_operacoes import CAMPOS_CHAVE, EM_VIGOR, documento, marcar_removidos, op_f1  # T3.12 (★1 A): o mesmo código no 27
 
 BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 VAL = os.path.join(BASE, "modelacao", "T3.5_propostas", "AlexandreAlface_validadores.json")
@@ -250,12 +250,17 @@ def mesma_chave(c):
 
 
 # ---------------- funções de verificação ----------------
-def contar(filtro_load=None):
-    """Contagens do B2 comparáveis com o manifesto; filtro_load = só as entradas desse load_id."""
+def contar(filtro_load=None, so_em_vigor=False):
+    """Contagens do B2 comparáveis com o manifesto; filtro_load = só as entradas desse load_id; so_em_vigor = sem as
+    entradas marcadas pelo soft delete, filtradas POR ENTRADA (D11 revista na T3.12; --conferir-estado)."""
     m_doc = {"years.load_id": filtro_load} if filtro_load else {}
+    if so_em_vigor:
+        m_doc = {"years": {"$elemMatch": EM_VIGOR}}
     pipe = ([{"$match": m_doc}] if m_doc else []) + [{"$unwind": "$years"}]
     if filtro_load:
         pipe.append({"$match": {"years.load_id": filtro_load}})
+    if so_em_vigor:
+        pipe.append({"$match": {f"years.{k}": v for k, v in EM_VIGOR.items()}})
 
     def tem(campo):
         return {"$sum": {"$cond": [{"$ne": [{"$type": f"$years.{campo}"}, "missing"]}, 1, 0]}}
@@ -369,16 +374,17 @@ def verificar(load_id, carga_da_vez, ids_loads):
                       "years.quantity", "years.quantity.t",
                       "years.quantity.head", "years.quantity.number", "years.flag_value", "years.flag_t",
                       "years.flag_head", "years.flag_number")]}),
-              "load_id que não existe na loads": len(set(tf.distinct("years.load_id")) - ids_loads),
-              # T3.12: a marca do soft delete aponta para uma carga que existe e é posterior à que escreveu a entrada
-              "removed_in_load_id que não existe na loads": len(set(tf.distinct("years.removed_in_load_id"))
-                                                                - ids_loads),
-              "entrada marcada pela sua carga ou por uma anterior": next(tf.aggregate([
-                  {"$match": {"years.removed_in_load_id": {"$exists": True}}}, {"$unwind": "$years"},
-                  # o $exists é preciso: no $expr um campo ausente compara como menor do que qualquer número
-                  {"$match": {"years.removed_in_load_id": {"$exists": True},
-                              "$expr": {"$lte": ["$years.removed_in_load_id", "$years.load_id"]}}},
-                  {"$count": "n"}]), {"n": 0})["n"]}
+              "load_id que não existe na loads": len(set(tf.distinct("years.load_id")) - ids_loads)}
+    # T3.12: a marca do soft delete aponta para uma carga que existe e é posterior à que escreveu a entrada.
+    # Sem nenhuma marca (o caso normal) o 2.º teste não corre: poupa uma leitura da coleção (revisão do PR #52).
+    marcas = set(tf.distinct("years.removed_in_load_id"))
+    orfaos["removed_in_load_id que não existe na loads"] = len(marcas - ids_loads)
+    orfaos["entrada marcada pela sua carga ou por uma anterior"] = 0 if not marcas else next(tf.aggregate([
+        {"$match": {"years.removed_in_load_id": {"$exists": True}}}, {"$unwind": "$years"},
+        # o $exists é preciso: no $expr um campo ausente compara como menor do que qualquer número
+        {"$match": {"years.removed_in_load_id": {"$exists": True},
+                    "$expr": {"$lte": ["$years.removed_in_load_id", "$years.load_id"]}}},
+        {"$count": "n"}]), {"n": 0})["n"]
     idx = tf.index_information()
     orfaos["índice único em falta"] = int(not idx.get("chave_unica", {}).get("unique", False))
     orfaos["índice declarante_flow em falta"] = int("declarante_flow" not in idx)
@@ -400,22 +406,26 @@ def conferir_estado(pasta):
     p(f"\n== --conferir-estado: base inteira vs manifesto de {rel(os.path.abspath(pasta))} "
       f"(anos {m2['years'][0]}–{m2['years'][-1]})")
     t = time.time()
-    obtido = contar(None)
+    marcadas = tf.count_documents({"years.removed_in_load_id": {"$exists": True}})
+    if marcadas:
+        p(f"  AVISO: {marcadas:,} documentos com entradas marcadas (soft delete) — contam-se só as entradas em vigor "
+          f"(D11 revista, T3.12); um manifesto descreve um release, e as marcadas são valores que ele já não traz.")
+    obtido = contar(None, so_em_vigor=True)
     cronometrar("--conferir-estado", t)
-    return comparar("base inteira", {k: m2["expected"][k] for k in obtido}, obtido)
+    return comparar("base inteira (entradas em vigor)", {k: m2["expected"][k] for k in obtido}, obtido)
 
 
 def tabela_loads():
     p("\n== loads")
     p(f"  {'_id':>3} {'anos':<11} {'decl.':>5} {'release':<10} {'tipo':<5} {'início (UTC)':<19} {'fim (UTC)':<19} "
-      f"{'antes':>9} {'lidos':>9} {'criados':>9} {'alterados':>9}")
+      f"{'antes':>9} {'lidos':>9} {'criados':>9} {'alterados':>9} {'removidas':>9}")
     for c in loads.find({}, sort=[("_id", 1)]):
         y = c["years_loaded"]
         p(f"  {c['_id']:>3} {f'{y[0]}–{y[-1]}':<11} {c.get('reporter_code') or 'todos':>5} "
           f"{c['release']:%Y-%m-%d} {c['release_type']:<5} {c['started_at']:%Y-%m-%d %H:%M:%S} "
           f"{c['finished_at'].strftime('%Y-%m-%d %H:%M:%S') if 'finished_at' in c else '(não terminou)':<19} "
           f"{c.get('docs_before', '-'):>9} {c.get('rows_read', '-'):>9} {c.get('docs_created', '-'):>9} "
-          f"{c.get('docs_updated', '-'):>9}")
+          f"{c.get('docs_updated', '-'):>9} {c.get('entries_removed', '-'):>9}")
 
 
 def resumo_doc(d, ultimos=4):
@@ -548,7 +558,12 @@ p(f"lidos {lidos:,} documentos; " + (f"inseridos {inseridos:,}" if forma == "ins
 
 # ---------------- 6c. Soft delete (T3.12) ----------------
 t = time.time()
-entries_removed = marcar_removidos(tf, loads.find_one({"_id": load_id}))
+try:
+    entries_removed = marcar_removidos(tf, loads.find_one({"_id": load_id}))
+except ConnectionFailure as e:  # como no passo 6 (T3.9-R11); revisão do PR #52
+    p(f"LIGAÇÃO PERDIDA no soft delete ({type(e).__name__}: {str(e)[:160]}).")
+    sair(1, "FALHA: o MongoDB deixou de responder; a carga fica sem finished_at (correr outra vez -> retoma com F1 "
+            "e o soft delete corre outra vez, idempotente).")
 fase("6c. soft delete", t)
 p(f"Soft delete (D12, ponto 8): " + (f"release {rel_info['release_type']}, não se aplica" if entries_removed is None
                                      else f"{entries_removed:,} entradas marcadas com removed_in_load_id = {load_id} "

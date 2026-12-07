@@ -42,10 +42,10 @@ sem marca; no subconjunto da carga (`reporter_code`, se houver).
 
 | Base | Carga | Entradas que marcaria | Procurar |
 |---|---|---:|---|
-| proto | 1 (1986–2023) | 0 | `IXSCAN(declarante_flow)`, 0,04 s |
+| proto | 1 (1986–2023) | 0 | `IXSCAN(declarante_flow)`, 0,05 s |
 | proto | 2 (2024) | 0 | `IXSCAN(declarante_flow)`, 0,06 s |
-| `faostat_trade` | 1 (1986–2023) | 0 | `COLLSCAN`, 3,69 s |
-| `faostat_trade` | 2 (2024) | 0 | `COLLSCAN`, 2,21 s |
+| `faostat_trade` | 1 (1986–2023) | 0 | `COLLSCAN`, 3,81 s |
+| `faostat_trade` | 2 (2024) | 0 | `COLLSCAN`, 2,18 s |
 
 - **Com dados reais não há nenhum caso:** um só release, e cada carga traz anos que nenhuma outra escreveu. Dedução: dá
   sempre 0 com este release, seja qual for a ordem das cargas.
@@ -72,9 +72,13 @@ Escolhidos pela **regra fixa dos exemplos do script 23** (o de maior valor em 20
 
 | Leitura | Proto | `faostat_trade` |
 |---|---|---|
-| Y pela chave natural (4 campos) | `IXSCAN(chave_unica)`: 1 chave, **1 documento** examinado, 3 ms | igual: 1 documento, 6 ms |
-| Portugal, Export | `IXSCAN(declarante_flow)`: 20.086 examinados = devolvidos, 21 ms | igual: 20.086, 28 ms |
-| Portugal, Export, 2024 em vigor (`$elemMatch`) | 20.086 examinados → 8.783 devolvidos, 43 ms | igual: 8.783, 50 ms |
+| Y pela chave natural (4 campos) | `IXSCAN(chave_unica)`: 1 chave, **1 documento** examinado, 0 ms | igual: 1 documento, 0 ms |
+| Portugal, Export | `IXSCAN(declarante_flow)`: 20.086 examinados = devolvidos, 14 ms | igual: 20.086, 25 ms |
+| Portugal, Export, 2024 em vigor (`$elemMatch`) | 20.086 examinados → 8.783 devolvidos, 49 ms | igual: 8.783, 46 ms |
+
+Os tempos (ms e s) são de uma corrida e **variam entre corridas** (indicativos); os planos e os documentos examinados não
+mudam. *Correção da revisão do PR #52 (mppc-dev):* as tabelas §1.2 e §1.4 tinham os tempos da 1.ª corrida da parte A e não
+os da corrida gravada em `resultados/27_crud_factos.txt`; agora têm os da corrida final.
 
 As leituras de um fluxo ou de um país já estão servidas pelos índices da D10/D11. O ano filtra-se depois do `FETCH` (não
 há índice nos anos — T3.11).
@@ -248,12 +252,13 @@ curta, para se poder mostrar no relatório e nos slides.
   1.ª versão contou 38 em vez de 1); corrigido com `$exists` antes de ir para o PR.
 - "Já carregado" depois da mudança: protótipo e `faostat_trade` com 0 falhas (as duas só lidas). Na `faostat_trade` a
   verificação (c) passou de 18,7 s para **26,6 s** (+7,9 s; uma corrida de cada, indicativo); o "já carregado" inteiro
-  74 s.
+  73,1 s (soma das fases no resultado; antes escrevi 74 s, o tempo da shell com o arranque do processo). *Depois da revisão
+  do PR #52:* sem nenhuma marca o 2.º teste novo não corre → (c) **21,3 s** (+2,6 s face a 18,7 s), "já carregado" 68,1 s.
 - `analises/27_crud.py`: parte A (factos, §1) e parte B (os casos da proposta A) →
   `resultados/27_crud_faostat_trade_proto.txt`. `--falhar-em D1|D2` testa a reposição
   (`…_falha_D1.txt`, `…_falha_D2.txt`: nos dois o protótipo ficou como estava, código 3).
 
-**Resultado da parte B** (protótipo; ~12 s)
+**Resultado da parte B** (protótipo; ~12 s na 1.ª versão, **13 s** com R3/R4 — `16:10:53 → 16:11:06`; 12 s na corrida final)
 - R1: Portugal → Espanha, azeite: 2021–2023 da carga 1 e 2024 (819.843 mil USD) da carga 2, as duas do release de
   23/12/2025. `IXSCAN(chave_unica)`, 1 documento examinado (no protótipo e na `faostat_trade`).
 - R2: 8.783 fluxos de exportação de Portugal com 2024 em vigor (as duas bases); os 3 maiores: Espanha/azeite 819.843,
@@ -283,7 +288,7 @@ Pergunta de AlexandreAlface: "isso não se faz para as 3 perguntas?". Resposta d
 T3.13 (e, pelo enunciado, *MapReduce / Aggregation* é da **Fase 2**, alínea c); o protótipo só tem Portugal como
 declarante, por isso P1 e P3 inteiras só fazem sentido na `faostat_trade`. O CRUD já tocava a P2 (Y = azeite, nicho de
 Portugal). **Proposta do tutor, confirmada por AlexandreAlface ("sim, acrescenta R3 e R4"):** duas leituras simples
-(`find` + `explain` + os 3 maiores), no protótipo e, só com leitura, na `faostat_trade` com o filtro da pergunta:
+(contagem com o filtro da pergunta + `explain`; os 3 maiores com um `aggregate` só de `$unwind`/`$sort`/`$limit`/`$lookup` — sem `$group` nem somas, que são as agregações analíticas da T3.13/Fase 2), no protótipo e, só com leitura, na `faostat_trade` com o filtro da pergunta:
 
 | # | Pergunta | Protótipo (Portugal) | `faostat_trade` (todos os declarantes) |
 |---|---|---|---|
@@ -296,3 +301,45 @@ painel de declarantes e a P3 junta o que todos os parceiros declaram (agregaçõ
 **Proposta do tutor para o relatório (do enunciado, Fase 2, alínea c):** apresentar cada caso CRUD com **objetivo, código,
 resultado e interpretação** — o formato que o enunciado pede para as agregações; aplica-se igual aqui e deixa a secção
 coerente com a Fase 2.
+
+---
+
+## Revisão do PR #52 por mppc-dev (2026-12-07; revisão preliminar, a partir do diff — ele ainda vai correr os scripts na máquina de 8 GB)
+
+Cada ponto conferido contra o código e `resultados/`. **Todos se confirmaram**; o que se mudou:
+
+**1. Números** — os tempos da §1.2/§1.4 vinham da 1.ª corrida da parte A (refeita depois da arrumação do código: comparei os
+factos e esqueci-me dos tempos) → atualizados para a corrida gravada, com a nota "variam entre corridas"; "74 s" → 73,1 s
+(o resultado); "~12 s" → 13 s com R3/R4; os `…_falha_*.txt` refeitos com a versão final (incluem R3/R4).
+
+**2. `analises/27_crud.py`**
+- `--sufixo` (como o 26): `…_mppc-dev.txt` sem apagar os daqui.
+- **A saída só se escreve depois das proteções** (`comecar_a_gravar`): testado — a recusa na `faostat_trade` não cria
+  ficheiro e a recusa com `t312_teste` existente deixa `27_crud_faostat_trade_proto.txt` igual (sha256).
+- **Reposição por conteúdo:** no `finally`, X e Y comparam-se com os guardados (sem `_id`, anos ordenados) e repõem-se se
+  diferirem; o C1 e o U1 passaram a escritas separadas e há `--falhar-em C1` (X criado, Y ainda sem 2024) → **reposto,
+  impressão digital igual**. Comentário dos `guardados_2024` corrigido (o `_id` de X já é o novo).
+- R3 lê 2019–2021 com `ano_em_vigor` (proposta D também no cliente).
+- **Recusa sem os 4 índices** (`chave_unica`, `declarante_flow`, `flow_item`) no protótipo e na `faostat_trade`, com a forma
+  de os criar (23, "já carregado").
+- Windows: `with open(…, "rb")`; caminhos com `/`.
+- Terminologia: R1/R3/R4 usam `aggregate` só para nomes ($lookup) e "os 3 maiores" ($unwind/$sort/$limit); a única soma
+  ($group) é a do D2, para mostrar o efeito do filtro. Docstring e ficha dizem-no.
+- R4: os 3 exemplos são todos flag A → o 27 conta agora os fluxos com alguma flag não A em 2017–2023: protótipo **0** (valor e
+  toneladas); `faostat_trade` **78** no valor e **580** nas toneladas — a Veracidade da P3 só aparece na base completa.
+
+**3. `analises/23_carregar.py`**
+- `tabela_loads` com a coluna **`removidas`** (`entries_removed`).
+- Passo 6c dentro de `try/except ConnectionFailure` (como o passo 6): regista e sai com código 1 sem `finished_at`. **Não
+  testado** (precisaria de parar o servidor durante os ~2–4 s do *soft delete*).
+- (c): sem marcas, o 2.º teste não corre → 26,6 → **21,3 s** na `faostat_trade`.
+- `--conferir-estado` conta só as **entradas em vigor** (filtro por entrada) e avisa se houver marcadas. Teste negativo
+  refeito com `--conferir-estado`: AVISO e 302.814 anos em vez de 302.816 (as 2 marcadas fora) — FALHA esperada, escrita no
+  resultado antes da corrida.
+
+**4. Documentação** — `esquema_final.md` com 607,3 MiB (T3.11) ao lado dos 604,7 da T3.9; fonte nova **G49** (`$exists`: só
+*"returns only the documents that do not contain the field"*; **não fala de listas** → a correção da D11 continua a assentar na
+medição, com G47 como apoio); G41–G49 continuam "a ler" — só o grupo as pode passar a "verificada", depois de as ler.
+
+**Pontos de opinião:** a mensagem da revisão trazia as posições de mppc-dev como texto de exemplo ("[EDITAR ANTES DE
+ENVIAR]") → **não se registam como posição dele** até ele as confirmar.

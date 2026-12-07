@@ -657,6 +657,15 @@ Estados: **em aberto** · **decidida** · **revista** (nunca apagar uma decisão
      único ano é recusado, `minItems`).
   6. **Fronteira (proposta F):** T3.12 = um fluxo ou um país (CRUD); T3.13 = agregações de P1–P3 na `faostat_trade`, com o
      filtro por entrada da D11 (revisão T3.12).
+- *Revisão (2026-12-07, revisão preliminar do PR #52 por mppc-dev, a partir do diff):* todos os pontos confirmados e
+  corrigidos (lista em `modelacao/T3.12_propostas/AlexandreAlface.md`, "Revisão do PR #52"). O que muda nas decisões acima:
+  (a) a verificação (c) só faz o 2.º teste das marcas quando há marcas → custo **+2,6 s** na `faostat_trade` (18,7 → 21,3 s;
+  antes +7,9 s); (b) o `--conferir-estado` do 23 compara com o manifesto **só as entradas em vigor** (filtro por entrada, como a
+  D11 revista) e avisa se houver marcadas; (c) `loads` mostrada com `entries_removed` e o passo 6c com a mesma proteção de
+  ligação perdida do passo 6; (d) o 27 recusa correr sem os 4 índices da T3.11, repõe X e Y por conteúdo (falha depois do C1
+  testada) e só escreve a saída depois das proteções; `--sufixo` para a máquina de 8 GB. Tempos da ficha corrigidos para os
+  da corrida gravada. As posições de mppc-dev sobre os pontos de opinião ainda não foram dadas (o texto recebido tinha
+  exemplos por preencher).
 
 ---
 
@@ -695,3 +704,4 @@ Estados: **em aberto** · **decidida** · **revista** (nunca apagar uma decisão
 | 2026-12-06 | T3.11 (sem a comparação com mppc-dev): D10/D11 revistas — `{flow, item_code}` criado (P1 6,8× mais rápida, 21,2 MiB), `{years.year}` rejeitado (P1 3,3× mais lenta, 127,4 MiB), `{years.load_id}` rejeitado (+15% na F1); índices antes da carga mantêm-se (+51,7% vs criados depois); `$elemMatch` nas janelas de anos; fronteira T3.13/T5.3; script 26; fontes G41–G45 (a ler) |
 | 2026-12-06 | Revisão do PR #51 (mppc-dev): estado da D11 com a T3.11; ficha e `esquema_final.md` com 2.460 → 362 ms (os dois na cópia; na `faostat_trade` 2.500 ms); script 26 corrigido (divisão por zero com 4 índices, bases temporárias protegidas e apagadas em caso de falha, cabeçalho do aquecimento, `--sufixo`); README |
 | 2026-12-07 | T3.12 (sem proposta paralela; mppc-dev revê): D12 revista — *soft delete* no carregador (passo 6c, `entries_removed`, 2 verificações novas) com código partilhado `analises/b2_operacoes.py` (★1 A); demonstração com ausência simulada (★2 A); D11 ponto 8 corrigido (filtrar entradas marcadas por entrada, não por documento — medido); D2 com a frase de honestidade do *soft delete*; script 27 (CRUD); fontes G46–G48 (a ler) |
+| 2026-12-07 | Revisão preliminar do PR #52 (mppc-dev): tempos da ficha corrigidos; 27 com `--sufixo`, saída só depois das proteções, reposição por conteúdo (+ `--falhar-em C1`), recusa sem os 4 índices, flags não A no R4; 23 com coluna `removidas`, 6c protegido, (c) sem o 2.º teste quando não há marcas (+2,6 s), `--conferir-estado` só com entradas em vigor; G49 |

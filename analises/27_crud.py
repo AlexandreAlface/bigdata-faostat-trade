@@ -15,8 +15,10 @@ Parte A — factos para a ficha (só leitura nas bases do projeto; escritas só 
 Parte B — os casos CRUD no protótipo (proposta A da ficha; escreve SÓ na MONGO_DB, nunca na faostat_trade):
   R1 ler um fluxo pela chave, com nomes e o release de cada valor · R2 fluxos de um país com um ano em vigor ·
   R3 (P1) cereais que Portugal importou em 2016–2023 · R4 (P3) o que Portugal importa da Rússia, com a flag — leituras
-  simples (find + explain + os 3 maiores), não as respostas a P1/P3 (agregações: T3.13 e Fase 2); também na
-  faostat_trade (só leitura), com os filtros de P1/P3 sem o declarante ·
+  de fluxos: contagem com o filtro da pergunta + explain; os 3 maiores com um aggregate só de $unwind/$sort/$limit/
+  $lookup (como o R1, que usa $lookup para os nomes). Sem $group nem somas: não são as respostas a P1/P3 (agregações
+  analíticas — T3.13 e Fase 2). Também na faostat_trade (só leitura), com os filtros de P1/P3 sem o declarante.
+  (A única soma — um $group no D2 — está lá só para mostrar o efeito do filtro das entradas marcadas.) ·
   D1 Delete físico (anular a carga de 2024 em X e Y) · C1 Create (X volta, do ficheiro real do release) ·
   U1 Update (o 2024 de Y volta, idem) · U2 a mesma F1 outra vez · C2 Create recusado (chave repetida) ·
   U3 Update recusado (double) · D2 Soft delete com uma carga 3 SIMULADA (★2 = A): o ficheiro real de 2024 de Portugal
@@ -30,8 +32,10 @@ Variáveis de ambiente: MONGO_URI (omissão mongodb://127.0.0.1:27017), MONGO_DB
 MONGO_DB_COMPLETA (omissão faostat_trade; só lida).
 Uso: .venv/bin/python analises/27_crud.py --parte A      -> resultados/27_crud_factos.txt
      .venv/bin/python analises/27_crud.py [--parte B]    -> resultados/27_crud_<MONGO_DB>.txt
-     .venv/bin/python analises/27_crud.py --falhar-em D1|D2   teste da reposição (erro simulado depois das escritas
-                                                          desse caso; código de saída 3) -> …_falha_<caso>.txt
+     .venv/bin/python analises/27_crud.py --falhar-em D1|C1|D2   teste da reposição (erro simulado depois das
+                                                          escritas desse caso; código de saída 3) -> …_falha_<caso>.txt
+     --sufixo _mppc-dev   acrescentado ao nome da saída (correr noutra máquina sem apagar os resultados daqui)
+A saída só se escreve depois das proteções: uma recusa não apaga o resultado anterior.
 Recuperar o protótipo, se o 27 parar sem repor (ex.: SIGKILL): o 23 com 1986-2023_r174 --recomecar e depois 2024_r174.
 """
 import argparse
@@ -58,23 +62,32 @@ PORTUGAL = 174
 
 ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
 ap.add_argument("--parte", choices=["A", "B"], default="B")
-ap.add_argument("--falhar-em", choices=["D1", "D2"], default=None,
+ap.add_argument("--falhar-em", choices=["D1", "C1", "D2"], default=None,
                 help="teste da reposição: pára com um erro logo depois das escritas desse caso")
+ap.add_argument("--sufixo", default="", help="acrescentado ao nome da saída, ex.: _mppc-dev (revisão do PR #52)")
 args = ap.parse_args()
 
 MONGO_URI = os.environ.get("MONGO_URI", "mongodb://127.0.0.1:27017")
 MONGO_DB = os.environ.get("MONGO_DB", "faostat_trade_proto")
 MONGO_DB_COMPLETA = os.environ.get("MONGO_DB_COMPLETA", "faostat_trade")
-OUT = os.path.join(BASE, "resultados", "27_crud_factos.txt" if args.parte == "A" else
-                   f"27_crud_{MONGO_DB}{'_falha_' + args.falhar_em if args.falhar_em else ''}.txt")
+OUT = os.path.join(BASE, "resultados", f"27_crud_factos{args.sufixo}.txt" if args.parte == "A" else
+                   f"27_crud_{MONGO_DB}{'_falha_' + args.falhar_em if args.falhar_em else ''}{args.sufixo}.txt")
 out = []
+gravar = False  # revisão do PR #52: só se escreve o ficheiro depois das proteções (uma recusa não apaga a saída anterior)
 
 
 def p(s=""):
     print(s, flush=True)
     out.append(s)
-    with open(OUT, "w", encoding="utf-8") as fh:
-        fh.write("\n".join(out) + "\n")
+    if gravar:
+        with open(OUT, "w", encoding="utf-8") as fh:
+            fh.write("\n".join(out) + "\n")
+
+
+def comecar_a_gravar():
+    global gravar
+    gravar = True
+    p(f"(saída: {os.path.relpath(OUT, BASE).replace(os.sep, '/')})")
 
 
 cli = MongoClient(MONGO_URI, serverSelectionTimeoutMS=10000)
@@ -113,6 +126,11 @@ def ano(d, a):
     return next((e for e in d["years"] if e["year"] == a), None)
 
 
+def ano_em_vigor(d, a):
+    """A entrada do ano `a` só se estiver em vigor (sem marca) — a regra da proposta D aplicada no cliente."""
+    return next((e for e in d["years"] if e["year"] == a and "removed_in_load_id" not in e), None)
+
+
 def plano(db, filtro):
     e = db.trade_flows.find(filtro).explain()
     s = e["executionStats"]
@@ -131,6 +149,7 @@ def plano(db, filtro):
 def parte_a():
     if BD_TESTE in cli.list_database_names():
         raise SystemExit(f"RECUSADO: a base {BD_TESTE} já existe (de uma corrida interrompida?); apagá-la à mão.")
+    comecar_a_gravar()
 
     @atexit.register
     def _apagar_teste():  # corre também depois de uma exceção ou de Ctrl+C
@@ -385,6 +404,15 @@ def entradas_total():
     return next(tf.aggregate([{"$group": {"_id": None, "n": {"$sum": {"$size": "$years"}}}}]))["n"]
 
 
+def sem_id(d):
+    return canon(dict({k: v for k, v in d.items() if k != "_id"}, years=sorted(d["years"], key=lambda e: e["year"])))
+
+
+def iguais_ao_guardado(guardados):
+    """Cada documento guardado está na base com o mesmo conteúdo (sem o `_id`, anos ordenados)?"""
+    return all((lambda a: a is not None and sem_id(a) == sem_id(g))(tf.find_one(chave(g))) for g in guardados)
+
+
 class FalhaSimulada(Exception):
     pass
 
@@ -409,14 +437,23 @@ def parte_b():
         raise SystemExit(f"RECUSADO: o protótipo não está no estado da T3.8 (cargas 1 e 2 de Portugal terminadas, 0 "
                          f"marcas): cargas {[c['_id'] for c in cargas]}, marcadas {marcadas}. Recuperar com o 23 "
                          f"(1986-2023_r174 --recomecar e depois 2024_r174).")
+    # revisão do PR #52: os 4 índices da D10/D11 (T3.11) têm de existir — senão o explain de R1–R4 mostra outro plano
+    for db in (proto, completa):
+        falta = {"chave_unica", "declarante_flow", "flow_item"} - set(db.trade_flows.index_information())
+        if falta:
+            raise SystemExit(f"RECUSADO: a {db.name} não tem os índices {sorted(falta)} (T3.11); criá-los correndo outra "
+                             f"vez a carga de 2024 com o 23 (\"já carregado\": cria o índice em falta e não escreve dados).")
     with open(os.path.join(PREP_2024, "manifesto.json"), encoding="utf-8") as fh:
         man = json.load(fh)
     f_tf = os.path.join(PREP_2024, man["files"]["trade_flows"]["file"])
-    sha = hashlib.sha256(open(f_tf, "rb").read()).hexdigest()
+    with open(f_tf, "rb") as fh:
+        sha = hashlib.sha256(fh.read()).hexdigest()
     if sha != man["files"]["trade_flows"]["sha256"] or man["years"] != [2024] or man["reporter_code"] != PORTUGAL:
         raise SystemExit("RECUSADO: o ficheiro de 2024 de Portugal (preparado/2024_r174) não confere com o manifesto.")
+    comecar_a_gravar()
     linhas_2024 = pq.read_table(f_tf).to_pylist()  # ficheiro REAL do release de 23/12/2025 (script 22)
-    p(f"Ficheiro do release: {os.path.relpath(f_tf, BASE)} ({len(linhas_2024):,} fluxos de 2024; sha256 = manifesto)")
+    p(f"Ficheiro do release: {os.path.relpath(f_tf, BASE).replace(os.sep, '/')} ({len(linhas_2024):,} fluxos de 2024; "
+      f"sha256 = manifesto)")
 
     antes = impressao_digital(proto)
     p("\n== Estado de partida (impressão digital)")
@@ -463,7 +500,7 @@ def parte_b():
           f"{plano(proto, f)}")
         for e in maiores_fluxos(proto, f, 2020):
             d = proto.trade_flows.find_one(chave(e))
-            v = {a: (ano(d, a) or {}).get("value_1000usd") for a in (2019, 2020, 2021)}
+            v = {a: (ano_em_vigor(d, a) or {}).get("value_1000usd") for a in (2019, 2020, 2021)}
             p(f"    {e['produto'][0]['name']} de {e['parceiro'][0]['name']}: 2019 {v[2019]}, 2020 {v[2020]}, "
               f"2021 {v[2021]} mil USD")
         f = filtro_p1(completa)
@@ -481,6 +518,13 @@ def parte_b():
         f = filtro_p3()
         p(f"  {completa.name} (filtro da P3, todos os declarantes): {completa.trade_flows.count_documents(f):,} fluxos; "
           f"{plano(completa, f)}")
+        for db, pais in ((proto, PORTUGAL), (completa, None)):  # Veracidade: quantos fluxos têm alguma flag não A
+            n = {fl: db.trade_flows.count_documents({**{k: v for k, v in filtro_p3(pais).items() if k != "years"},
+                                                    "years": {"$elemMatch": {"year": {"$gte": 2017, "$lte": 2023},
+                                                                             fl: {"$exists": True}, **EM_VIGOR}}})
+                 for fl in ("flag_value", "flag_t")}
+            p(f"  {db.name}: fluxos com algum ano 2017–2023 com flag não A (E/I/X): no valor {n['flag_value']:,}, "
+              f"nas toneladas {n['flag_t']:,}")
 
         # ---------------- D1 ----------------
         p("\n== D1 · Delete físico — \"anular a carga de 2024 em dois fluxos\" (administração: carga feita por engano)")
@@ -504,10 +548,14 @@ def parte_b():
 
         # ---------------- C1 e U1 ----------------
         p("\n== C1 · Create — \"um fluxo novo aparece num release\" (X, linha real do ficheiro de 2024)")
-        p("== U1 · Update — \"chega o ano novo de um fluxo que já existia\" (Y, linha real do ficheiro de 2024)")
-        r = escrever_f1([x_rel, y_rel])
+        r = escrever_f1([x_rel])
         p(f"    F1 (upsert): criados {r.upserted_count}, modificados {r.modified_count}")
         mostrar_doc("X depois", tf.find_one(kx))
+        if args.falhar_em == "C1":
+            raise FalhaSimulada("depois do C1, antes do U1 (X criado, Y ainda sem 2024)")
+        p("\n== U1 · Update — \"chega o ano novo de um fluxo que já existia\" (Y, linha real do ficheiro de 2024)")
+        r = escrever_f1([y_rel])
+        p(f"    F1 (upsert): criados {r.upserted_count}, modificados {r.modified_count}")
         mostrar_doc("Y depois", tf.find_one(ky))
         p(f"    base: documentos {tf.count_documents({}):,} (= {n0:,}); entradas {entradas_total():,} (= {e0:,})")
 
@@ -532,11 +580,7 @@ def parte_b():
             p(f"    {float(v24)} recusado: código {e.code} (validador: value_1000usd int/long); com int({v24}) seria "
               f"aceite — o 23 converte assim")
         p(f"    Y continua com {ano(tf.find_one(ky), 2024)['value_1000usd']:,} em 2024")
-        d_x, d_y = tf.find_one(kx, {"_id": 0}), tf.find_one(ky, {"_id": 0})
-        igual = all(canon(dict(a, years=sorted(a["years"], key=lambda e: e["year"]))) ==
-                    canon(dict({k: v for k, v in b.items() if k != "_id"},
-                               years=sorted(b["years"], key=lambda e: e["year"])))
-                    for a, b in ((d_x, x), (d_y, y)))
+        igual = iguais_ao_guardado([x, y])
         p(f"    X e Y iguais ao estado de partida (sem o _id): {'sim' if igual else 'NÃO'}; _id de X "
           f"{'igual' if tf.find_one(kx)['_id'] == x['_id'] else 'novo (ObjectId gerado pelo upsert)'}")
 
@@ -545,7 +589,8 @@ def parte_b():
         p(f"\n== D2 · Soft delete — \"o release seguinte deixou de trazer X e Y\" — {S} (★2 = A)")
         p(f"  {S} Não há nenhum caso real (parte A, A2: 0 entradas em todas as cargas). Simula-se só a AUSÊNCIA: a "
           f"carga 3 escreve o ficheiro REAL de 2024 de Portugal SEM X e Y; nenhum valor é inventado.")
-        guardados_2024 = list(tf.find({"years.year": 2024}))  # para repor no fim (com os _id originais)
+        # para repor no fim, com os _id de antes da carga 3 (o de X já é o novo, gerado pelo C1)
+        guardados_2024 = list(tf.find({"years.year": 2024}))
         p(f"  {S} guardados {len(guardados_2024):,} documentos com 2024 (para repor)")
         c2 = proto.loads.find_one({"_id": 2})
         load3 = {"_id": 3, "release": c2["release"], "release_type": "full", "years_loaded": [2024],
@@ -609,10 +654,9 @@ def parte_b():
         if load3_criada:
             proto.loads.delete_one({"_id": 3})
             p("  loads 3 (simulada) apagada")
-        estado = {chave(d)["partner_code"]: d for d in tf.find({"$or": [kx, ky]})}
-        if len(estado) != 2:  # falhou entre o D1 e o C1/U1
+        if not iguais_ao_guardado(guardados):  # falhou entre o D1 e o fim do U1 (revisão do PR #52: comparar o conteúdo)
             repor(guardados)
-            p("  X e Y repostos a partir dos documentos guardados")
+            p("  X e Y repostos a partir dos documentos guardados (diferiam do estado de partida)")
         depois = impressao_digital(proto)
         mostrar_impressao("antes ", antes)
         mostrar_impressao("depois", depois)

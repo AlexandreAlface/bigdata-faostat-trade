@@ -1,5 +1,6 @@
 ====================================================================================================
-T3.12 parte B — 2026-12-07T16:10:53+00:00 · MongoDB 8.0.38 · protótipo faostat_trade_proto · base completa faostat_trade (só lida)
+T3.12 parte B — 2026-12-07T16:36:13+00:00 · MongoDB 8.0.38 · protótipo faostat_trade_proto · base completa faostat_trade (só lida)
+(saída: resultados/27_crud_faostat_trade_proto.txt)
 Ficheiro do release: dados/processados/preparado/2024_r174/trade_flows.parquet (14,415 fluxos de 2024; sha256 = manifesto)
 
 == Estado de partida (impressão digital)
@@ -17,8 +18,8 @@ Y = Portugal (174) -> Spain (203), Olive oil (261), Export: 39 anos (1986–2024
   explain em faostat_trade: FETCH <- IXSCAN(chave_unica); chaves 1, documentos examinados 1, devolvidos 1, 0 ms
 
 == R2 · Read — "que fluxos de exportação de Portugal têm 2024 em vigor?"
-  faostat_trade_proto: 8,783 fluxos; FETCH <- IXSCAN(flow_item); chaves 20,086, documentos examinados 20,086, devolvidos 8,783, 50 ms
-  faostat_trade: 8,783 fluxos; FETCH <- IXSCAN(declarante_flow); chaves 20,086, documentos examinados 20,086, devolvidos 8,783, 46 ms
+  faostat_trade_proto: 8,783 fluxos; FETCH <- IXSCAN(flow_item); chaves 20,086, documentos examinados 20,086, devolvidos 8,783, 45 ms
+  faostat_trade: 8,783 fluxos; FETCH <- IXSCAN(declarante_flow); chaves 20,086, documentos examinados 20,086, devolvidos 8,783, 48 ms
     Spain, Olive oil: 819,843 mil USD, 128105.7 t em 2024
     Brazil, Olive oil: 477,576 mil USD, 47011.78 t em 2024
     Italy, Cigarettes: 380,484 mil USD, 12689.12 t em 2024
@@ -29,7 +30,7 @@ Y = Portugal (174) -> Spain (203), Olive oil (261), Export: 39 anos (1986–2024
     Wheat de France: 2019 139201, 2020 154615, 2021 160051 mil USD
     Maize (corn) de Ukraine: 2019 158168, 2020 138255, 2021 177355 mil USD
     Maize (corn) de Brazil: 2019 143735, 2020 134891, 2021 134446 mil USD
-  faostat_trade (filtro da P1 com os cereais, todos os declarantes): 27,484 fluxos; FETCH <- IXSCAN(flow_item); chaves 42,598, documentos examinados 42,587, devolvidos 27,484, 88 ms
+  faostat_trade (filtro da P1 com os cereais, todos os declarantes): 27,484 fluxos; FETCH <- IXSCAN(flow_item); chaves 42,598, documentos examinados 42,587, devolvidos 27,484, 89 ms
 
 == R4 · Read (P3, Rússia) — "o que Portugal declara importar da Rússia em 2017–2023, e com que flag?"
   (a P3 junta o que TODOS os parceiros declaram — agregação, T3.13/Fase 2; flag ausente = A, oficial)
@@ -38,6 +39,8 @@ Y = Portugal (174) -> Spain (203), Olive oil (261), Export: 39 anos (1986–2024
     2022, Bran of wheat: 2,717 mil USD (flag A), 10881.5 t (flag A)
     2022, Beet pulp: 1,820 mil USD (flag A), 6599.71 t (flag A)
   faostat_trade (filtro da P3, todos os declarantes): 10,792 fluxos; FETCH <- IXSCAN(chave_unica); chaves 15,628, documentos examinados 15,628, devolvidos 10,792, 37 ms
+  faostat_trade_proto: fluxos com algum ano 2017–2023 com flag não A (E/I/X): no valor 0, nas toneladas 0
+  faostat_trade: fluxos com algum ano 2017–2023 com flag não A (E/I/X): no valor 78, nas toneladas 580
 
 == D1 · Delete físico — "anular a carga de 2024 em dois fluxos" (administração: carga feita por engano)
     X antes: 1 anos; últimos: 2024 valor=12885 q={'t': 20553.38} load_id=2
@@ -50,9 +53,11 @@ Y = Portugal (174) -> Spain (203), Olive oil (261), Export: 39 anos (1986–2024
   impressão digital a meio (deve diferir da de partida): trade_flows 33,859 docs / 302,814 entradas sha256 74a6dbd09f74932c; countries 221 docs sha256 4ea7e13b7a4a477c; items 572 docs sha256 ee10e22275718040; flags 4 docs sha256 5b0bcbe58b5a6b5c; loads 2 docs sha256 29729ff655091fcf
 
 == C1 · Create — "um fluxo novo aparece num release" (X, linha real do ficheiro de 2024)
-== U1 · Update — "chega o ano novo de um fluxo que já existia" (Y, linha real do ficheiro de 2024)
-    F1 (upsert): criados 1, modificados 1
+    F1 (upsert): criados 1, modificados 0
     X depois: 1 anos; últimos: 2024 valor=12885 q={'t': 20553.38} load_id=2
+
+== U1 · Update — "chega o ano novo de um fluxo que já existia" (Y, linha real do ficheiro de 2024)
+    F1 (upsert): criados 0, modificados 1
     Y depois: 39 anos; últimos: 2022 valor=426161 q={'t': 117269.43} load_id=1; 2023 valor=570335 q={'t': 94853.63} load_id=1; 2024 valor=819843 q={'t': 128105.7} load_id=2
     base: documentos 33,860 (= 33,860); entradas 302,816 (= 302,816)
 
@@ -90,4 +95,4 @@ Y = Portugal (174) -> Spain (203), Olive oil (261), Export: 39 anos (1986–2024
   depois: trade_flows 33,860 docs / 302,816 entradas sha256 b7bceaa098f05ddf; countries 221 docs sha256 4ea7e13b7a4a477c; items 572 docs sha256 ee10e22275718040; flags 4 docs sha256 5b0bcbe58b5a6b5c; loads 2 docs sha256 29729ff655091fcf
 
 OK: o protótipo está como estava (impressão digital igual; marcas 0).
-Fim: 2026-12-07T16:11:06+00:00
+Fim: 2026-12-07T16:36:25+00:00
