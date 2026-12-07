@@ -3,13 +3,13 @@
 
 % Orçamento: 2,5 pág. (alvo compactado <= 2,0 págs. físicas para o relatório caber nas 20 págs. — relatorio/00_mapa.md)
 % Quem: mppc-dev (T2.1, #11; condensado de relatorio/02_modelo_nosql.md, D13)
-% ATENÇÃO (Regra 4): as fontes N1--N7 citadas abaixo estão marcadas "a ler" em docs/fontes/REFERENCIAS.md
-% e devem ser lidas e passadas a "verificada" pelo grupo antes da versão final do relatório.
+% Fontes N3--N7: verificadas pelo grupo (2026-12-07, segundo AlexandreAlface); N1 e N2 (livros físicos, não lidos)
+% retiradas, com a frase da "taxonomia aggregate-oriented vs grafos" que as citava.
 \setlength{\emergencystretch}{3em}
 
 \textbf{Padrões de acesso e requisitos.} A escolha do modelo NoSQL parte da carga real de \texttt{trade\_flows} (B2: 3.319.673 docs, 607,3~MiB com \texttt{zstd} e 4 índices; Capítulos~\ref{cap:vs} e~\ref{cap:impl}): (1)~leituras largas — P1 (\texttt{Import}, cereais 362 vs 2.460~ms com \texttt{flow\_item}, $6{,}8\times$) e P2 (\texttt{Export}, 47,5\%, 23,0~s; C4 azeite 16 vs 2.280~ms); (2)~filtros seletivos — P3 (\texttt{partner\_code=185}, 0,5\%, 12~ms) e declarante (13--23~ms); e (3)~ingestão incremental (D2/D12: 996.310 docs em 2024, 94,5\% atualizações \texttt{F1}) com referências normalizadas (${\approx}15$~KB vs 2.467~MiB no modelo~A; D8), mantendo viabilidade em 8~GB.
 
-\textbf{Comparação de modelos.} Seguindo a taxonomia aggregate-oriented vs grafos \parencite{sadalage2012_nosql,kleppmann2017_ddia}, a Tabela~\ref{tab:comparacao-nosql} avalia quatro modelos NoSQL e o relacional em sete critérios (Regra~5: só MongoDB medido localmente; restantes da literatura e deduções marcadas).
+\textbf{Comparação de modelos.} A Tabela~\ref{tab:comparacao-nosql} avalia quatro modelos NoSQL e o relacional em sete critérios (Regra~5: só MongoDB medido localmente; restantes da literatura e deduções marcadas).
 
 \begin{table}[!htb]
 \centering

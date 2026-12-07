@@ -6,14 +6,13 @@
 % Números: cada um vem de um ficheiro de resultados/ (Tabela tab:factos, no apêndice B — não conta para as
 % 20 páginas: AlexandreAlface, 2026-12-07); contas derivadas no script 32
 % (analises/32_factos_5vs.py -> resultados/32_factos_5vs.txt). O que não é medição vai marcado com \deducao.
-\providecommand{\deducao}{\textit{Dedução:}\ }
 
 O conjunto de dados é a \ing{Detailed Trade Matrix} da FAOSTAT \parencite{faostat_tm_2025}: o comércio agrícola
 bilateral declarado por cada país (declarante) com cada parceiro, por produto, sentido, medida (valor ou
 quantidade) e ano, de 1986 a 2024, no \ing{release} de 23/12/2025. Caracteriza-se segundo os cinco Vs do enunciado
 \parencite{brito2026_enunciado}, que justificam a arquitetura (Secção~\ref{sec:arquitetura}). Cada número foi medido
 com os scripts do repositório e a Tabela~\ref{tab:factos} (Apêndice~\ref{ap:factos}) liga-o ao ficheiro onde
-foi gravado; o que é raciocínio nosso vem marcado com \textit{Dedução}.
+foi gravado; o que é raciocínio nosso começa por ``Dedução:''.
 
 
 \section{Volume}
@@ -100,7 +99,7 @@ tempo de recuperação. Só 130 países declaram importações em todos os anos 
 o que obriga a um painel constante; e, com todos os produtos e o painel de 97 países de 2010--2023, as importações
 de 2020 não caíram (+4,2\% em valor, +3,7\% em toneladas): a resposta depende do subconjunto alimentar. \textbf{P2 (nichos de Portugal):} produtos em que
 Portugal entrou ou saiu do top 5 mundial de exportadores com vantagem comparativa revelada (RCA $>$ 1)
-\parencite{balassa1965}, em blocos de seis anos de 2000 a 2023; no azeite, os exportadores passaram de 112 para
+\parencite{wits_rca}, em blocos de seis anos de 2000 a 2023; no azeite, os exportadores passaram de 112 para
 147. \textbf{P3 (Rússia):} para onde foram as exportações agrícolas russas depois de 2022? Sem declarações russas,
 respondem os parceiros: 150 declararam importações da Rússia em 2021, 145 em 2022 e 138 em 2023.
 \deducao o Valor nasce também da Veracidade: a P3 só existe graças aos dados espelhados. A Fase 1 entrega a base e

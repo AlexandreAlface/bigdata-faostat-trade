@@ -13,6 +13,12 @@
 \usepackage{tikz}
 \usepackage{array} % colunas >{\raggedright} (apêndice B)
 \usetikzlibrary{positioning,arrows.meta,fit,calc}
+% Sem itálicos (AlexandreAlface, 2026-12-07: "fica chato para ler"): os termos em inglês marcados com \ing{}
+% ficam em texto direito e as siglas são explicadas na Lista de Abreviaturas e Siglas. Para voltar ao itálico
+% do modelo do IPBeja, basta apagar a linha seguinte.
+\renewcommand{\ing}[1]{#1}
+% Marca do que é raciocínio e não medição (regra 5); antes definida em cada capítulo, em itálico.
+\newcommand{\deducao}{Dedução:\ }
 
 \begin{document}
 \setcounter{page}{1}
@@ -31,8 +37,8 @@
 \indicedefiguras % Remover se houver menos de 5 figuras
 \indicedetabelas % Remover se houver menos de 5 tabelas
 \indicedelistagens % Remover se houver menos de 5 listagens
-% Opcional
-%\include{parte-inicial/abreviaturas} 
+% Lista de Abreviaturas e Siglas (T6.1, AlexandreAlface, 2026-12-07)
+\input{parte-inicial/abreviaturas}
 % Opcional
 %\include{parte-inicial/simbologiaENotacoes} 
 

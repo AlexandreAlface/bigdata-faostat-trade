@@ -1,9 +1,67 @@
+% Lista de Abreviaturas e Siglas (T6.1, #31; AlexandreAlface, 2026-12-07).
+% Levantamento: siglas e abreviaturas que aparecem nos capítulos 1-7, na declaração de uso de IA e nos apêndices
+% (nomes de produtos como MongoDB, DuckDB ou PostgreSQL não são siglas e ficam de fora). Ao acrescentar uma sigla
+% ao texto, acrescentá-la aqui por ordem alfabética.
 \tituloPretextual{Lista de Abreviaturas e Siglas}
 
-\begin{longtable}{p{.15\textwidth}p{.85\textwidth}} 
-
-IPBeja & Instituto Politécnico de Beja\\
-UML & Unified Modelling Language\\
-... & ...
-
+{\SingleSpacing
+\begin{longtable}{@{}p{.15\textwidth}p{.81\textwidth}@{}}
+BASE & Basically Available, Soft state, Eventually consistent (disponibilidade básica, estado transitório,
+  consistência eventual)\\
+BSON & Binary JSON (formato binário em que o MongoDB guarda os documentos)\\
+CAP & Consistency, Availability, Partition tolerance (teorema CAP)\\
+CIF & Cost, Insurance and Freight (valor das importações, com seguro e frete)\\
+COLLSCAN & Collection Scan (plano de consulta que lê a coleção inteira)\\
+CP & Consistência e tolerância a partições (classificação no teorema CAP)\\
+CPC & Central Product Classification (classificação de produtos das Nações Unidas)\\
+CPU & Central Processing Unit (processador)\\
+CRUD & Create, Read, Update, Delete (criar, ler, atualizar, apagar)\\
+CSV & Comma-Separated Values (texto com valores separados por vírgulas)\\
+FAO & Food and Agriculture Organization of the United Nations (Organização das Nações Unidas para a
+  Alimentação e a Agricultura)\\
+FAOSTAT & Base de dados estatística da FAO\\
+FK & Foreign Key (chave estrangeira)\\
+FOB & Free On Board (valor das exportações, sem seguro nem frete)\\
+IA & Inteligência Artificial\\
+ID & Identificador\\
+IXSCAN & Index Scan (plano de consulta que percorre um índice)\\
+M49 & Norma de códigos de países e áreas para uso estatístico da Divisão de Estatística das Nações Unidas\\
+NaN & Not a Number (valor em falta no pandas)\\
+NoSQL & Not only SQL (bases de dados não relacionais)\\
+OLAP & Online Analytical Processing (processamento analítico)\\
+P-S-A & Primary--Secondary--Arbiter (replica set com dois nós de dados e um árbitro)\\
+P-S-S & Primary--Secondary--Secondary (replica set com três nós de dados)\\
+PACELC & Extensão do CAP: com partição (P), escolher entre disponibilidade (A) e consistência (C); senão (E),
+  entre latência (L) e consistência (C)\\
+PC/EC & Consistência com partição e, sem partição, consistência em vez de latência\\
+PC/EL & Consistência com partição e, sem partição, latência em vez de consistência\\
+RAM & Random Access Memory (memória principal)\\
+RCA & Revealed Comparative Advantage (vantagem comparativa revelada)\\
+RS & Replica Set (conjunto de réplicas do MongoDB)\\
+SIGKILL & Sinal do sistema operativo que termina um processo de imediato, sem lhe dar tempo para fechar\\
+SQL & Structured Query Language\\
+UC & Unidade Curricular\\
+USD & Dólar dos Estados Unidos\\
+WAL & Write-Ahead Log (registo de escrita antecipada do PostgreSQL)\\
 \end{longtable}
+
+\noindent\textbf{Abreviaturas das tabelas e unidades}
+
+\begin{longtable}{@{}p{.15\textwidth}p{.81\textwidth}@{}}
+atrib. & atributo\\
+ded. & dedução (raciocínio do grupo, não medição)\\
+doc. & documento\\
+ext. & via extensões\\
+inc. & incremental\\
+k & milhares (941k = 941 mil)\\
+limit. & limitadas\\
+lit. & avaliação segundo a literatura (não medida)\\
+med. & medido nos scripts do projeto\\
+n.e.c. & not elsewhere classified (não especificado noutra posição, nos nomes de produtos da FAO)\\
+p/ & para\\
+B, KB & byte, kilobyte\\
+MB, GB & megabyte ($10^6$ bytes), gigabyte ($10^9$ bytes)\\
+MiB, GiB & mebibyte ($2^{20}$ bytes), gibibyte ($2^{30}$ bytes)\\
+Mt & megatonelada (milhão de toneladas)\\
+\end{longtable}
+}

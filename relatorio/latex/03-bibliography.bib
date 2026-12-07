@@ -1,8 +1,8 @@
 % ============================================================================
 % Bibliografia — Projeto Big Data 2026 (IPBeja / ESTIG)
 % Fonte de verdade dos estados (verificada vs a ler): docs/fontes/REFERENCIAS.md
-% Regra 4: antes da versão final para entrega, só fontes "verificada" podem ser
-% citadas no relatório (confirmar leitura humana de N1--N7 e A1--A12).
+% Regra 4: só fontes "verificada" são citadas no relatório (todas as citadas estão
+% verificadas desde 2026-12-07; N1 e N2, livros físicos não lidos, foram retiradas).
 % Nota de formatação (biblatex, style=apa): os IDs internos e estados ficam em
 % comentários (%) e não no campo `note`, porque o estilo APA imprime `note` no PDF.
 % ============================================================================
@@ -39,7 +39,7 @@
   year   = {2025}
 }
 
-% ID M1 — verificada (vol./págs. e DOI conferidos via Crossref em 2026-12-07)
+% ID M1 — não citada desde 2026-12-07 (AlexandreAlface: trocada pela M2, que é online; vol./págs. e DOI via Crossref)
 @article{balassa1965,
   author  = {Balassa, Bela},
   title   = {Trade Liberalisation and ``Revealed'' Comparative Advantage},
@@ -51,7 +51,7 @@
   doi     = {10.1111/j.1467-9957.1965.tb00050.x}
 }
 
-% ID M2 — verificada (atualmente não citada nos caps. 1--7)
+% ID M2 — verificada (citada nos caps. 1 e 2 desde 2026-12-07, no lugar da M1)
 @online{wits_rca,
   author  = {{World Bank}},
   title   = {{WITS} --- Trade Indicators: Revealed Comparative Advantage},
@@ -206,33 +206,11 @@
 }
 
 % ============================================================================
-% ATENÇÃO (Regra 4): Fontes N1--N7 (Cap. 3) e A1--A12 (Cap. 5) ainda "a ler"
-% em docs/fontes/REFERENCIAS.md!
-% Confirmar leitura humana e passagem a "verificada" pelo grupo (ou remover
-% citações) antes da compilação final para entrega!
+% Fontes da T2.1 (N3--N7, Cap. 3) e da secção 4 (A1--A12, Cap. 5): verificadas
+% pelo grupo em 2026-12-07 (segundo AlexandreAlface).
 % ============================================================================
 
-% ID N1 — A LER (livro; o URL é apenas a página do livro)
-@book{sadalage2012_nosql,
-  author    = {Sadalage, Pramod J. and Fowler, Martin},
-  title     = {{NoSQL} Distilled: A Brief Guide to the Emerging World of Polyglot Persistence},
-  publisher = {Addison-Wesley},
-  year      = {2012},
-  url       = {https://martinfowler.com/books/nosql.html},
-  urldate   = {2026-12-07}
-}
-
-% ID N2 — A LER (livro, Cap. 2; o URL é apenas a página do livro)
-@book{kleppmann2017_ddia,
-  author    = {Kleppmann, Martin},
-  title     = {Designing Data-Intensive Applications},
-  publisher = {O'Reilly Media},
-  year      = {2017},
-  url       = {https://dataintensive.net/},
-  urldate   = {2026-12-07}
-}
-
-% ID N3 — A LER
+% ID N3 — verificada (grupo, 2026-12-07)
 @online{redis_datatypes,
   author  = {{Redis}},
   title   = {{Redis} Documentation --- Data Types, Keyspace and Hashes},
@@ -240,7 +218,7 @@
   urldate = {2026-12-07}
 }
 
-% ID N4 — A LER
+% ID N4 — verificada (grupo, 2026-12-07)
 @online{cassandra_datamodeling,
   author  = {{Apache Cassandra}},
   title   = {{Apache Cassandra} Documentation --- Data Modeling},
@@ -248,7 +226,7 @@
   urldate = {2026-12-07}
 }
 
-% ID N5 — A LER (URL atualizado após redirect HTTP 200)
+% ID N5 — verificada (grupo, 2026-12-07) (URL atualizado após redirect HTTP 200)
 @online{neo4j_concepts,
   author  = {{Neo4j}},
   title   = {{Neo4j} Documentation --- Graph Database Concepts},
@@ -256,7 +234,7 @@
   urldate = {2026-12-07}
 }
 
-% ID N6 — A LER
+% ID N6 — verificada (grupo, 2026-12-07)
 @online{postgresql_docs,
   author  = {{PostgreSQL Global Development Group}},
   title   = {{PostgreSQL} Documentation --- Constraints, Page Layout and Logical Decoding},
@@ -264,7 +242,7 @@
   urldate = {2026-12-07}
 }
 
-% ID N7 — A LER
+% ID N7 — verificada (grupo, 2026-12-07)
 @online{mongodb_datamodeling,
   author  = {{MongoDB}},
   title   = {{MongoDB} Manual --- Data Modeling},
@@ -272,7 +250,7 @@
   urldate = {2026-12-07}
 }
 
-% ID A1 — A LER (PDF completo conferido em 2026-12-07)
+% ID A1 — verificada (grupo, 2026-12-07) (PDF completo conferido em 2026-12-07)
 @article{gilbert2002_cap,
   author  = {Gilbert, Seth and Lynch, Nancy},
   title   = {Brewer's Conjecture and the Feasibility of Consistent, Available, Partition-Tolerant Web Services},
@@ -286,7 +264,7 @@
   urldate = {2026-12-07}
 }
 
-% ID A2 — A LER (metadados Crossref conferidos; ACM Queue exige browser/b-on)
+% ID A2 — verificada (grupo, 2026-12-07) (metadados Crossref conferidos; ACM Queue exige browser/b-on)
 @article{pritchett2008_base,
   author  = {Pritchett, Dan},
   title   = {{BASE}: An {ACID} Alternative},
@@ -300,7 +278,7 @@
   urldate = {2026-12-07}
 }
 
-% ID A3 — A LER (PDF completo conferido em 2026-12-07; nota defesa oral p. 42)
+% ID A3 — verificada (grupo, 2026-12-07) (PDF completo conferido em 2026-12-07; nota defesa oral p. 42)
 @article{abadi2012_pacelc,
   author  = {Abadi, Daniel J.},
   title   = {Consistency Tradeoffs in Modern Distributed Database System Design: {CAP} is Only Part of the Story},
@@ -314,7 +292,7 @@
   urldate = {2026-12-07}
 }
 
-% ID A4 — A LER
+% ID A4 — verificada (grupo, 2026-12-07)
 @online{mongodb_tx_prod,
   author  = {{MongoDB}},
   title   = {{MongoDB} Manual --- Transactions Production Considerations},
@@ -322,7 +300,7 @@
   urldate = {2026-12-07}
 }
 
-% ID A5 — A LER
+% ID A5 — verificada (grupo, 2026-12-07)
 @online{mongodb_replication,
   author  = {{MongoDB}},
   title   = {{MongoDB} Manual --- Replication and Replica Set Architectures},
@@ -330,7 +308,7 @@
   urldate = {2026-12-07}
 }
 
-% ID A6 — A LER
+% ID A6 — verificada (grupo, 2026-12-07)
 @online{mongodb_elections_psa,
   author  = {{MongoDB}},
   title   = {{MongoDB} Manual --- Replica Set Elections, Arbiters and {PSA} Mitigations},
@@ -338,7 +316,7 @@
   urldate = {2026-12-07}
 }
 
-% ID A7 — A LER
+% ID A7 — verificada (grupo, 2026-12-07)
 @online{mongodb_readpref_oplog,
   author  = {{MongoDB}},
   title   = {{MongoDB} Manual --- Read Preference and Replica Set Oplog},
@@ -346,7 +324,7 @@
   urldate = {2026-12-07}
 }
 
-% ID A8 — A LER
+% ID A8 — verificada (grupo, 2026-12-07)
 @online{mongodb_sharding_choose,
   author  = {{MongoDB}},
   title   = {{MongoDB} Manual --- Sharding, Choose a Shard Key and Chunks},
@@ -354,7 +332,7 @@
   urldate = {2026-12-07}
 }
 
-% ID A9 — A LER (URL corrigido para a página que contém as regras de unicidade/hashed)
+% ID A9 — verificada (grupo, 2026-12-07) (URL corrigido para a página que contém as regras de unicidade/hashed)
 @online{mongodb_shardkey_hashed,
   author  = {{MongoDB}},
   title   = {{MongoDB} Manual --- Shard Key Indexes and Hashed Sharding},
@@ -362,7 +340,7 @@
   urldate = {2026-12-07}
 }
 
-% ID A10 — A LER
+% ID A10 — verificada (grupo, 2026-12-07)
 @online{mongodb_writeconcern,
   author  = {{MongoDB}},
   title   = {{MongoDB} Manual --- Write Concern for Replica Sets},
@@ -370,7 +348,7 @@
   urldate = {2026-12-07}
 }
 
-% ID A11 — A LER
+% ID A11 — verificada (grupo, 2026-12-07)
 @online{mongodb_readconcern,
   author  = {{MongoDB}},
   title   = {{MongoDB} Manual --- Read Concern},
@@ -378,7 +356,7 @@
   urldate = {2026-12-07}
 }
 
-% ID A12 — A LER
+% ID A12 — verificada (grupo, 2026-12-07)
 @online{mongodb_read_isolation,
   author  = {{MongoDB}},
   title   = {{MongoDB} Manual --- Read Isolation, Consistency, and Recency},

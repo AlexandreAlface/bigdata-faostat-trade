@@ -3,8 +3,7 @@
 
 % Orçamento: 2,5 pág. (alvo compactado <= 2,0 págs. físicas para o relatório caber nas 20 págs. — relatorio/00_mapa.md)
 % Quem: mppc-dev (T4.1--T4.4, #26--#29; condensado de relatorio/04_arquitetura_distribuida.md, D4 e D14--D16)
-% ATENÇÃO (Regra 4): as fontes A1--A12 citadas abaixo estão marcadas "a ler" em docs/fontes/REFERENCIAS.md
-% e devem ser lidas e passadas a "verificada" pelo grupo antes da versão final do relatório.
+% Fontes A1--A12: verificadas pelo grupo (2026-12-07, segundo AlexandreAlface).
 \setlength{\emergencystretch}{3em}
 
 \textbf{Leituras em carga incremental e BASE (T4.1, D4).} Base read-heavy (607,3~MiB; 1--2 cargas/ano; Capítulos~\ref{cap:vs} e~\ref{cap:impl}), hoje standalone; define-se a arquitetura da Fase~2 (D9). A D4 permite \textbf{leituras durante a carga sem bloqueios nem transações multi-documento}: quase 1~M docs excederia o limite de 60~s (\texttt{transactionLifetimeLimitSeconds}), pressionando cache e \texttt{oplog} \parencite{mongodb_tx_prod}, enquanto a \texttt{F1} é atómica por série. Retratos fechados verificam \texttt{loads.finished\_at} (em revisões, \texttt{load\_id} não substitui, pois a \texttt{F1} sobrescreve o ano). Concretiza-se \textbf{BASE} \parencite{pritchett2008_base}: leitura contínua (Basically Available), Soft state (entre lotes e em \texttt{mirror\_flows}: 718.345 docs em 2024, 3,8\% de 18,7~M, D5) e convergência (\texttt{finished\_at} e Change Streams com resume tokens, Fase~2 \parencite{mongodb_changestreams}). Ao contrário de BASE (aplicacional), o \textbf{C} do CAP \parencite{gilbert2002_cap} refere-se à consistência entre nós sob partição (P).
