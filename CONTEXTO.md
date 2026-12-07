@@ -90,6 +90,7 @@ FAOSTAT Detailed Trade Matrix (comércio agrícola bilateral), release de **23/1
 | Entradas marcadas e filtros (T3.12) | validador aceita `removed_in_load_id` int, recusa double/string (121); filtro **no documento** `{"years.removed_in_load_id": {$exists: false}}` perde o fluxo inteiro (0 em vez de 1; protótipo 33.858 em vez de 33.859); a F1 apaga a marca quando o ano volta | `27_crud_factos.txt` (A5), `27_crud_faostat_trade_proto.txt` |
 | CRUD no protótipo (T3.12) | R1 pela chave: 1 documento examinado (`chave_unica`, protótipo e `faostat_trade`); R2 Portugal Export com 2024 em vigor: 8.783 (20.086 examinados); D1/C1/U1 com X (PT→Dinamarca, açúcar, só 2024) e Y (PT→Espanha, azeite, 39 anos); carga 3 **simulada** (2024 real sem X e Y): 14.413 modificados, 2 marcadas; base reposta (impressão digital igual), também com falhas simuladas; R3 (P1, cereais, PT) 267 fluxos / `faostat_trade` 27.484 (`flow_item`); R4 (P3, PT ← Rússia) 60 / `faostat_trade` 10.792 (`chave_unica`); fluxos P3 com flag não A em 2017–2023: PT 0; `faostat_trade` 78 no valor, 580 nas toneladas | `27_crud_faostat_trade_proto.txt` (+ `_falha_D1/D2`) |
 | 23 com *soft delete* (T3.12) | Portugal 1986–2023 + 2024: 0 marcas, `entries_removed` 0, estado = manifesto; teste negativo → FALHA nas 2 verificações novas; "já carregado" na `faostat_trade`: verificação (c) 18,7 → 26,6 s (total 73,1 s); depois da revisão do PR #52 (sem marcas, o 2.º teste não corre) 21,3 s (total 68,1 s) | `23_carregar_t312_teste_carga.txt`, `23_carregar_faostat_trade.txt` |
+| Consultas de demonstração (T3.13, `faostat_trade`, só lida) | painel constante de Import 2016–2023 calculado na base = **130** (152–162 declarantes por ano); P1 cereais do painel 23.948 fluxos (`flow_item`, 42.587 examinados); azeite exportado por 112/122/137/147 declarantes nos 4 blocos (`flow_item`, 6.074 examinados, 18 ms); ovinos 2000–2023: 137 em cabeças, 115 em t, 968 fluxos com as duas no mesmo ano; Rússia: 0 fluxos de Export em 2022–2024, 149/141 parceiros declaram com ela (Import: 145/138); flags P3 2022: toneladas 97,6% A, valor 99,3% A; `distinct` de Import por ano usa o `flow_item` e examina 52,5%; declarantes 2023 vs 2024 = 152 vs 117 (37 sem 2024; Chile e Maurícia só em 2024; `COLLSCAN`, 2,4 s); `countDocuments` = `GROUP <- FETCH <- IXSCAN` no `explain`; 71 conferências iguais (Parquet + scripts) | `28_consultas_faostat_trade.txt` |
 
 ## Decisões
 
@@ -118,6 +119,14 @@ para não haver duas versões. Termos usados lá: P1/P2/P3 (perguntas), modelos 
   `{"years.removed_in_load_id": {$exists: false}}` no documento — exclui o fluxo inteiro (script 27; D11 revista na T3.12).
 - Num `$expr`, um campo **ausente** compara como menor do que qualquer número (`$lte: ["$campo", 5]` dá verdadeiro):
   juntar `{campo: {$exists: true}}` (erro apanhado pelo teste negativo do 23 na T3.12).
+- Conferir contra um resultado antigo só com o **mesmo recorte** (anos, sentido, unidade, auto-comércio): o 09 conta
+  2000–2023 e exclui `reporter = partner`; a 1.ª versão da C5 contou 1986–2024 e "falhou" (147 vs 137) com os dados certos.
+  A C5 não exclui o auto-comércio (decisão da F2) e dá o mesmo 137/115 nos dois recortes (script 28, T3.13).
+- Auto-comércio (`reporter_code = partner_code`): 63.949 linhas no dataset (`02_perfil.txt`); nenhuma consulta o exclui —
+  decidir na F2 (#38).
+- Fronteira com a Fase 2 (D12, revisão T3.13): o `countDocuments` embrulha `$match` + `$group` (G51), o `distinct` é um
+  método de agregação de uso único (G50), as projeções aceitam expressões de agregação (G52) e o 27 já usa `aggregate()`;
+  o que fica para a Fase 2 são as *pipelines* analíticas (`$group`/`$sum`) que respondem a P1–P3.
 - Janela de anos: `years.year: {$gte: a, $lte: b}` deixa cada limite ser cumprido por um ano diferente (P1: +354 documentos errados); usar `years: {$elemMatch: {year: {…}}}` (G44, script 26).
 - Um índice que serve um filtro pouco seletivo pode deixar a consulta mais lenta do que ler a coleção (o planeador da 8.0 escolhe-o na mesma): P1 no painel com `declarante_flow`, `{years.year}`, `{years.load_id}` na carga 1 (script 26; G41, G42).
 - O tamanho no disco (`storageSize`) lido logo a seguir a uma carga sai baixo: o WiredTiger escreve por *checkpoints* (G36); no protótipo, "disco 0,0 MiB" com 24,3 MiB de dados. O script 18 fazia `fsync` antes (G37); o 23 passou a fazer `fsync` na T3.9.
@@ -140,7 +149,7 @@ para não haver duas versões. Termos usados lá: P1/P2/P3 (perguntas), modelos 
   Base **`faostat_trade_proto`** (protótipo da T3.8, Portugal, cargas 1 e 2) **fica** para a T3.12/T3.13; recria-se com
   o script 23 e `--recomecar`. O script 27 (T3.12) escreve **só** no protótipo e repõe-no (impressão digital igual); cria e
   apaga `t312_teste`; os testes do 23 da T3.12 usaram `t312_teste_carga` (apagada). `analises/b2_operacoes.py` (F1 e
-  *soft delete*) é importado pelo 23 e pelo 27. O 24 cria e apaga `t38_teste_variantes`. Releases conhecidos pelo carregador:
+  *soft delete*) é importado pelo 23, pelo 27 e pelo 28. O 28 (T3.13) só lê a `faostat_trade` (não cria bases; recusa o protótipo). O 24 cria e apaga `t38_teste_variantes`. Releases conhecidos pelo carregador:
   `docs/fontes/releases.json` (um release novo regista-se lá antes de carregar). `psutil` no `requirements.txt`
   (pico de memória no Windows).
   Máquina de mppc-dev (reportado por ele): Windows, 8 GB de RAM, MongoDB 8.0.23 — usar `DUCKDB_MEMORY_LIMIT=4GB`

@@ -255,6 +255,8 @@ Estados: **em aberto** · **decidida** · **revista** (nunca apagar uma decisão
   respostas completas deixaria a Fase 2 sem material novo. A Velocidade (condição da professora) continua na Fase 1
   como proposta, porque os Change Streams exigem replica set (D2).
 - Alternativa rejeitada: manter as 34 tarefas como estavam (adiantar trabalho da Fase 2).
+- *Revisão (2026-12-07, T3.13):* "consultas de demonstração" = linguagem de consulta, sem `aggregate()` nosso — ver D12,
+  revisão T3.13 (corrige a frase "T3.13 = agregações" da revisão T3.12).
 
 ## D10 — Índices da coleção principal (B2) e campos exigidos pelas perguntas
 - Estado: **decidida** (2026-12-05) — T3.1 (#13), comparação das propostas dos dois membros
@@ -474,7 +476,7 @@ Estados: **em aberto** · **decidida** · **revista** (nunca apagar uma decisão
   estar em vigor sem código extra). Vale para a T3.13 e para o `esquema_final.md`.
 
 ## D12 — Preparação e carga: nomes, dois scripts, forma da atualização, `loads` e verificações
-- Estado: **decidida e revista** (2026-12-07, T3.12: ponto 8 implementado no carregador; 2026-12-06) — ver as "Revisões" no fim desta secção (ponto 3: V3; T3.8: pontos 6, 9 e 10;
+- Estado: **decidida e revista** (2026-12-07, T3.13: ponto 6 da revisão T3.12 — fronteira das consultas; T3.12: ponto 8 implementado no carregador; 2026-12-06) — ver as "Revisões" no fim desta secção (ponto 3: V3; T3.8: pontos 6, 9 e 10;
   T3.9: carga completa, verificação (e), `fsync`, retomas, `find_one`, fecho sem a comparação). Antes: **em análise** — T3.7
   (#19), proposta de AlexandreAlface (`modelacao/T3.7_propostas/AlexandreAlface.md`), confirmada por ele; comparação com
   a nota de mppc-dev em `modelacao/T3.7_propostas/comparacao.md`. Muitas respostas foram pedidas ao tutor
@@ -666,6 +668,35 @@ Estados: **em aberto** · **decidida** · **revista** (nunca apagar uma decisão
   testada) e só escreve a saída depois das proteções; `--sufixo` para a máquina de 8 GB. Tempos da ficha corrigidos para os
   da corrida gravada. As posições de mppc-dev sobre os pontos de opinião ainda não foram dadas (o texto recebido tinha
   exemplos por preencher).
+- *Revisão (2026-12-07, T3.13 — **ponto 6 revisto: a T3.13 não faz agregações**):* proposta de AlexandreAlface
+  (`modelacao/T3.13_propostas/AlexandreAlface.md`; ★1 respondida por ele; propostas A–G do tutor confirmadas "sim, todas" →
+  declarar na T6.2). **Sem proposta paralela** (mppc-dev revê). Evidência: `resultados/28_consultas_faostat_trade.txt`
+  (script 28, `faostat_trade` só lida); fontes G50–G54 (a ler).
+  1. **Contradição corrigida:** o ponto 6 dizia "T3.13 = agregações de P1–P3" (e o acrescento R3/R4 "as agregações ficam na
+     T3.13"), contra a D9 e o enunciado (Fase 2, alínea c: *MapReduce / Aggregation*, 25%). **★1 = A:** as consultas de
+     demonstração usam só a **linguagem de consulta** — `find` (filtro, projeção com `$filter`/`$map`/`$ifNull`, G52, G54),
+     `sort`, `limit`, `countDocuments`, `distinct` — **sem `aggregate()` escrito por nós**; as agregações ficam na Fase 2 (#38).
+     Rejeitadas: (B) `aggregate()` sem `$group` (repete R1–R4; esbate a fronteira); (C) um `$group` por pergunta (responde já
+     em parte com o subconjunto provisório; contra a D9). Ressalva lida no manual: o `countDocuments` é `$match` + `$group`
+     por baixo (G51) e o `distinct` é um método de agregação de uso único (G50) — a fronteira é "nenhuma *pipeline*
+     analítica nossa", não "nenhuma agregação"; diz-se no relatório.
+  2. **9 consultas** (C1–C9: P1 painel constante, fluxos do painel, um fluxo na janela; P2 exportadores por bloco, unidades,
+     quem deixa de declarar; P3 quem declara com a Rússia, flags; 2024 incompleto), cada uma com objetivo, código (o filtro
+     executado, escrito como no mongosh), índice (`explain`), resultado, interpretação e conferência. Regras em todas:
+     `$elemMatch` nas janelas, entradas marcadas por entrada (0 hoje), flag ausente = A, sem somas (unidade por
+     `items.quantity_units`), Import ≠ Export, janelas até 2023.
+  3. **Conferências: 71, todas iguais** (64 na 1.ª versão; +7 na revisão do PR #54) — contra o Parquet (DuckDB no mesmo script) e contra os scripts 06, 09, 13/23, 14, 26,
+     27 e `02_por_ano.csv`; o 28 sai com código 1 se uma falhar (apanhou um erro do tutor: janela da C5 diferente da do 09).
+  4. **Fronteiras:** T5.3 (#37) — candidatos novos, não medidos sem índice: C1 (`flow_item` examina 52,5% da coleção num
+     `distinct`), C4 (P2 de um produto: 6.074 documentos, 18 ms), C9 (`COLLSCAN`, 2,4 s, sem índice nos anos — sem par
+     "com/sem índice" na `faostat_trade`); F2 (#38) — os
+     filtros de C1/C2, C4 e C7/C8 são o `$match` das *pipelines*. Escrito como comentário nas duas Issues.
+  5. **Relatório:** C2, C4 e C8 com o formato completo (uma por pergunta); as outras numa tabela.
+  - *Revisão do PR #54 por mppc-dev (2026-12-07):* 9 pontos, todos confirmados e corrigidos (lista na ficha, "Revisão do PR
+    #54"). O que muda acima: o `explain` das consultas com `countDocuments` passa a ser o da operação que ele corre (`$match` +
+    `$group`, G51) — escolha (b) de AlexandreAlface; a ressalva do ponto 1 fica mais precisa (as projeções usam expressões de
+    agregação, G52, e o CRUD da T3.12 já usa `aggregate()`; a fronteira é "sem *pipeline* analítica que responda a P1–P3");
+    os tempos citados passam a ser os da corrida gravada (antes eram os da 1.ª corrida — erro do tutor); 71 conferências.
 
 ---
 
@@ -705,3 +736,6 @@ Estados: **em aberto** · **decidida** · **revista** (nunca apagar uma decisão
 | 2026-12-06 | Revisão do PR #51 (mppc-dev): estado da D11 com a T3.11; ficha e `esquema_final.md` com 2.460 → 362 ms (os dois na cópia; na `faostat_trade` 2.500 ms); script 26 corrigido (divisão por zero com 4 índices, bases temporárias protegidas e apagadas em caso de falha, cabeçalho do aquecimento, `--sufixo`); README |
 | 2026-12-07 | T3.12 (sem proposta paralela; mppc-dev revê): D12 revista — *soft delete* no carregador (passo 6c, `entries_removed`, 2 verificações novas) com código partilhado `analises/b2_operacoes.py` (★1 A); demonstração com ausência simulada (★2 A); D11 ponto 8 corrigido (filtrar entradas marcadas por entrada, não por documento — medido); D2 com a frase de honestidade do *soft delete*; script 27 (CRUD); fontes G46–G48 (a ler) |
 | 2026-12-07 | Revisão preliminar do PR #52 (mppc-dev): tempos da ficha corrigidos; 27 com `--sufixo`, saída só depois das proteções, reposição por conteúdo (+ `--falhar-em C1`), recusa sem os 4 índices, flags não A no R4; 23 com coluna `removidas`, 6c protegido, (c) sem o 2.º teste quando não há marcas (+2,6 s), `--conferir-estado` só com entradas em vigor; G49 |
+| 2026-12-07 | T3.13 (sem proposta paralela; mppc-dev revê): D12 revista — a T3.13 não faz agregações (★1 A: `find`/`countDocuments`/`distinct`, sem `aggregate()` nosso; contradição com a D9 corrigida); D9 aponta para lá; 9 consultas C1–C9 com 64 conferências iguais; candidatos para a T5.3 e filtros para a F2 (#37, #38); script 28; fontes G50–G54 (a ler) |
+| 2026-12-07 | Revisão do PR #54 (mppc-dev): 9 pontos confirmados — tempos da corrida gravada, `explain` do `countDocuments` (`$match` + `$group`, ★ (b)), C4 com fluxos conferidos, C5 com o recorte do 09 (auto-comércio), C9 com Chile/Maurícia, stdout UTF-8 no 27 e no 28, ressalva da fronteira mais precisa, Issues #37/#38 editadas; 71 conferências |
+| 2026-12-07 | Fontes G41–G54 lidas pelo grupo → "verificada" em `REFERENCIAS.md` (segundo AlexandreAlface); as menções "(a ler)" nas revisões acima ficam como histórico |
