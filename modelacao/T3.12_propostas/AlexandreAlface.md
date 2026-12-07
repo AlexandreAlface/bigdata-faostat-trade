@@ -274,3 +274,25 @@ curta, para se poder mostrar no relatório e nos slides.
 **Registo:** D11 (ponto 8 corrigido), D12 (ponto 8 implementado) e D2 em `DECISOES.md`; factos e armadilhas no
 `CONTEXTO.md`; `esquema_final.md` com o filtro por entrada. Para a T3.13: a regra da proposta D em todas as consultas.
 Para o relatório (T6.2): ★1 e ★2 respondidas por AlexandreAlface; propostas A–F do tutor, confirmadas.
+
+---
+
+## Acrescento (2026-12-07): R3 e R4 — um caso CRUD por pergunta
+
+Pergunta de AlexandreAlface: "isso não se faz para as 3 perguntas?". Resposta do tutor: as **agregações** de P1–P3 são da
+T3.13 (e, pelo enunciado, *MapReduce / Aggregation* é da **Fase 2**, alínea c); o protótipo só tem Portugal como
+declarante, por isso P1 e P3 inteiras só fazem sentido na `faostat_trade`. O CRUD já tocava a P2 (Y = azeite, nicho de
+Portugal). **Proposta do tutor, confirmada por AlexandreAlface ("sim, acrescenta R3 e R4"):** duas leituras simples
+(`find` + `explain` + os 3 maiores), no protótipo e, só com leitura, na `faostat_trade` com o filtro da pergunta:
+
+| # | Pergunta | Protótipo (Portugal) | `faostat_trade` (todos os declarantes) |
+|---|---|---|---|
+| R3 | P1 — cereais (CPC `011`, 15 produtos) importados com algum ano em vigor em 2016–2023 (`$elemMatch`) | 267 fluxos; `IXSCAN(flow_item)`, 390 examinados; maiores em 2020: trigo de França 139.201 → 154.615 → 160.051 mil USD (2019–2021); milho da Ucrânia 158.168 → 138.255 → 177.355; milho do Brasil 143.735 → 134.891 → 134.446 | 27.484 fluxos (= script 26); `IXSCAN(flow_item)`, 42.587 examinados |
+| R4 | P3 — importações declaradas da Rússia com algum ano em vigor em 2017–2023, com a flag | 60 fluxos; `IXSCAN(chave_unica)`, 93 examinados; maiores em 2022: milho 16.264 mil USD, bagaço/sêmea de trigo 2.717, polpa de beterraba 1.820 — todos flag A | 10.792 fluxos (= script 13/26); `IXSCAN(chave_unica)`, 15.628 examinados |
+
+Os números da `faostat_trade` coincidem com os dos scripts 13 e 26 (conferência cruzada). Não são as respostas: a P1 soma o
+painel de declarantes e a P3 junta o que todos os parceiros declaram (agregações — T3.13/Fase 2).
+
+**Proposta do tutor para o relatório (do enunciado, Fase 2, alínea c):** apresentar cada caso CRUD com **objetivo, código,
+resultado e interpretação** — o formato que o enunciado pede para as agregações; aplica-se igual aqui e deixa a secção
+coerente com a Fase 2.

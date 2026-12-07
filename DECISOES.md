@@ -645,7 +645,11 @@ Estados: **em aberto** · **decidida** · **revista** (nunca apagar uma decisão
   4. **CRUD (proposta A):** R1 pela chave natural com nomes e release de cada ano; R2 por país com o ano em vigor; D1 Delete
      físico (anular a carga de 2024 em dois fluxos); C1/U1 pela F1 com as linhas reais do ficheiro do release; U2 repetida
      (0 modificados); C2 (11000) e U3 (121) recusados; D2 *soft delete*. Fora: revisão de um valor e mudança de nomes (sem
-     caso real). **Onde (proposta B):** escritas só no protótipo (o 27 recusa a `faostat_trade` e um protótipo fora do estado
+     caso real). *Acrescento (pergunta de AlexandreAlface "isso não se faz para as 3 perguntas?"):* **R3 (P1)** cereais
+     importados por Portugal em 2016–2023 e **R4 (P3)** importações de Portugal à Rússia com a flag — leituras simples, também
+     na `faostat_trade` com o filtro da pergunta (27.484 e 10.792 fluxos, iguais aos scripts 13/26); o caso Y já era da P2
+     (azeite). As agregações ficam na T3.13 (e são da Fase 2 no enunciado). Apresentação de cada caso: objetivo, código,
+     resultado, interpretação (formato da Fase 2, alínea c). Proposta do tutor, confirmada. **Onde (proposta B):** escritas só no protótipo (o 27 recusa a `faostat_trade` e um protótipo fora do estado
      da T3.8), leituras também na `faostat_trade`; impressão digital (sem o `_id`) igual antes e depois — medido, também com
      falhas simuladas a meio.
   5. **Regras (proposta E):** anos só pela F1; tipos `int()`/`float()`; os 4 campos da chave não se alteram; Delete físico só

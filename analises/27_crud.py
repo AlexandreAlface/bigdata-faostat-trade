@@ -14,6 +14,9 @@ Parte A — factos para a ficha (só leitura nas bases do projeto; escritas só 
 
 Parte B — os casos CRUD no protótipo (proposta A da ficha; escreve SÓ na MONGO_DB, nunca na faostat_trade):
   R1 ler um fluxo pela chave, com nomes e o release de cada valor · R2 fluxos de um país com um ano em vigor ·
+  R3 (P1) cereais que Portugal importou em 2016–2023 · R4 (P3) o que Portugal importa da Rússia, com a flag — leituras
+  simples (find + explain + os 3 maiores), não as respostas a P1/P3 (agregações: T3.13 e Fase 2); também na
+  faostat_trade (só leitura), com os filtros de P1/P3 sem o declarante ·
   D1 Delete físico (anular a carga de 2024 em X e Y) · C1 Create (X volta, do ficheiro real do release) ·
   U1 Update (o 2024 de Y volta, idem) · U2 a mesma F1 outra vez · C2 Create recusado (chave repetida) ·
   U3 Update recusado (double) · D2 Soft delete com uma carga 3 SIMULADA (★2 = A): o ficheiro real de 2024 de Portugal
@@ -287,6 +290,28 @@ def maiores_fluxos(db, f, a, n=3):
         {"$lookup": {"from": "items", "localField": "item_code", "foreignField": "_id", "as": "produto"}}]))
 
 
+RUSSIA = 185
+
+
+def cereais(db):
+    """Produtos da P1 usados como exemplo na T3.11 (script 26): CPC a começar por 011 (cereais em grão)."""
+    return db.items.distinct("_id", {"cpc": {"$regex": "^011"}})
+
+
+def filtro_p1(db, pais=None):
+    """R3 — filtro da P1 (T3.1): Import, cereais, algum ano em vigor em 2016–2023 (janela com $elemMatch, G44)."""
+    f = {"flow": "Import", "item_code": {"$in": cereais(db)},
+         "years": {"$elemMatch": {"year": {"$gte": 2016, "$lte": 2023}, **EM_VIGOR}}}
+    return {"reporter_code": pais, **f} if pais else f
+
+
+def filtro_p3(pais=None):
+    """R4 — filtro da P3 (T3.1): parceiro Rússia, Import (quem declara comprar à Rússia), algum ano em vigor em 2017–2023."""
+    f = {"partner_code": RUSSIA, "flow": "Import",
+         "years": {"$elemMatch": {"year": {"$gte": 2017, "$lte": 2023}, **EM_VIGOR}}}
+    return {"reporter_code": pais, **f} if pais else f
+
+
 def apagar_fluxo(k):
     """D1 — Delete físico de um fluxo inteiro (administração: anular uma carga feita por engano)."""
     return tf.delete_one(k)
@@ -429,6 +454,33 @@ def parte_b():
         for e in maiores_fluxos(proto, f, 2024):
             p(f"    {e['parceiro'][0]['name']}, {e['produto'][0]['name']}: {e['years']['value_1000usd']:,} mil USD, "
               f"{e['years']['quantity'].get('t', '-')} t em 2024")
+
+        # ---------------- R3 e R4 (ligação às perguntas; leituras simples) ----------------
+        p("\n== R3 · Read (P1, pandemia) — \"que cereais importou Portugal com algum ano em 2016–2023?\"")
+        p("  (não é a resposta à P1: essa soma todos os declarantes do painel — agregação, T3.13/Fase 2)")
+        f = filtro_p1(proto, PORTUGAL)
+        p(f"  {proto.name}: {proto.trade_flows.count_documents(f):,} fluxos ({len(cereais(proto))} produtos CPC 011); "
+          f"{plano(proto, f)}")
+        for e in maiores_fluxos(proto, f, 2020):
+            d = proto.trade_flows.find_one(chave(e))
+            v = {a: (ano(d, a) or {}).get("value_1000usd") for a in (2019, 2020, 2021)}
+            p(f"    {e['produto'][0]['name']} de {e['parceiro'][0]['name']}: 2019 {v[2019]}, 2020 {v[2020]}, "
+              f"2021 {v[2021]} mil USD")
+        f = filtro_p1(completa)
+        p(f"  {completa.name} (filtro da P1 com os cereais, todos os declarantes): "
+          f"{completa.trade_flows.count_documents(f):,} fluxos; {plano(completa, f)}")
+
+        p("\n== R4 · Read (P3, Rússia) — \"o que Portugal declara importar da Rússia em 2017–2023, e com que flag?\"")
+        p("  (a P3 junta o que TODOS os parceiros declaram — agregação, T3.13/Fase 2; flag ausente = A, oficial)")
+        f = filtro_p3(PORTUGAL)
+        p(f"  {proto.name}: {proto.trade_flows.count_documents(f):,} fluxos; {plano(proto, f)}")
+        for e in maiores_fluxos(proto, f, 2022):
+            a = e["years"]
+            p(f"    2022, {e['produto'][0]['name']}: {a['value_1000usd']:,} mil USD (flag {a.get('flag_value', 'A')}), "
+              f"{a['quantity'].get('t', '-')} t (flag {a.get('flag_t', 'A') if 't' in a['quantity'] else '-'})")
+        f = filtro_p3()
+        p(f"  {completa.name} (filtro da P3, todos os declarantes): {completa.trade_flows.count_documents(f):,} fluxos; "
+          f"{plano(completa, f)}")
 
         # ---------------- D1 ----------------
         p("\n== D1 · Delete físico — \"anular a carga de 2024 em dois fluxos\" (administração: carga feita por engano)")
