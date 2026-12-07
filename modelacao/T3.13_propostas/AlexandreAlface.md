@@ -53,17 +53,20 @@ do filtro.
 
 | # | Pergunta | Consulta (operação) | Índice escolhido | Docs examinados → devolvidos | ms | Resultado |
 |---|---|---|---|---:|---:|---|
-| C1 | P1 | painel constante 2016–2023: `distinct("reporter_code")` de Import por ano (8×) + interseção | `flow_item` (só `flow`) | 1.742.699 → 547.175 (a = 2019) | 3.936 | 156, 162, 160, 160, 158, 159, 158, 152 declarantes; **painel 130** |
-| C2 | P1 | fluxos de cereais do painel com algum ano em 2016–2023 (`countDocuments`) | `flow_item` | 42.587 → 23.948 | 95 | **23.948** fluxos |
+| C1 | P1 | painel constante 2016–2023: `distinct("reporter_code")` de Import por ano (8×) + interseção | `flow_item` (só `flow`) | 1.742.699 → 547.175 (a = 2019) | 3.905 | 156, 162, 160, 160, 158, 159, 158, 152 declarantes; **painel 130** |
+| C2 | P1 | fluxos de cereais do painel com algum ano em 2016–2023 (`countDocuments`; `explain` do `$match` + `$group`) | `flow_item` | 42.587 → contagem 23.948 | 80 | **23.948** fluxos |
 | C3 | P1 | um fluxo só com os anos da janela em vigor (`findOne` + projeção `$filter`) — PT ← França, trigo | `chave_unica` | 1 → 1 | 0 | 8 de 39 anos; 2016–2023 valor e t |
-| C4 | P2 | exportadores de azeite em cada bloco de 6 anos (`distinct`) | `flow_item` | 6.074 → 4.209 (2018–23) | 18 | 112 / 122 / 137 / 147; Portugal nos 4 blocos |
-| C5 | P2 | unidade de cada produto (`items.find`) + ovinos 2000–2023 em cabeças vs t (`distinct`, `countDocuments`) | `flow_item` | 1.851 → 1.442 | 5 | azeite `["t"]`, ovinos `["head","t"]`; **137** declarantes em cabeças, **115** em t (22 só em cabeças); 968 fluxos com as duas no mesmo ano |
-| C6 | P2 | Rússia como exportador, por ano (`countDocuments`) | `declarante_flow` | 14.812 → 0 (2022) | 60 | 2020 6.513, 2021 7.753, **2022–2024 0** |
-| C7 | P3 | quem declara comércio com a Rússia, por ano (`distinct`), 2 sentidos e só Import | `chave_unica` (prefixo) | 33.938 → 11.334 / 15.628 → 5.795 (2022) | 95 / 39 | 2 sentidos 150, 150, 150, 151, 152, **149, 141**; Import 149, 149, 148, 148, 150, 145, 138 (2017–2023) |
-| C8 | P3 | flags das importações da Rússia em 2022 (`countDocuments` por flag; A = sem o campo) + 3 exemplos (`find` + `$map`/`$ifNull`, `sort`, `limit`) | `chave_unica` | 15.628 → 98 (flag_t I) | 71 | toneladas: A 5.520 (97,6%), E 39, I 98, X 1; valor: A 5.754 (99,3%), E 39, I 2, X 0 |
-| C9 | regra | 2024 incompleto: declarantes em 2023 e 2024 (`distinct`) | **`COLLSCAN`** | 3.319.673 → 996.310 | 2.411 | 152 vs 117 (37 de 2023 ainda sem 2024) |
+| C4 | P2 | exportadores de azeite em cada bloco de 6 anos (`distinct`) e fluxos (`countDocuments`) | `flow_item` | 6.074 → 4.209 (2018–23) | 18 | 112 / 122 / 137 / 147 exportadores (Portugal nos 4 blocos); 2.424 / 3.156 / 3.808 / 4.209 fluxos |
+| C5 | P2 | unidade de cada produto (`items.find`) + ovinos 2000–2023 em cabeças vs t (`distinct`, `countDocuments`) | `flow_item` | 1.851 → 1.442 | 4 | azeite `["t"]`, ovinos `["head","t"]`; **137** declarantes em cabeças, **115** em t (22 só em cabeças); 968 fluxos com as duas no mesmo ano (com e sem auto-comércio) |
+| C6 | P2 | Rússia como exportador, por ano (`countDocuments`) | `declarante_flow` | 14.812 → contagem 0 (2022) | 83 | 2020 6.513, 2021 7.753, **2022–2024 0** |
+| C7 | P3 | quem declara comércio com a Rússia, por ano (`distinct`), 2 sentidos e só Import | `chave_unica` (prefixo) | 33.938 → 11.334 / 15.628 → 5.795 (2022) | 101 / 40 | 2 sentidos 150, 150, 150, 151, 152, **149, 141**; Import 149, 149, 148, 148, 150, 145, 138 (2017–2023) |
+| C8 | P3 | flags das importações da Rússia em 2022 (`countDocuments` por flag; A = sem o campo) + 3 exemplos (`find` + `$map`/`$ifNull`, `sort`, `limit`) | `chave_unica` | 15.628 → contagem 98 (flag_t I) | 111 | toneladas: A 5.520 (97,6%), E 39, I 98, X 1; valor: A 5.754 (99,3%), E 39, I 2, X 0 |
+| C9 | regra | 2024 incompleto: declarantes em 2023 e 2024 (`distinct`) | **`COLLSCAN`** | 3.319.673 → 996.310 | 2.442 | 152 vs 117: 37 de 2023 sem 2024 e 2 de 2024 sem 2023 (Chile, Maurícia) → 152 − 37 + 2 = 117 |
 
-**Conferências: 64, todas iguais** — cada número contra o Parquet (DuckDB no mesmo script, independente do MongoDB) e, quando
+Tempos da corrida gravada em `resultados/28_consultas_faostat_trade.txt` (variam entre corridas; indicativos). Nas consultas
+com `countDocuments` o `explain` é o da operação que ele corre (`$match` + `$group`, G51): o plano sai `GROUP <- FETCH <- IXSCAN`.
+
+**Conferências: 71, todas iguais** (64 na 1.ª versão; +7 na revisão do PR #54) — cada número contra o Parquet (DuckDB no mesmo script, independente do MongoDB) e, quando
 já existia, contra o resultado de outro script (§3, proposta D). O script sai com código 1 se alguma falhar.
 
 ### 1.4 Achados
@@ -178,11 +181,46 @@ Parquet; a saída só se escreve depois das proteções; sem bases temporárias.
 - **★1 = A:** as consultas da Fase 1 usam só a linguagem de consulta (`find` com projeção, `sort`, `limit`,
   `countDocuments`, `distinct`); nenhum `aggregate()` escrito por nós. A D12 (revisão T3.12, ponto 6) fica revista
   (`DECISOES.md`, D12, revisão T3.13); a frase do acrescento R3/R4 da T3.12 ("as agregações ficam na T3.13") passa a ler-se
-  "Fase 2 (#38)". No relatório diz-se que o `countDocuments` e o `distinct` são agregações de uso único por baixo (G50, G51).
+  "Fase 2 (#38)". No relatório diz-se que o `countDocuments` embrulha um `$match` + `$group` (G51) e que o `distinct` é um
+  método de agregação de uso único (G50) — ver "Revisão do PR #54", ponto 6.
 - **Código:** `analises/28_consultas.py` (como estava na §1.3; nada mudou com as respostas) → `resultados/28_consultas_faostat_trade.txt`:
-  9 consultas, **64 conferências iguais** (Parquet + scripts 06, 09, 13/23, 14, 26, 27, `02_por_ano.csv`), 49 s; só leitura,
+  9 consultas, **71 conferências iguais** (64 antes da revisão do PR #54) (Parquet + scripts 06, 09, 13/23, 14, 26, 27, `02_por_ano.csv`), 49 s; só leitura,
   sem bases temporárias; recusa testada no protótipo (sem criar ficheiro).
 - **Fronteiras (proposta E):** comentários nas Issues #37 (T5.3: candidatos C1, C4, C9) e #38 (F2: os filtros de C1/C2,
   C4, C7/C8 são o `$match` das *pipelines*; o que falta).
 - **Relatório (proposta F):** C2, C4 e C8 com o formato completo; as outras na tabela da §1.3.
 - Para a T6.2: ★1 respondida por AlexandreAlface; propostas A–G do tutor, confirmadas.
+
+---
+
+## Revisão do PR #54 por mppc-dev (2026-12-07)
+
+mppc-dev conferiu as contagens e as 64 conferências (batem) e testou a recusa na máquina de 8 GB (a `faostat_trade` dele ainda
+não tem o `flow_item`: recusou sem criar ficheiro). Levantou 9 pontos; **todos se confirmaram** (conferidos nos ficheiros e no
+Parquet). Decisão de AlexandreAlface: "sim, (b), com o 27".
+1. **Tempos errados (erro do tutor, o mesmo do PR #52):** a ficha, a D12, o `CONTEXTO.md` e a Issue #37 tinham os tempos da 1.ª
+   corrida (antes da correção da C5), não os da corrida gravada. Agora todos vêm da corrida gravada depois destas correções
+   (conferido por script: cada tempo citado existe no resultado).
+2. **Auto-comércio na C5:** o 09 exclui `reporter = partner`, a C5 não. Medido no Parquet: 137 / 115 declarantes com e sem
+   auto-comércio (27 linhas de cabeças e 27 de valor de ovinos em Export 2000–2023; 106 de azeite; 63.949 no dataset). A C5
+   continua sem o excluir (nenhuma consulta exclui; é decisão da F2, #38) e ganhou a conferência com o recorte exato do 09.
+3. **C4:** o `countDocuments` dos fluxos passou para o `Código:` e tem 4 conferências contra o Parquet.
+4. **★ = (b):** nas consultas com `countDocuments` (C2, C6, C8) o `explain` é o da operação que ele corre (`$match` + `$group`,
+   G51), já não o de um `find`. Medido antes de mudar: o mesmo índice e os mesmos documentos examinados, mas outros tempos
+   (C8: 73 ms no `find`, 110 ms no `$match` + `$group`).
+5. **Windows:** `sys.stdout.reconfigure(encoding="utf-8", errors="replace")` no 28 e no 27 (`←`, `≠` e `★` não existem em cp1252);
+   testado com `PYTHONIOENCODING=cp1252` e a saída redirecionada: código 0.
+6. **Ressalva mais precisa:** o `countDocuments` embrulha um `$match` + `$group` (G51); o `distinct` é um comando próprio,
+   classificado como método de agregação de uso único (G50); as projeções da C3 e da C8 usam expressões de agregação dentro do
+   `find` (G52, G54); e o CRUD da T3.12 já usa `aggregate()` (`$lookup`, `$unwind`, `$sort`, `$limit`). A Fase 2 (alínea c) fica
+   com as *pipelines* analíticas (`$group`/`$sum`) que respondem a P1–P3.
+7. **C9:** 152 − 37 + 2 = 117 — Chile (40) e Maurícia (137) declaram em 2024 sem terem declarado em 2023; está na saída e
+   conferido contra o Parquet.
+8. **Issues:** #37 com os tempos certos e a nota de que a C9 não tem par "com/sem índice" na `faostat_trade` (o `{years.year}`
+   só existiu numa cópia, no script 26); #38 com "o `flow_item` serve o top 5 produto a produto, não o RCA" (dedução: o RCA
+   precisa do total exportado por país em todos os produtos) e com o auto-comércio e as abelhas (`number`) na lista do que falta.
+   Os dois comentários foram editados (não duplicados).
+9. **Cosmética:** resultado de `items.find` em `Resultado:`; RAM com `n()`; docstring do `b2_operacoes.py` com o 28.
+
+Resultado: **71 conferências, todas iguais** (`resultados/28_consultas_faostat_trade.txt`, 49 s).
+

@@ -1,6 +1,7 @@
-"""Operações na coleção B2 (`trade_flows`) partilhadas pelo carregador (`23_carregar.py`) e pelo CRUD (`27_crud.py`).
+"""Operações na coleção B2 (`trade_flows`) partilhadas pelo carregador (`23_carregar.py`), pelo CRUD (`27_crud.py`)
+e pelas consultas (`28_consultas.py`, só `EM_VIGOR`).
 
-Não é um passo da ordem de execução (não produz resultados): é código que os dois scripts importam, para que a
+Não é um passo da ordem de execução (não produz resultados): é código que esses scripts importam, para que a
 demonstração do CRUD (T3.12) corra exatamente o que a carga corre. T3.12, ★1 = A (AlexandreAlface, 2026-12-07).
 
 - `documento`   linha do intermédio do script 22 -> documento B2 (sem nulos, `load_id` em cada ano) — D12, ponto 3; T3.8-R7.

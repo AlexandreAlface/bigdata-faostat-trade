@@ -44,6 +44,7 @@ import datetime
 import hashlib
 import json
 import os
+import sys
 
 import bson
 import pyarrow.parquet as pq
@@ -52,6 +53,9 @@ from pymongo.errors import DuplicateKeyError, WriteError
 
 from b2_operacoes import (CAMPOS_CHAVE, EM_VIGOR, chave, contar_marcadas, documento, filtro_soft_delete,
                           marcar_removidos, op_f1)
+
+# Revisão do PR #54 (mppc-dev): ★/← não existem em cp1252 — com a saída redirecionada no Windows, o print rebentava.
+sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 
 BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 VAL = os.path.join(BASE, "modelacao", "T3.5_propostas", "AlexandreAlface_validadores.json")

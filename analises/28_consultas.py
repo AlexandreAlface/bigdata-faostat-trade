@@ -40,12 +40,16 @@ import json
 import os
 import platform
 import re
+import sys
 import time
 
 import duckdb
 from pymongo import MongoClient
 
 from b2_operacoes import EM_VIGOR
+
+# Revisão do PR #54 (mppc-dev): ←/≠ não existem em cp1252 — com a saída redirecionada no Windows, o print rebentava.
+sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 
 BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PQ = os.path.join(BASE, "dados", "processados", "tm_long.parquet").replace(os.sep, "/")
@@ -102,7 +106,7 @@ hi = cli.admin.command("hostInfo")
 p("=" * 110)
 p(f"T3.13 — consultas de demonstração · {datetime.datetime.now(datetime.timezone.utc).isoformat(timespec='seconds')} · "
   f"MongoDB {cli.server_info()['version']} · base {MONGO_DB} (só lida) · cliente {platform.system()} "
-  f"{platform.release()}, Python {platform.python_version()} · servidor {hi['system']['memSizeMB']:,} MB RAM, "
+  f"{platform.release()}, Python {platform.python_version()} · servidor {n(hi['system']['memSizeMB'])} MB RAM, "
   f"{hi['system']['numCores']} CPUs")
 p(f"(saída: {os.path.relpath(OUT, BASE).replace(os.sep, '/')}; tempos do explain indicativos, uma corrida, cache quente "
   f"ou fria conforme a ordem — a comparação com/sem índice é da T5.3)")
@@ -155,6 +159,12 @@ def plano_find(filtro, proj=None, sort=None, limit=0):
     if limit:
         cmd["limit"] = limit
     return explicar(cmd)
+
+
+def plano_count(filtro):
+    """explain do que o countDocuments corre de facto: $match + $group (G51) — revisão do PR #54, ★ = (b)."""
+    return explicar({"aggregate": "trade_flows", "cursor": {},
+                     "pipeline": [{"$match": filtro}, {"$group": {"_id": None, "n": {"$sum": 1}}}]})
 
 
 def plano_distinct(campo, filtro):
@@ -234,7 +244,7 @@ cabecalho("C2", "P1 — fluxos de cereais importados pelo painel, com algum ano 
 f_p1 = {"flow": "Import", "item_code": {"$in": cereais}, "reporter_code": {"$in": painel},
         "years": em_vigor({"year": {"$gte": 2016, "$lte": 2023}})}
 p(f"  Código:   db.trade_flows.countDocuments({js(f_p1)})")
-p(f"  Índice:   {plano_find(f_p1)}")
+p(f"  Índice (countDocuments = $match + $group): {plano_count(f_p1)}")
 n_p1 = tf.count_documents(f_p1)
 p(f"  Resultado: {n(n_p1)} fluxos (declarante + parceiro + produto) de {len(painel)} declarantes e {len(cereais)} cereais")
 p("  Interpretação: o índice {flow, item_code} (T3.11) encontra os documentos pelos produtos; o painel e a janela filtram "
@@ -284,14 +294,15 @@ cabecalho("C4", "P2 — exportadores de um produto em cada bloco de 6 anos (azei
 f_c4 = {a: {"flow": "Export", "item_code": AZEITE, "years": em_vigor({"year": {"$gte": a, "$lte": b}})} for a, b in BLOCOS}
 p(f"  Código:   para cada bloco [a, b]: db.trade_flows.distinct(\"reporter_code\", "
   f"{js(f_c4[2018]).replace('2018', 'a').replace('2023', 'b')})")
-p(f"  Índice (2018–2023): {plano_distinct('reporter_code', f_c4[2018])}")
+p("            e os fluxos: db.trade_flows.countDocuments(<o mesmo filtro>)")
+p(f"  Índice (distinct, 2018–2023): {plano_distinct('reporter_code', f_c4[2018])}")
 p("  Resultado:")
-res_c4 = {}
+res_c4, flx_c4 = {}, {}
 for a, b in BLOCOS:
     exps = set(tf.distinct("reporter_code", f_c4[a]))
-    res_c4[a] = exps
+    res_c4[a], flx_c4[a] = exps, tf.count_documents(f_c4[a])
     p(f"    {a}–{b}: {len(exps)} exportadores declarantes; Portugal {'está' if PORTUGAL in exps else 'NÃO está'}; "
-      f"{n(tf.count_documents(f_c4[a]))} fluxos (exportador + destino)")
+      f"{n(flx_c4[a])} fluxos (exportador + destino)")
 p("  Interpretação: com {flow, item_code} a P2 de UM produto lê só os seus documentos (na T3.11 só se mediu a P2 com todos "
   "os Export, ~47% da coleção). O top 5 é a soma das toneladas de cada exportador por todos os destinos, no bloco — um "
   "$group, Fase 2.")
@@ -300,13 +311,15 @@ for a, b in BLOCOS:
     pq_e = pq_um(f"SELECT count(DISTINCT reporter_code) FROM t WHERE {EXPORT} AND item_code = {AZEITE} AND year BETWEEN "
                  f"{a} AND {b}")
     conferir(f"exportadores de azeite {a}–{b}", len(res_c4[a]), pq_e, "Parquet")
+    pq_f = pq_um(f"SELECT count(*) FROM (SELECT DISTINCT reporter_code, partner_code FROM t WHERE {EXPORT} AND item_code = "
+                 f"{AZEITE} AND year BETWEEN {a} AND {b})")
+    conferir(f"fluxos de azeite {a}–{b}", flx_c4[a], pq_f, "Parquet")
 
 cabecalho("C5", "P2 — em que unidade se compara cada produto (nunca somar unidades diferentes)",
           "saber, antes do top 5, se um produto se mede em toneladas ou cabeças: azeite vs ovinos (animais vivos, D1 v7)")
 q_items = {"_id": {"$in": [AZEITE, OVINOS]}}
 p(f"  Código:   db.items.find({js(q_items)}, {{name: 1, quantity_units: 1}})")
-for it in db.items.find(q_items, {"name": 1, "quantity_units": 1}):
-    p(f"    {it['_id']} {it['name']}: quantity_units = {it['quantity_units']}")
+unidades = list(db.items.find(q_items, {"name": 1, "quantity_units": 1}))
 JP2 = {"year": {"$gte": 2000, "$lte": 2023}}  # janela da P2 (D1 v6); a mesma do script 09
 f_head = {"flow": "Export", "item_code": OVINOS, "years": em_vigor({**JP2, "quantity.head": {"$exists": True}})}
 f_t = {"flow": "Export", "item_code": OVINOS, "years": em_vigor({**JP2, "quantity.t": {"$exists": True}})}
@@ -317,7 +330,8 @@ p(f"            db.trade_flows.countDocuments({js(f_ambos)})")
 p(f"  Índice:   {plano_distinct('reporter_code', f_head)}")
 d_head, d_t = set(tf.distinct("reporter_code", f_head)), set(tf.distinct("reporter_code", f_t))
 n_ambos = tf.count_documents(f_ambos)
-p(f"  Resultado: ovinos exportados (2000–2023): {len(d_head)} declarantes com cabeças, {len(d_t)} com toneladas, "
+p("  Resultado: " + "; ".join(f"{it['_id']} {it['name']}: quantity_units = {it['quantity_units']}" for it in unidades))
+p(f"             ovinos exportados (2000–2023): {len(d_head)} declarantes com cabeças, {len(d_t)} com toneladas, "
   f"{len(d_head - d_t)} só com cabeças; {n(n_ambos)} fluxos têm, no mesmo ano, cabeças E toneladas")
 p("  Interpretação: o top 5 dos animais vivos faz-se em cabeças (mais declarantes — D1 v7); as toneladas do mesmo fluxo são "
   "outra medida do mesmo comércio, por isso somá-las às cabeças (ou toneladas de animais às de azeite) não tem sentido.")
@@ -331,16 +345,23 @@ pq_amb = pq_um(f"""SELECT count(*) FROM (SELECT DISTINCT a.reporter_code, a.part
     a.year = b.year WHERE a.item_code = {OVINOS} AND a.element_code IN (5908, 5909) AND b.element_code = 5910 AND
     a.{JP2_SQL})""")
 conferir("declarantes em cabeças", len(d_head), pq_head, "Parquet")
-conferir("declarantes em cabeças", len(d_head), 137, "script 09: Sheep, An, 2000–2023")
+SEM_AUTO = "AND reporter_code <> partner_code"  # recorte exato do script 09 (a C5 não o aplica: decisão da F2, #38)
+pq_head_s = pq_um(f"SELECT count(DISTINCT reporter_code) FROM t WHERE element_code IN (5908, 5909) AND item_code = {OVINOS} "
+                  f"AND {JP2_SQL} {SEM_AUTO}")
+pq_tt_s = pq_um(f"SELECT count(DISTINCT reporter_code) FROM t WHERE element_code = 5910 AND item_code = {OVINOS} AND "
+                f"{JP2_SQL} {SEM_AUTO}")
+conferir("declarantes em cabeças", len(d_head), pq_head_s, "Parquet sem auto-comércio, o recorte do 09")
+conferir("declarantes em cabeças", len(d_head), 137, "script 09: Sheep, An, 2000–2023, sem auto-comércio")
 conferir("declarantes em toneladas", len(d_t), pq_tt, "Parquet")
-conferir("declarantes em toneladas", len(d_t), 115, "script 09: Sheep, t, 2000–2023")
+conferir("declarantes em toneladas", len(d_t), pq_tt_s, "Parquet sem auto-comércio, o recorte do 09")
+conferir("declarantes em toneladas", len(d_t), 115, "script 09: Sheep, t, 2000–2023, sem auto-comércio")
 conferir("fluxos com cabeças e toneladas no mesmo ano", n_ambos, pq_amb, "Parquet")
 
 cabecalho("C6", "P2 — quem deixa de declarar: a Rússia como exportador",
           "ver que um exportador some do ranking por não declarar (não por deixar de exportar) — regra da ficha da P2")
 f_c6 = {a: {"reporter_code": RUSSIA, "flow": "Export", "years": em_vigor({"year": a})} for a in range(2020, 2025)}
 p(f"  Código:   para cada ano a: db.trade_flows.countDocuments({js(f_c6[2022]).replace('2022', 'a')})")
-p(f"  Índice (a = 2022): {plano_find(f_c6[2022])}")
+p(f"  Índice (countDocuments, a = 2022): {plano_count(f_c6[2022])}")
 res_c6 = {a: tf.count_documents(f) for a, f in f_c6.items()}
 p("  Resultado: fluxos de exportação declarados pela Rússia: " + ", ".join(f"{a} {n(v)}" for a, v in res_c6.items()))
 p("  Interpretação: a Rússia não declara desde 2022; no bloco 2018–2023 da P2 só entra com 2018–2021. A Fase 2 assinala os "
@@ -401,7 +422,7 @@ def f_flag(medida, campo, codigo):
 
 p(f"  Código:   para cada flag: db.trade_flows.countDocuments({js(f_flag('quantity.t', 'flag_t', 'I'))})")
 p(f"            e para A (ausente): {js(f_flag('quantity.t', 'flag_t', 'A')['years'])}")
-p(f"  Índice (flag_t I): {plano_find(f_flag('quantity.t', 'flag_t', 'I'))}")
+p(f"  Índice (countDocuments, flag_t I): {plano_count(f_flag('quantity.t', 'flag_t', 'I'))}")
 p("  Resultado (fluxos com essa medida em 2022, por flag):")
 res_c8 = {}
 for medida, campo, el in (("quantity.t", "flag_t", 5610), ("value_1000usd", "flag_value", 5622)):
@@ -443,8 +464,12 @@ f_c9 = {a: {"years": em_vigor({"year": a})} for a in (2023, 2024)}
 p(f"  Código:   db.trade_flows.distinct(\"reporter_code\", {js(f_c9[2024])})   (e o mesmo com 2023)")
 p(f"  Índice:   {plano_distinct('reporter_code', f_c9[2024])}")
 r9 = {a: set(tf.distinct("reporter_code", f)) for a, f in f_c9.items()}
-p(f"  Resultado: declarantes com algum fluxo em 2023: {len(r9[2023])}; em 2024: {len(r9[2024])} "
-  f"({len(r9[2023] - r9[2024])} de 2023 ainda sem 2024)")
+so24 = sorted(r9[2024] - r9[2023])
+nm9 = nomes("countries", so24)
+p(f"  Resultado: declarantes com algum fluxo em 2023: {len(r9[2023])}; em 2024: {len(r9[2024])} — "
+  f"{len(r9[2023] - r9[2024])} de 2023 ainda sem 2024 e {len(so24)} de 2024 sem 2023 "
+  f"({', '.join(f'{nm9[c]} ({c})' for c in so24)}): {len(r9[2023])} − {len(r9[2023] - r9[2024])} + {len(so24)} = "
+  f"{len(r9[2024])}")
 p("  Interpretação: sem índice sobre os anos (rejeitado na T3.11: deixava P1 e P2 mais lentas), esta consulta lê a coleção "
   "inteira (COLLSCAN) — aceitável para uma consulta de controlo. Comparar 2024 com 2023 mediria a falta de declarações, "
   "não o comércio; o ano chega completo no release seguinte (D2).")
@@ -454,6 +479,9 @@ for a in (2023, 2024):
     conferir(f"declarantes em {a}", len(r9[a]), pq9[a], "Parquet")
 conferir("declarantes em 2023", len(r9[2023]), 152, "02_por_ano.csv")
 conferir("declarantes em 2024", len(r9[2024]), 117, "02_por_ano.csv")
+pq_so24 = sorted(r[0] for r in con.execute("SELECT DISTINCT reporter_code FROM t WHERE year = 2024 EXCEPT "
+                                           "SELECT DISTINCT reporter_code FROM t WHERE year = 2023").fetchall())
+conferir("declarantes de 2024 sem 2023 (os mesmos códigos)", so24, pq_so24, "Parquet")
 
 # ---------------- fim ----------------
 falhas = [o for o, ok in conferencias if not ok]

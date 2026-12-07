@@ -685,12 +685,18 @@ Estados: **em aberto** · **decidida** · **revista** (nunca apagar uma decisão
      executado, escrito como no mongosh), índice (`explain`), resultado, interpretação e conferência. Regras em todas:
      `$elemMatch` nas janelas, entradas marcadas por entrada (0 hoje), flag ausente = A, sem somas (unidade por
      `items.quantity_units`), Import ≠ Export, janelas até 2023.
-  3. **Conferências: 64, todas iguais** — contra o Parquet (DuckDB no mesmo script) e contra os scripts 06, 09, 13/23, 14, 26,
+  3. **Conferências: 71, todas iguais** (64 na 1.ª versão; +7 na revisão do PR #54) — contra o Parquet (DuckDB no mesmo script) e contra os scripts 06, 09, 13/23, 14, 26,
      27 e `02_por_ano.csv`; o 28 sai com código 1 se uma falhar (apanhou um erro do tutor: janela da C5 diferente da do 09).
   4. **Fronteiras:** T5.3 (#37) — candidatos novos, não medidos sem índice: C1 (`flow_item` examina 52,5% da coleção num
-     `distinct`), C4 (P2 de um produto: 6.074 documentos, 18 ms), C9 (`COLLSCAN`, 2,4 s, sem índice nos anos); F2 (#38) — os
+     `distinct`), C4 (P2 de um produto: 6.074 documentos, 18 ms), C9 (`COLLSCAN`, 2,4 s, sem índice nos anos — sem par
+     "com/sem índice" na `faostat_trade`); F2 (#38) — os
      filtros de C1/C2, C4 e C7/C8 são o `$match` das *pipelines*. Escrito como comentário nas duas Issues.
   5. **Relatório:** C2, C4 e C8 com o formato completo (uma por pergunta); as outras numa tabela.
+  - *Revisão do PR #54 por mppc-dev (2026-12-07):* 9 pontos, todos confirmados e corrigidos (lista na ficha, "Revisão do PR
+    #54"). O que muda acima: o `explain` das consultas com `countDocuments` passa a ser o da operação que ele corre (`$match` +
+    `$group`, G51) — escolha (b) de AlexandreAlface; a ressalva do ponto 1 fica mais precisa (as projeções usam expressões de
+    agregação, G52, e o CRUD da T3.12 já usa `aggregate()`; a fronteira é "sem *pipeline* analítica que responda a P1–P3");
+    os tempos citados passam a ser os da corrida gravada (antes eram os da 1.ª corrida — erro do tutor); 71 conferências.
 
 ---
 
@@ -731,3 +737,5 @@ Estados: **em aberto** · **decidida** · **revista** (nunca apagar uma decisão
 | 2026-12-07 | T3.12 (sem proposta paralela; mppc-dev revê): D12 revista — *soft delete* no carregador (passo 6c, `entries_removed`, 2 verificações novas) com código partilhado `analises/b2_operacoes.py` (★1 A); demonstração com ausência simulada (★2 A); D11 ponto 8 corrigido (filtrar entradas marcadas por entrada, não por documento — medido); D2 com a frase de honestidade do *soft delete*; script 27 (CRUD); fontes G46–G48 (a ler) |
 | 2026-12-07 | Revisão preliminar do PR #52 (mppc-dev): tempos da ficha corrigidos; 27 com `--sufixo`, saída só depois das proteções, reposição por conteúdo (+ `--falhar-em C1`), recusa sem os 4 índices, flags não A no R4; 23 com coluna `removidas`, 6c protegido, (c) sem o 2.º teste quando não há marcas (+2,6 s), `--conferir-estado` só com entradas em vigor; G49 |
 | 2026-12-07 | T3.13 (sem proposta paralela; mppc-dev revê): D12 revista — a T3.13 não faz agregações (★1 A: `find`/`countDocuments`/`distinct`, sem `aggregate()` nosso; contradição com a D9 corrigida); D9 aponta para lá; 9 consultas C1–C9 com 64 conferências iguais; candidatos para a T5.3 e filtros para a F2 (#37, #38); script 28; fontes G50–G54 (a ler) |
+| 2026-12-07 | Revisão do PR #54 (mppc-dev): 9 pontos confirmados — tempos da corrida gravada, `explain` do `countDocuments` (`$match` + `$group`, ★ (b)), C4 com fluxos conferidos, C5 com o recorte do 09 (auto-comércio), C9 com Chile/Maurícia, stdout UTF-8 no 27 e no 28, ressalva da fronteira mais precisa, Issues #37/#38 editadas; 71 conferências |
+| 2026-12-07 | Fontes G41–G54 lidas pelo grupo → "verificada" em `REFERENCIAS.md` (segundo AlexandreAlface); as menções "(a ler)" nas revisões acima ficam como histórico |
