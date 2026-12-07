@@ -82,7 +82,9 @@ author: João Paulo Barros (joao.barros@ipbeja.pt)
 \RequirePackage{titletoc}
 
 % --- Language-dependent settings (including babel loading) ---
-\DeclareRobustCommand{\pt-en}[2]{%
+% Alterado pelo grupo (2026-12-07): no TeX Live 2026 o \DeclareRobustCommand{\pt-en} deixa "-en" no texto antes
+% do \begin{document} e a compilação falha; \protected\def mantém o uso \pt-en{PT}{EN} e compila.
+\protected\def\pt-en#1#2{%
   \ifx\SelectedLang\LangOptPT
     #1%
   \else

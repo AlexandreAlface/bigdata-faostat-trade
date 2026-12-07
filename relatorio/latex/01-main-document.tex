@@ -9,6 +9,10 @@
 %\input{02-info-to-fill-EN}
 \usepackage[]{hyperref}
 \hypersetup{hidelinks,hypertexnames=true}
+% Acrescentado pelo grupo: diagramas (cap. 2)
+\usepackage{tikz}
+\usepackage{array} % colunas >{\raggedright} (apêndice B)
+\usetikzlibrary{positioning,arrows.meta,fit,calc}
 
 \begin{document}
 \setcounter{page}{1}
@@ -59,6 +63,7 @@
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 \apendices
 \input{apendices/apendiceA-codigo}
+\input{apendices/apendiceB-factos-5vs}
 % para adicionar o  apêndice N adicione a linha \input{apendiceN} e crie o ficheiro 
 % apendiceN.tex na directoria "apendices" 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
