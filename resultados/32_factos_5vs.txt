@@ -1,0 +1,94 @@
+Factos para o capítulo 2 (5 Vs) — contas derivadas das saídas gravadas em resultados/ (script 32)
+DuckDB 2.0.1, memory_limit 4GB; MiB = 2^20 bytes, GiB = 2^30 bytes
+
+######## A. Volume
+== A1. CSV e Parquet (01_csv_para_parquet.txt)
+  CSV 8.488.396.197 bytes = 7,91 GiB = 8.095,2 MiB (= 8,49 GB decimais)
+  Parquet 423.607.071 bytes = 404,0 MiB (= 423,6 MB decimais); rácio CSV/Parquet 20,0×
+  linhas de dados 52.410.630
+
+== A2. Linhas por ano (02_por_ano.csv) e recontagem no Parquet
+  ok    soma das linhas por ano (02_por_ano.csv) = linhas do 01: 52.410.630 = 52.410.630
+  ok    linhas e declarantes por ano no Parquet = 02_por_ano.csv (39 anos): sim = sim
+  1986: 424.770 linhas, 87 declarantes, 4.882 linhas por declarante
+  2023: 2.202.832 linhas, 152 declarantes, 14.492 linhas por declarante
+  2024: 1.980.956 linhas, 117 declarantes (incompleto)
+  1986 → 2023: linhas ×5,19; declarantes ×1,75; linhas por declarante ×2,97 (produto dos dois: ×5,19)
+  2023 = 4,2% das linhas; 2024 = 3,8%
+  ano com mais linhas: 2021 (2.248.948)
+
+== A3. B2 no MongoDB (26_indices_faostat_trade_inventario.txt; cache: saídas do 23)
+  ok    cache do WiredTiger igual em todas as corridas (aqui): 1 = 1
+  ok    cache do WiredTiger igual em todas as corridas (8 GB): 1 = 1
+  ok    RAM igual em todas as corridas (8 GB): 1 = 1
+  3.319.673 documentos; BSON 2.249,8 MiB; disco (zstd) 446,8 MiB; índices 160,6 MiB; disco + índices 607,3 MiB
+  BSON / disco = 5,0×; CSV / (disco + índices) = 13,3×
+  BSON + índices = 2.410,4 MiB = 68,0% da cache da máquina de 8 GB (3.543 MiB) e 15,7% da cache daqui (15.380 MiB)
+  trade_flows (BSON) depois da carga 1 (1986–2023) 2.171,3 MiB; depois da carga 2 (2024) 2.249,8 MiB: +78,5 MiB (+3,6%) com um ano incompleto
+  ok    trade_flows depois da carga 2 (23) = BSON do inventário (26): 2.250 = 2.250
+
+== A4. Volume relativo à máquina (aqui: 31.784 MB, 20 CPUs; 8 GB: mppc-dev, reportado por ele)
+  RAM da máquina de 8 GB: 8.111 MiB = 7,92 GiB; CSV = 7,91 GiB (99,8% da RAM)
+  preparação do B2 inteiro (22, 4 GB): aqui 21,3 s; 8 GB 317,8 s (×14,9)
+  DuckDB 2GB: não passa (sem memória), pico 2,15 GiB (2.200 MiB)
+  DuckDB 3GB: passa, 25,6 s, pico 3,60 GiB (3.686 MiB)
+  DuckDB 4GB: passa, 21,3 s, pico 4,27 GiB (4.370 MiB)
+  agrupar em Python (21, V6): 49,9 s, pico 5.333 MiB = 5,21 GiB (66% da RAM da máquina de 8 GB)
+  carga 1 (zstd, 1 corrida cada): aqui 336,47 s; 8 GB 627,44 s (×1,86)
+  carga 2 (zstd, 1 corrida cada): aqui 276,95 s; 8 GB 539,01 s (×1,95)
+
+######## B. Variedade
+== B1. Elementos × unidades (02_elementos_unidades.csv): 10 combinações
+         No: 6.366 linhas (0,01%)
+         An: 200.590 linhas (0,38%)
+    1000 An: 97.634 linhas (0,19%)
+          t: 25.792.582 linhas (49,21%)
+   1000 USD: 26.313.458 linhas (50,21%)
+  ok    soma das linhas por unidade = linhas do 01: 52.410.630 = 52.410.630
+  valor sem quantidade: 318.128 de 26.313.458 (1,21%); fluxos-ano com quantidade em duas unidades: 101.842
+
+== B2. Dados espelhados (12_tamanho_modelos.txt)
+  ok    dois lados + só exportador + só importador = documentos C: 18.740.781 = 18.740.781
+  C: 18.740.781; dois lados 40,2%; só um lado 59,8%
+
+######## C. Velocidade
+== C1. O que a chegada de 2024 toca (15_ingestao_incremental.txt, 22, 23)
+  ok    documentos de 2024: script 15 = script 22: 996.310 = 996.310
+  ok    criados + alterados (15) = tocados: 996.310 = 996.310
+  ok    existentes + criados (15) = B2 no fim: 3.319.673 = 3.319.673
+  ok    criados em 2024: script 15 = carregador (23): 55.294 = 55.294
+  2024 toca 996.310 de 3.319.673 documentos (30,0%): cria 55.294, altera 941.016 (94,5% dos tocados); 2.323.363 não tocados
+  medidas de 2024 (= linhas do Parquet, verificação (e) do 23): 1.980.956 de 52.410.630 (3,78%)
+  ok    medidas de 2024 (23) = linhas de 2024 (02_por_ano.csv): 1.980.956 = 1.980.956
+  preparação (22): só 2024 2,0 s; B2 inteiro 21,3 s
+
+== C2. Carga incremental de 2024 (F1) vs recarga de tudo (insert_many) — mesma máquina, snappy
+  ok    a carga direta (t39_todos) é uma só corrida: 1 = 1
+  carga 1 (1986–2023, insert_many), mediana de 3: escrita 108,8 s, total 341,3 s (30.001 docs/s na escrita)
+  carga 2 (2024, F1), mediana de 3: escrita 140,6 s, total 283,7 s (7.086 docs/s na escrita) — as 3 corridas com --conferir-estado (verificação a mais)
+  carga direta 1986–2024 (insert_many numa base vazia), 1 corrida: escrita 116,7 s, total 358,6 s (28.444 docs/s na escrita)
+  incremental vs recarga: total 283,7 vs 358,6 s (-20,9%); escrita 140,6 vs 116,7 s (×1,20) com 30,0% dos documentos
+  por documento na escrita: F1 141,1 µs vs insert_many 35,2 µs (×4,0)
+
+== C3. Cargas finais (zstd) nas duas máquinas — ver A4; retomas (B2 inteiro, aqui)
+  23_carregar_t39_teste_retoma.txt: falha depois de 1.630.000 lidos; a retoma (F1) cria 1.634.379; carga terminada e conferida com 3.264.379 documentos; já estavam 1.630.000
+  ok    23_carregar_t39_teste_retoma.txt: carga conferida = documentos de 1986–2023: 3.264.379 = 3.264.379
+  23_carregar_t39_teste_servidor.txt: falha depois de 710.000 lidos; a retoma (F1) cria 2.557.879; carga terminada e conferida com 3.264.379 documentos; já estavam 706.500
+  ok    23_carregar_t39_teste_servidor.txt: carga conferida = documentos de 1986–2023: 3.264.379 = 3.264.379
+
+######## D. Veracidade
+  ok    flags A+E+I+X = linhas: 52.410.630 = 52.410.630
+== D1. Flags (02_perfil.txt): A 98,74%; E 0,64%; I 0,35%; X 0,27%; não A 662.280 linhas (1,26%)
+  ok    entradas de ano (16) = linhas de valor (03): 26.313.458 = 26.313.458
+  entradas de ano com flags diferentes entre medidas: 309.328 de 26.313.458 (1,18%)
+  ok    medidas em t (16) = linhas em t (02_elementos_unidades.csv): 25.792.582 = 25.792.582
+  ok    medidas de valor (16) = linhas de valor (03): 26.313.458 = 26.313.458
+  flag I: 182.894 de 25.792.582 toneladas (0,709%) vs 380 de 26.313.458 valores (0,0014%): ×491
+
+== D2. Quantidades não inteiras (02_perfil.txt; a nota TM_e.pdf diz arredondadas à tonelada)
+  Export: 5.022.915 de 12.960.796 não inteiros (38,75%); entre 0 e 1: 1.424.060
+  Import: 5.191.229 de 13.136.376 não inteiros (39,52%); entre 0 e 1: 1.586.540
+
+== D3. 2024 incompleto: 117 declarantes vs 152 em 2023 (35 a menos, -23,0%)
+
+Todas as conferências ok; todos os valores encontrados uma só vez.
