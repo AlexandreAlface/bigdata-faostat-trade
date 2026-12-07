@@ -9,7 +9,9 @@ O que faz, por ordem:
   2. Proteções (R3, R4, R15): um subconjunto, `--recomecar` e `--falhar-depois-de` nunca na base `faostat_trade`.
   3. Cria as 5 coleções com o validador da D11 (strict/error) — `trade_flows` com zstd (T3.9) — se não existirem; se existirem com outro validador ->
      recusa (mudar um validador é um `collMod` de propósito). Índices antes da carga: chave única e
-     {reporter_code, flow} (o único é preciso para a F1 e para retomar — R6; o momento do 2.º mede-se no script 24).
+     {reporter_code, flow} (o único é preciso para a F1 e para retomar — R6; o momento do 2.º mede-se no script 24) e,
+     desde a T3.11, {flow, item_code} (P1; script 26). Numa base já carregada, o índice que falte cria-se aqui
+     mesmo quando a carga dá "já carregado" (T3.11, proposta B).
   4. `loads` (R12–R14): uma base, um subconjunto; "já carregado" (carga com `finished_at` e o mesmo release, anos e
      subconjunto) -> não escreve, só verifica; uma carga não terminada com a mesma chave -> retoma com o mesmo
      `load_id`; de outra chave ou mais de uma -> recusa; senão carga nova, `_id` = maior + 1, com `docs_before`.
@@ -67,6 +69,7 @@ BASE_COMPLETA = "faostat_trade"  # D12, ponto 1
 LOTE_OMISSAO = 5_000  # documentos por bloco lido e por envio ao MongoDB (scripts 18 e 20); --lote muda
 CHAVE = [("partner_code", 1), ("flow", 1), ("reporter_code", 1), ("item_code", 1)]  # índice único (D11)
 IDX_DECLARANTE = [("reporter_code", 1), ("flow", 1)]
+IDX_PRODUTO = [("flow", 1), ("item_code", 1)]  # T3.11 (D10, candidato 3): P1 de 3,32 M para 42.587 docs (script 26)
 # T3.9 (revisão da D11): trade_flows com o compressor zstd (script 25: disco −44,5% face ao snappy, mesmo tempo de
 # inserir); as outras coleções ficam com o de omissão. Escolhe-se ao criar a coleção (G36).
 MOTOR = {"trade_flows": {"wiredTiger": {"configString": "block_compressor=zstd"}}}
@@ -224,6 +227,7 @@ for nome, val in VALIDADORES.items():
 tf = db.trade_flows
 tf.create_index(CHAVE, unique=True, name="chave_unica")
 tf.create_index(IDX_DECLARANTE, name="declarante_flow")
+tf.create_index(IDX_PRODUTO, name="flow_item")
 fase("3. coleções e índices", t)
 
 # ---------------- 4. loads ----------------
@@ -363,6 +367,7 @@ def verificar(load_id, carga_da_vez, ids_loads):
     idx = tf.index_information()
     orfaos["índice único em falta"] = int(not idx.get("chave_unica", {}).get("unique", False))
     orfaos["índice declarante_flow em falta"] = int("declarante_flow" not in idx)
+    orfaos["índice flow_item em falta"] = int("flow_item" not in idx)
     cronometrar("(c) órfãos, null, load_id, índices", t)
     falhas += comparar("(c) invariantes da base inteira", {k: 0 for k in orfaos}, orfaos)
     if carga_da_vez is not None:

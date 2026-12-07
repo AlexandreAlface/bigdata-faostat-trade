@@ -15,7 +15,7 @@ Referências lidas (ritual do `CLAUDE.md`): `CLAUDE.md`, `CONTEXTO.md`, `DECISOE
 - **D0:** manter o dataset FAOSTAT Detailed Trade Matrix (Velocidade fraca e Variedade baixa assumidas como pontos fracos; condição da docente sobre Velocidade).
 - **D1:** perguntas prioritárias P1 (pandemia), P2 (nichos de Portugal) e P3 (exportações russas via parceiros).
 - **D2 / D3 / D12:** ingestão incremental idempotente por *upsert* atómico (`F1`), rastreabilidade via `years.load_id` + `loads` + *soft delete* (`removed_in_load_id`); Change Streams na Fase 2.
-- **D5 / D7 / D8 / D10 / D11:** coleção principal `trade_flows` (modelo B2) + 4 coleções de referência/sistema (`countries`, `items`, `loads`, `flags`) com `$lookup` no fim + coleção derivada `mirror_flows` (modelo C, Fase 2, *soft state*); validação `$jsonSchema` + `$expr` (`strict`/`error`); compressor `zstd` na `trade_flows`; 3 índices (`_id`, único composto `{partner_code, flow, reporter_code, item_code}`, `{reporter_code, flow}`).
+- **D5 / D7 / D8 / D10 / D11:** coleção principal `trade_flows` (modelo B2) + 4 coleções de referência/sistema (`countries`, `items`, `loads`, `flags`) com `$lookup` no fim + coleção derivada `mirror_flows` (modelo C, Fase 2, *soft state*); validação `$jsonSchema` + `$expr` (`strict`/`error`); compressor `zstd` na `trade_flows`; 4 índices (após PR #51 / T3.11 integrado via `origin/main`: `_id`, único composto `{partner_code, flow, reporter_code, item_code}`, `{reporter_code, flow}` e `{flow, item_code}` — `flow_item` acelerou P1 cereais `6,8×`, `2.460 → 362 ms`; `{years.year}` e `{years.load_id}` rejeitados no script `26`).
 
 ---
 

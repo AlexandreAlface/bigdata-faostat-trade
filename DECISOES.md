@@ -282,9 +282,42 @@ Estados: **em aberto** · **decidida** · **revista** (nunca apagar uma decisão
   `{flow, item_code}` (candidato 3). A `flag` fica por medida, só quando não é A (D11).
 - *Revisão (2026-12-05, revisão de mppc-dev — ver D11):* acrescenta-se o índice **`{reporter_code, flow}`** (consultas
   por país declarante, medidas no script 18): ficam 3 índices — `_id`, a chave única e este.
+- *Revisão (2026-12-06, T3.11 — candidatos medidos; proposta de AlexandreAlface `modelacao/T3.11_propostas/AlexandreAlface.md`,
+  **sem a comparação com mppc-dev**, que não fez ficha da T3.11 — decisão do dono do repositório, como na T3.9):*
+  evidência `resultados/26_indices_faostat_trade.txt` e `…_inventario.txt` (script 26; `faostat_trade` só lida, candidatos
+  numa cópia; MongoDB 8.0.38, cache quente, tempos indicativos); fontes G41–G45 (a ler).
+  1. **Candidato 3 `{flow, item_code}` → criado** (★1, AlexandreAlface: "sim"). P1 de cereais (CPC `011`, 15 produtos,
+     Import, 2016–2023): sem ele `COLLSCAN`, 3.319.673 documentos examinados para 27.484 devolvidos, 2.460 ms; com ele
+     `IXSCAN`, 42.587 examinados, **362 ms (6,8×)**; no painel de 130 declarantes 2.754 → 341 ms. A P2 (`flow: "Export"`)
+     passa a usá-lo sem perder (22.737 → 23.023 ms, +1,3%). Custo: **21,2 MiB**; inserir +7,5%, F1 −0,9% (ruído; a F1 não
+     muda `flow` nem `item_code` — dedução). Ordem `{flow, item_code}` (o nome da D10; serve também filtros só por `flow`)
+     e não `{item_code, flow}` — **proposta do tutor**, aceite. Ressalva: medido com os cereais (1,28% do B2); o
+     subconjunto final da P1 é da T3.2 (Fase 2) — se for muito maior, o ganho desce (dedução) e mede-se outra vez.
+  2. **Candidato 4 `years.year` → rejeitado** (★2, "sim"): 127,4 MiB (40,2 bytes/documento; multikey, uma chave por ano),
+     30 s a criar, e o planeador escolhe-o: P1a 2.460 → **8.163 ms (3,3× mais lento)**, 2,14 M documentos examinados; P2
+     22.737 → 33.068 ms (+45%).
+  3. **`{years.load_id}` (ponto da T3.9) → não se cria** (★3, "não"). Verificações do 23: carga 1 134,5 → 151,0 s (+12,3%:
+     o `load_id` 1 está em 98% dos documentos e o índice é usado na mesma), carga 2 56,5 → 42,2 s (−14,3 s); escritas
+     inserir +13,7%, F1 +15,2% (dedução: sobre os 136 s de escrita da carga 2, ~+20 s > os 14 s poupados). As verificações
+     demoram pelo `$unwind` de 25 M entradas, não pelo filtro (dedução) — o ponto da T3.9 fica fechado.
+  4. **Índices antes da carga: mantém-se** (proposta A). Medido: criados antes ocupam **+51,7%** do que criados depois dos
+     dados (139,3 vs 91,9 MiB; `chave_unica` 80,2 vs 38,3 — 2,1×; `_id` igual); G43: a criação sobre dados existentes
+     ordena as chaves. O índice único tem de existir durante a carga (T3.8); o espaço recupera-se, se preciso, na T5.2.
+  5. Factos para as consultas: com os índices de antes, a P1 só com o painel de 130 declarantes escolhia o
+     `declarante_flow` e ficava 10% mais lenta do que o `COLLSCAN` (2.755 vs 2.499 ms; G41, G42); a janela de anos
+     escreve-se **sempre com `$elemMatch`** (sem ele a P1 apanha +354 documentos; G44) — proposta D, para a T3.13.
+  6. **Fronteiras** (proposta E): a T3.13 mostra as consultas e o índice que cada uma usa (sem repetir com/sem índice); a
+     T5.3 escreve "a mesma consulta com e sem índice" a partir do script 26 (P1a com/sem `{flow, item_code}` e os dois
+     contra-exemplos); medição nova só o script 26 na máquina de 8 GB, se houver tempo.
+  **Ficam 4 índices:** `_id`, `chave_unica`, `declarante_flow`, **`flow_item`**. Implementado no 23 (cria-o e confirma-o na
+  verificação (c)); criado na `faostat_trade` e na `faostat_trade_proto` sem recarregar, com a carga de 2024 a dar "já
+  carregado" (proposta B; 0 falhas). `faostat_trade` depois: índices **160,6 MiB** (35,9% do disco dos dados, 446,8 MiB),
+  disco + índices **607,3 MiB**. Os índices não usam o zstd (só *prefix compression*; G9) — na máquina de mppc-dev (PR #50)
+  os 3 índices mediam o mesmo (139,5 MiB). Respostas ★ de AlexandreAlface; propostas A–F do tutor, confirmadas por
+  AlexandreAlface ("sim se for o melhor") → declarar na T6.2.
 
 ## D11 — Esquema final: documento B2, índices, coleções de referência e validação
-- Estado: **revista** (2026-12-06, T3.8: campos da `loads`; T3.9: ponto 3 medido e **zstd** na `trade_flows` — ver as
+- Estado: **revista** (2026-12-06, T3.11: ponto 2 com o 4.º índice `{flow, item_code}` — ver a D10). Antes: **revista** (2026-12-06, T3.8: campos da `loads`; T3.9: ponto 3 medido e **zstd** na `trade_flows` — ver as
   revisões no fim desta secção). Antes: **revista** (2026-12-05, revisão de mppc-dev — ver "Revisão" no fim desta secção; nomes, `removed_in`, índices,
   tipos e ano máximo mudaram). Antes: **decidida** (2026-12-05) — T3.5 (#17), proposta de AlexandreAlface
   (`modelacao/T3.5_propostas/AlexandreAlface.md`, respostas, comentários do tutor e conclusão). **Sem a comparação
@@ -418,6 +451,9 @@ Estados: **em aberto** · **decidida** · **revista** (nunca apagar uma decisão
   snappy: 341,3 e 283,7 s), todas as verificações ok; no fim `trade_flows` **465,1 MiB no disco** (snappy: 802,4) e a base
   **604,7 MiB** de disco + índices (snappy: 943,0). A `faostat_trade_proto` foi refeita com a demonstração da T3.8 (mesmas
   contagens: 17.971 criados na retoma; 889 e 13.526 em 2024).
+
+- *Revisão (2026-12-06, T3.11 — ver D10, revisão T3.11):* ponto 2 (índices) passa a `_id` + único + `{reporter_code, flow}` +
+  **`{flow, item_code}`** (P1); `{years.year}` e `{years.load_id}` rejeitados (script 26).
 
 ## D12 — Preparação e carga: nomes, dois scripts, forma da atualização, `loads` e verificações
 - Estado: **decidida e revista** (2026-12-06) — ver as "Revisões" no fim desta secção (ponto 3: V3; T3.8: pontos 6, 9 e 10;
@@ -572,12 +608,12 @@ Estados: **em aberto** · **decidida** · **revista** (nunca apagar uma decisão
 - Alternativas consideradas: **Documento (MongoDB — escolhido)** · Chave-Valor (ex.: Redis, DynamoDB K-V) · Família de Colunas / *Wide-Column* (ex.: Apache Cassandra, HBase) · Grafo (ex.: Neo4j) · Modelo Relacional como referência crítica (ex.: PostgreSQL).
 - Critérios objetivos (7, ligados aos padrões de acesso medidos): (1) filtros por múltiplos atributos / índices secundários; (2) agregações analíticas alargadas (P1 `≤52,5%`, P2 `47,5%`); (3) estrutura dos dados e Variedade medida; (4) atualização incremental idempotente (D2: `94,5%` alterações em `2024`); (5) relações multi-salto vs referências pequenas (`~15 KB`); (6) integridade e validação; (7) escalabilidade horizontal, replicação e viabilidade em `8 GB` (Fase 2).
 - Porquê **Documento (MongoDB)**:
-  - **Único dos 4 modelos NoSQL** que serve o perfil misto **P1–P3 + CRUD + D2 + Veracidade** numa só coleção principal (`trade_flows`, D5) sem duplicar tabelas nem reimplementar índices/agregações na aplicação: índices compostos/únicos (`IXSCAN` P3 `12 ms`, Portugal `13–23 ms`), agregações com quantidade + valor + flags juntos e `$lookup` no fim (`~15 KB`, D8), atualização atómica idempotente `F1` (D12), validação `$jsonSchema` + `$expr` `$$NOW` (`strict`/`error`, D11) e *Change Streams* + *replica set* + *sharding* + RBAC nativos na Fase 2.
+  - **Único dos 4 modelos NoSQL** que serve o perfil misto **P1–P3 + CRUD + D2 + Veracidade** numa só coleção principal (`trade_flows`, D5) sem duplicar tabelas nem reimplementar índices/agregações na aplicação: 4 índices compostos/únicos (`IXSCAN` P3 `12 ms` no filtro / `151 ms` na agregação; Portugal `13–23 ms`; P1 cereais com `{flow, item_code}` `2.460 → 362 ms`, `6,8×` mais rápida — T3.11, script `26`), agregações com quantidade + valor + flags juntos e `$lookup` no fim (`~15 KB`, D8), atualização atómica idempotente `F1` (D12), validação `$jsonSchema` + `$expr` `$$NOW` (`strict`/`error`, D11) e *Change Streams* + *replica set* + *sharding* + RBAC nativos na Fase 2.
   - **Modelos NoSQL rejeitados:** **Chave-Valor** tem valor opaco (sem índices secundários nem agregação declarativa no modelo puro; D2 exige *read-modify-write* do bloco inteiro); **Família de Colunas (*Wide-Column*, distinto de colunar OLAP como Parquet/DuckDB)** exige modelação *query-driven* por *partition key* (`flow` geraria 2 *hot partitions*; servir P1/P2/P3/declarante obrigaria a duplicar várias tabelas e agravaria as `996k` atualizações anuais da D2, com agregação analítica limitada); **Grafo** otimiza travessias multi-salto, mas P1/P2 nem usam `partner_code`, P3 tem 1 só salto (`12 ms`) e a geometria medida (`221` países vs `3,32 M` séries / `26,3 M` fluxos anuais × `558` produtos) é um multigrafo denso dominado por agregações numéricas e difícil de particionar (grafo só compensaria em perguntas futuras de reexportação/triangulação multi-salto).
-  - **Relacional (referência) e ponto fraco da Variedade:** reconhece-se honestamente que `52,4 M` de linhas / `~506–605 MiB` não excedem um PostgreSQL moderno, que oferece **integridade referencial nativa (`FOREIGN KEY`)** e SQL forte para P1/P2. Assume-se a **Variedade baixa** na origem (CSV tabular uniforme de `16` colunas, D0 — distinto da Velocidade anual), mas destaca-se a heterogeneidade medida dentro das observações (7 combinações de medidas, flags opcionais cuja omissão em `A` poupou `792,3 MiB` de BSON — `V5 +801,8` vs `V9 +9,6 MiB`, script `16` —, séries esparsas `1–39` anos, `removed_in_load_id` opcional, `59,8%` unilaterais em C), tratada em documentos sem tabelas cheias de `NULL`, com **flexibilidade controlada** (`$jsonSchema` `strict` + referências D8) e arquitetura distribuída nativa para a Fase 2 (além do foco da UC [E1]).
-  - **Compromissos explicitamente aceites:** sem *foreign keys* nativas (mitigado no carregador `23_carregar.py`: `0` códigos órfãos); P1/P2 em `COLLSCAN ~1 s` (aceite pelo tamanho comprimido; candidatos a medir na T5.3); *soft state* BASE na coleção derivada C (D4/D5); limite `16 MiB`/doc longe do teto (maior doc medido `4.344 B`, script `16`). Na máquina de `8 GB`, o MongoDB 8.0.23 + WiredTiger `zstd` provou viabilidade (`505,9 MiB`, cache `2.734/3.543 MiB`, `0` falhas — sem afirmar desempenho comparativo face a outros motores documentais não testados, Regra 5).
-- Evidência: `resultados/02_perfil.txt`, `11_custo_nomes.txt`, `12_tamanho_modelos.txt`, `13_documentos_por_filtro.txt`, `15_ingestao_incremental.txt`, `16_esquema_campos.txt`, `17_validacao_jsonschema.txt`, `18_revisao_indices_tipos.txt`, `23_carregar_faostat_trade*.txt`, `25_nomes_disco_todos.txt`; ficha `modelacao/T2.1_propostas/mppc-dev.md`; rascunho `relatorio/02_modelo_nosql.md`.
-- Fontes: `[N1–N7]` em `docs/fontes/REFERENCIAS.md` (**ainda `a ler`** — validar antes do relatório final); `[G1, G3–G5, G7–G9, G11, G24–G25, G29–G31, G36]`, `[D1–D3, M1–M2, E1]` (verificadas).
+  - **Relacional (referência) e ponto fraco da Variedade:** reconhece-se honestamente que `52,4 M` de linhas / `~506–607 MiB` não excedem um PostgreSQL moderno, que oferece **integridade referencial nativa (`FOREIGN KEY`)** e SQL forte para P1/P2. Assume-se a **Variedade baixa** na origem (CSV tabular uniforme de `16` colunas, D0 — distinto da Velocidade anual), mas destaca-se a heterogeneidade medida dentro das observações (7 combinações de medidas, flags opcionais cuja omissão em `A` poupou `792,3 MiB` de BSON — `V5 +801,8` vs `V9 +9,6 MiB`, script `16` —, séries esparsas `1–39` anos, `removed_in_load_id` opcional, `59,8%` unilaterais em C), tratada em documentos sem tabelas cheias de `NULL`, com **flexibilidade controlada** (`$jsonSchema` `strict` + referências D8) e arquitetura distribuída nativa para a Fase 2 (além do foco da UC [E1]).
+  - **Compromissos explicitamente aceites:** sem *foreign keys* nativas (mitigado no carregador `23_carregar.py`: `0` códigos órfãos); P2 (e P1 quando o subconjunto for pouco seletivo) em `COLLSCAN` (`~1 s` no filtro simples do script `18`; `~23 s` na agregação completa da P2 no script `26`, aceite pelo tamanho comprimido e após a T3.11 confirmar que `{years.year}` piora P1 `3,3×` e P2 `+45%`); *soft state* BASE na coleção derivada C (D4/D5); limite `16 MiB`/doc longe do teto (maior doc medido `4.344 B`, script `16`). Na máquina de `8 GB`, o MongoDB 8.0.23 + WiredTiger `zstd` provou viabilidade (`505,9 MiB` com 3 índices na T3.9, cache `2.734/3.543 MiB`, `0` falhas — sem afirmar desempenho comparativo face a outros motores documentais não testados, Regra 5).
+- Evidência: `resultados/02_perfil.txt`, `11_custo_nomes.txt`, `12_tamanho_modelos.txt`, `13_documentos_por_filtro.txt`, `15_ingestao_incremental.txt`, `16_esquema_campos.txt`, `17_validacao_jsonschema.txt`, `18_revisao_indices_tipos.txt`, `23_carregar_faostat_trade*.txt`, `25_nomes_disco_todos.txt`, `26_indices_faostat_trade*.txt`; ficha `modelacao/T2.1_propostas/mppc-dev.md`; rascunho `relatorio/02_modelo_nosql.md`.
+- Fontes: `[N1–N7]` em `docs/fontes/REFERENCIAS.md` (**ainda `a ler`** — validar antes do relatório final); `[G41–G45]` (`a ler`, T3.11); `[G1, G3–G5, G7–G9, G11, G24–G25, G29–G31, G36]`, `[D1–D3, M1–M2, E1]` (verificadas).
 - Transparência (Regra 1): resposta guiada de `mppc-dev` em `a2`; escolhas/intuições de `mppc-dev` com afinamentos do tutor confirmados em `c6`, `c7` e `d8`; **propostas do tutor, confirmadas por `mppc-dev`** em `a1`, `b3–b5`, `d9`, `e10` e `e11`.
 
 ---
@@ -614,4 +650,6 @@ Estados: **em aberto** · **decidida** · **revista** (nunca apagar uma decisão
 | 2026-12-06 | T3.9, fecho sem a comparação (decisão do dono): zstd na `trade_flows` (D11 revista; o 23 recusa outro compressor); `faostat_trade` recarregada (604,7 MiB disco + índices, era 943,0) e protótipo refeito |
 | 2026-12-06 | Atualização dos documentos depois da T3.9: estados da D11/D12, nota do Atlas (604,7 MiB), `esquema_final.md` (campos da `loads`, zstd), `CONTEXTO.md` (máquina de mppc-dev), `PLANO_FASE1.md` (entrega e apresentação a 10/12/2026), fontes G20–G40 verificadas, README com a carga no MongoDB |
 | 2026-12-06 | T3.9, validação de mppc-dev na máquina de 8 GB (Windows, MongoDB 8.0.23, zstd): confirmação dos PRs #48/#49 (`zstd`, validador/índices antes, `--lote 5000`); carga completa `faostat_trade` (627,4 + 539,0 s; 505,9 MiB; cache WiredTiger 2.734/3.543 MiB; 0 falhas) e `--lote 1000` (`t39_lote1000`, 654,1 s, pico 339 MiB); correção de 2 notas desatualizadas (`CONTEXTO.md` `fsync`, `DECISOES.md` G28–G35) |
-| 2026-12-07 | T2.1 (#11, `mppc-dev`): D13 decidida (comparação de Documento, Chave-Valor, Família de Colunas, Grafo e Relacional segundo 7 critérios ligados a P1–P3, CRUD, D2 e Variedade medida; justificação de Documento/MongoDB e 4 compromissos aceites); ficha `modelacao/T2.1_propostas/mppc-dev.md`, rascunho `relatorio/02_modelo_nosql.md` e fontes `N1–N7` (`a ler`) em `REFERENCIAS.md` |
+| 2026-12-06 | T3.11 (sem a comparação com mppc-dev): D10/D11 revistas — `{flow, item_code}` criado (P1 6,8× mais rápida, 21,2 MiB), `{years.year}` rejeitado (P1 3,3× mais lenta, 127,4 MiB), `{years.load_id}` rejeitado (+15% na F1); índices antes da carga mantêm-se (+51,7% vs criados depois); `$elemMatch` nas janelas de anos; fronteira T3.13/T5.3; script 26; fontes G41–G45 (a ler) |
+| 2026-12-06 | Revisão do PR #51 (mppc-dev): estado da D11 com a T3.11; ficha e `esquema_final.md` com 2.460 → 362 ms (os dois na cópia; na `faostat_trade` 2.500 ms); script 26 corrigido (divisão por zero com 4 índices, bases temporárias protegidas e apagadas em caso de falha, cabeçalho do aquecimento, `--sufixo`); README |
+| 2026-12-07 | T2.1 (#11, `mppc-dev`): D13 decidida (comparação de Documento, Chave-Valor, Família de Colunas, Grafo e Relacional segundo 7 critérios ligados a P1–P3, CRUD, D2 e Variedade medida; justificação de Documento/MongoDB e 4 compromissos aceites, alinhada com os 4 índices da T3.11); ficha `modelacao/T2.1_propostas/mppc-dev.md`, rascunho `relatorio/02_modelo_nosql.md` e fontes `N1–N7` (`a ler`) em `REFERENCIAS.md` |
