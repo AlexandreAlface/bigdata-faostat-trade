@@ -1,0 +1,71 @@
+==================================================================================================
+T4.3 — Perfil de candidatas a shard key (DuckDB, memory_limit=4GB, fonte: tm_long.parquet)
+==================================================================================================
+
+== Conferência do universo B2 (trade_flows)
+  documentos B2:    3,319,673  (esperado scripts 12/13/23: 3,319,673 -> ok)
+  entradas de ano: 26,313,458  (esperado script 15/23:    26,313,458 -> ok)
+  docs com 2024:      996,310  (esperado script 15/23:       996,310 -> ok)
+
+== A. Candidatas a shard key em trade_flows (B2 — 3,319,673 docs; 26,313,458 entradas de ano)
+candidata                                      card.     mín     med.      p95   máx docs  top1%  top5%   máx anos  card.2024
+{flow}                                             2 1,576,974 1,659,837 1,734,413  1,742,699 52.50% 100.00% 13,255,349          2
+{reporter_code}                                  195     441   11,240   48,824     80,024  2.41% 10.76%  1,014,268        117
+{partner_code}                                   220       2    9,131   44,251     79,078  2.38% 10.62%    935,089        198
+{item_code}                                      558       1    4,853   15,989     36,421  1.10%  4.52%    472,012        523
+{reporter_code, flow}                            390       2    6,093   25,668     47,415  1.43%  6.48%    655,900        234
+{partner_code, flow}                             439       1    4,816   23,741     49,244  1.48%  6.72%    619,805        396
+{flow, item_code}                              1,107       1    2,453    8,135     19,899  0.60%  2.56%    236,791      1,031
+{partner_code, flow, reporter_code}           58,215       1       17      262        458  0.01%  0.07%     14,717     27,956
+{partner_code, flow, reporter_code, item_code} 3,319,673       1        1        1          1  0.00%  0.00%         39    996,310
+
+== B. Valores mais pesados em B2 (para avaliar risco de jumbo chunks / hotspots)
+-- Top 5 por reporter_code:
+    150 (Netherlands (Kingdom of the)        ):   80,024 docs ( 2.41%), 1,014,268 anos ( 3.85%)
+     68 (France                              ):   75,865 docs ( 2.29%),   957,277 anos ( 3.64%)
+     79 (Germany                             ):   69,557 docs ( 2.10%),   896,291 anos ( 3.41%)
+    231 (United States of America            ):   67,060 docs ( 2.02%),   835,812 anos ( 3.18%)
+    229 (United Kingdom of Great Britain and ):   64,758 docs ( 1.95%),   737,580 anos ( 2.80%)
+-- Top 5 por partner_code:
+    231 (United States of America            ):   79,078 docs ( 2.38%),   935,089 anos ( 3.55%)
+     68 (France                              ):   72,636 docs ( 2.19%),   872,915 anos ( 3.32%)
+     79 (Germany                             ):   67,880 docs ( 2.04%),   844,324 anos ( 3.21%)
+    229 (United Kingdom of Great Britain and ):   66,994 docs ( 2.02%),   750,955 anos ( 2.85%)
+    150 (Netherlands (Kingdom of the)        ):   65,842 docs ( 1.98%),   799,021 anos ( 3.04%)
+-- Top 5 por item_code:
+   1232 (Food preparations n.e.c.            ):   36,421 docs ( 1.10%),   472,012 anos ( 1.79%)
+   1293 (Crude organic material n.e.c.       ):   34,028 docs ( 1.03%),   442,604 anos ( 1.68%)
+     22 (Pastry                              ):   27,528 docs ( 0.83%),   329,418 anos ( 1.25%)
+    634 (Undenatured ethyl alcohol of an alco):   26,156 docs ( 0.79%),   296,799 anos ( 1.13%)
+    633 (Other non-alcoholic caloric beverage):   26,027 docs ( 0.78%),   282,735 anos ( 1.07%)
+-- Top 5 por (partner_code, flow):
+  (231, Import) United States of America      :   49,244 docs ( 1.48%),   619,805 anos ( 2.36%)
+  ( 68, Import) France                        :   45,762 docs ( 1.38%),   574,524 anos ( 2.18%)
+  ( 41, Import) China, mainland               :   45,684 docs ( 1.38%),   414,858 anos ( 1.58%)
+  (106, Import) Italy                         :   41,383 docs ( 1.25%),   490,733 anos ( 1.86%)
+  (150, Import) Netherlands (Kingdom of the)  :   41,086 docs ( 1.24%),   515,557 anos ( 1.96%)
+-- Top 5 por (partner_code, flow, reporter_code):
+  ( 79, Import,  11):    458 docs (0.0138%),  13,020 anos (0.0495%)
+  ( 68, Import, 106):    452 docs (0.0136%),  14,717 anos (0.0559%)
+  (150, Import, 106):    451 docs (0.0136%),  12,851 anos (0.0488%)
+  ( 68, Export, 150):    450 docs (0.0136%),  13,788 anos (0.0524%)
+  ( 79, Import, 150):    450 docs (0.0136%),  12,841 anos (0.0488%)
+
+== C. Conferências de pontos conhecidos do projeto
+  Portugal (reporter_code=174):                33,860 docs (esperado scripts 18/22/26: 33,860 -> ok)
+  Rússia (partner_code=185, 2 sentidos):       33,938 docs (esperado scripts 26/28:    33,938 -> ok)
+  P3 (partner_code=185, flow='Import'):        15,628 docs (esperado scripts 13/26/28: 15,628 -> ok)
+
+== D. Candidatas a shard key em mirror_flows (modelo C, Fase 2 — sem declarante = parceiro)
+  documentos C:  18,740,781  (esperado scripts 12/15: 18,740,781 -> ok)
+  docs C em 2024:   718,345  (esperado script 15:        718,345 -> ok)
+candidata (C)                                  card.     mín     med.       p95   máx docs  top1%  top5%  card.2024
+{year}                                            39 162,158  499,354   780,347    788,138  4.21% 20.50%          1
+{exporter_code}                                  221       1   24,784   357,942    820,128  4.38% 19.91%        198
+{importer_code}                                  220       2   55,617   239,242    430,135  2.30% 11.14%        198
+{item_code}                                      558       1   22,727   104,547    309,855  1.65%  6.52%        523
+{exporter_code, importer_code}                34,495       1       51     3,019     15,490  0.08%  0.41%     19,295
+{exporter_code, item_code}                    83,324       1       29     1,173      6,625  0.04%  0.17%     47,606
+{exporter_code, importer_code, item_code}  2,265,866       1        4        32         39  0.00%  0.00%    718,345
+
+Conferências: todas ok | Tempo total: 20.3 s
