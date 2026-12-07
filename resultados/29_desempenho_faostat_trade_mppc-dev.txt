@@ -1,0 +1,36 @@
+==============================================================================================================
+T5.3 — a mesma consulta com e sem índice · 2026-12-07T19:21:18+00:00 · MongoDB 8.0.23 · base faostat_trade (só lida) · cliente Windows 11, Python 3.12.10 · servidor 8.111 MB RAM, 12 CPUs, cache do WiredTiger 3.543 MiB
+(saída: resultados/29_desempenho_faostat_trade_mppc-dev.txt; --rep 5; tempos indicativos, cache quente: uma corrida de aquecimento de cada variante antes de medir, variantes alternadas)
+  trade_flows: 3.319.673 documentos; índices ['_id_', 'chave_unica', 'declarante_flow', 'flow_item']
+
+== C1 · P1 — declarantes de Import em 2019 (um dos 8 distinct do painel)
+  filtro: {'flow': 'Import', 'years': {'$elemMatch': {'year': 2019, 'removed_in_load_id': {'$exists': False}}}}
+  variante                     plano                                     chaves  docs exam.   devolv. explain ms   comando ms (med. [mín–máx])
+  plano escolhido              FETCH <- IXSCAN(flow_item)             1.742.699   1.742.699   547.175       7462   6.913 [6.482–8.033]
+  COLLSCAN ({$natural: 1})     COLLSCAN                                       0   3.319.673   547.175       3914   4.313 [4.015–4.712]
+  planos rejeitados pelo planeador (plano escolhido): 0 []
+  razão (COLLSCAN / plano escolhido): 0.62× — o COLLSCAN ganha (2.599 ms por execução)
+    ok    declarantes devolvidos (plano escolhido): 160 = 160 (script 28)
+    ok    declarantes devolvidos (COLLSCAN ({$natural: 1})): 160 = 160 (script 28)
+    ok    os mesmos códigos nas duas variantes: 0 = 0 (diferença simétrica)
+
+== C4 · P2 — exportadores de azeite no bloco 2018–2023
+  filtro: {'flow': 'Export', 'item_code': 261, 'years': {'$elemMatch': {'year': {'$gte': 2018, '$lte': 2023}, 'removed_in_load_id': {'$exists': False}}}}
+  variante                     plano                                     chaves  docs exam.   devolv. explain ms   comando ms (med. [mín–máx])
+  plano escolhido              FETCH <- IXSCAN(flow_item)                 6.074       6.074     4.209         18   23 [21–44]
+  COLLSCAN ({$natural: 1})     COLLSCAN                                       0   3.319.673     4.209       3772   3.891 [3.795–3.970]
+  planos rejeitados pelo planeador (plano escolhido): 0 []
+  razão (COLLSCAN / plano escolhido): 168.84× — o índice ganha (3.868 ms por execução)
+    ok    declarantes devolvidos (plano escolhido): 147 = 147 (script 28)
+    ok    declarantes devolvidos (COLLSCAN ({$natural: 1})): 147 = 147 (script 28)
+    ok    os mesmos códigos nas duas variantes: 0 = 0 (diferença simétrica)
+
+== C9 · Regra — declarantes com algum fluxo em 2024 (sem índice possível: só o custo do COLLSCAN)
+  filtro: {'years': {'$elemMatch': {'year': 2024, 'removed_in_load_id': {'$exists': False}}}}
+  variante                     plano                                     chaves  docs exam.   devolv. explain ms   comando ms (med. [mín–máx])
+  plano escolhido              COLLSCAN                                       0   3.319.673   996.310       4497   4.732 [4.550–4.820]
+  planos rejeitados pelo planeador (plano escolhido): 0 []
+    ok    declarantes devolvidos (plano escolhido): 117 = 117 (script 28)
+
+== Conferências: 7 feitas, 7 iguais, 0 FALHA
+Tempo total: 156 s
