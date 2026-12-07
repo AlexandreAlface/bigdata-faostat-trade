@@ -151,7 +151,8 @@ para não haver duas versões. Termos usados lá: P1/P2/P3 (perguntas), modelos 
 ## Ambiente
 
 - Python: `.venv/bin/python` (duckdb, pandas, pyarrow, pymongo; ver `requirements.txt`).
-- Relatório: `cd relatorio/latex && latexmk -lualatex 01-main-document.tex` compila aqui (TeX Live 2026, 2026-12-07)
+- Relatório: `cd relatorio/latex && latexmk 01-main-document.tex` (o `latexmkrc` da pasta escolhe o LuaLaTeX e põe os
+  auxiliares em `build/`, ignorada pelo Git; o PDF fica em `relatorio/latex/`; `latexmk -c` limpa) compila aqui (TeX Live 2026, 2026-12-07)
   depois de uma linha da classe alterada: `\DeclareRobustCommand{\pt-en}` → `\protected\def\pt-en#1#2` (comentada em
   `ipbeja-format.cls`). TikZ e `array` acrescentados em `01-main-document.tex`. Scripts: 30 e 31 são dos PRs #56/#58; o
   da secção 1 é o 32.

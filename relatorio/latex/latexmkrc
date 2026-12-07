@@ -1,0 +1,5 @@
+# Configuração do latexmk para o relatório (lida automaticamente ao correr latexmk nesta pasta).
+# Compilar:  latexmk 01-main-document.tex      Limpar auxiliares:  latexmk -c
+$pdf_mode = 4;          # LuaLaTeX (o modelo do IPBeja só compila com LuaLaTeX)
+$aux_dir  = 'build';    # ficheiros auxiliares (.aux, .log, .toc, .bbl, ...) em build/
+$out_dir  = '.';        # o PDF fica aqui: 01-main-document.pdf

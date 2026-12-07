@@ -88,3 +88,4 @@ regra 6 — versões intermédias, esboços, registo de decisões, investigaçã
 - [x] Fontes M1–M5 de `REFERENCIAS.md` lidas e confirmadas (fórmula do RCA, interpretação RCA > 1) — 2026-12-01
 - [x] Números citados no relatório conferidos contra `resultados/` e os scripts que os geraram
 - [x] Interpretações da IA revistas (marcadas como "dedução" nas respostas)
+| 2026-12-07 (cont.) | AlexandreAlface | Relatório: a IA explicou os ficheiros auxiliares do LaTeX e criou `relatorio/latex/latexmkrc` (LuaLaTeX; auxiliares em `build/`, ignorada pelo Git; PDF em `relatorio/latex/`), testado (38 págs., 0 erros); `CONTEXTO.md` (Ambiente) atualizado. | AlexandreAlface pediu a pasta para os auxiliares. **Exceção:** commit e push **direto na `main`** a pedido do dono ("para o coutinho poder ter acesso"), sem PR. |

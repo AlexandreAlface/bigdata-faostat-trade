@@ -37,3 +37,4 @@ relatorio/latex/*.run.xml
 relatorio/latex/*.toc
 relatorio/latex/*.synctex.gz
 relatorio/latex/01-main-document.pdf
+relatorio/latex/build/
