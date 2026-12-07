@@ -338,6 +338,9 @@ Estados: **em aberto** · **decidida** · **revista** (nunca apagar uma decisão
   - *Confirmação (2026-12-07):* AlexandreAlface confirmou as duas propostas do ponto 3 ("sim, todas") → **proposta do
     tutor, confirmada pelo grupo** (declarar na T6.2): sem `hint` na C1; no relatório, C4 exemplo principal, P1a do 26 a
     medição que justificou o índice, C1 contra-exemplo.
+- *Revisão (2026-12-07, T5.2 — ponto 4 da revisão T3.11):* o espaço dos índices criados antes da carga recupera-se com
+  `mongodump`/`mongorestore` (113,7 vs 160,6 MiB) ou `compact`; **não se recupera agora** (proposta do tutor, por
+  confirmar) — números e porquê na D12, revisão T5.2.
 
 ## D11 — Esquema final: documento B2, índices, coleções de referência e validação
 - Estado: **revista** (2026-12-07, T3.12: ponto 8 — o filtro das entradas marcadas é por entrada; ver a revisão T3.12 no fim
@@ -713,6 +716,29 @@ Estados: **em aberto** · **decidida** · **revista** (nunca apagar uma decisão
     agregação, G52, e o CRUD da T3.12 já usa `aggregate()`; a fronteira é "sem *pipeline* analítica que responda a P1–P3");
     os tempos citados passam a ser os da corrida gravada (antes eram os da 1.ª corrida — erro do tutor); 71 conferências.
 
+- *Revisão (2026-12-07, T5.2 — administração; nota `modelacao/T5.2_propostas/AlexandreAlface.md`, AlexandreAlface sozinho,
+  mppc-dev só aceita o PR):* evidência `resultados/30_administracao_faostat_trade.txt` (script 30; `faostat_trade` só lida,
+  `dbHash` igual no início e no fim; 28 conferências iguais; uma corrida, tempos indicativos); fontes G55–G61 (a ler).
+  1. **Causa dos +45% de disco (ponto 2 da revisão T3.9) — medida:** na `faostat_trade` (zstd) a `trade_flows` ocupa 446,8
+     MiB no disco, dos quais **145,9 MiB livres para reuso** (`freeStorageSize`, G58) e 300,9 em uso; a mesma coleção
+     restaurada de um `mongodump` ocupa 308,0 MiB (≈ carga direta 1986–2024 do script 25: 308,2) → 1,451×, a mesma razão
+     medida com snappy (802,4 / 554,8 = 1,446×). Dedução (mecanismo não medido): a carga 2 altera 941.016 documentos, que
+     crescem; o WiredTiger escreve-os noutro sítio e deixa o espaço antigo livre, sem encolher o ficheiro. `compact` com
+     `dryRun` (só estima, G57): 132,0 MiB recuperáveis.
+  2. **Índices (D10, revisão T3.11, ponto 4):** recriados pelo `mongorestore` depois dos dados, 113,7 vs 160,6 MiB
+     (`chave_unica` 38,3 vs 80,2, como na T3.11). Disco + índices: 421,7 vs 607,3 MiB (−30,6%).
+  3. **Backup:** `mongodump` 8,9 s / 2.249,9 MiB; com `--gzip` 17,7 s / 287,7 MiB; restauro ~95 s (94,1 na mesma instância,
+     95,6 num contentor novo), conferido por contagens, índices, opções (validador, zstd) e `dbHash`. Recarregar do Parquet
+     (script 23) leva 613,4 s. Sem `--oplog` (exige oplog/replica set, G55): o dump só é de um instante se não houver
+     escritas — o 30 recusa bases com cargas por terminar.
+  4. **Ambiente:** `mongodb/docker-compose.yml` (mongo:8.0, volume `mongodb-data`, `127.0.0.1:27017`; nomes e porta por
+     variáveis) testado num contentor/porta/volume temporários: mesma imagem (ID) e versão 8.0.38, mesmo `dbHash` depois de
+     restaurar lá o dump. Diferença registada: o contentor à mão está na rede `mongo-net`; o compose usa a sua.
+  5. **Propostas do tutor (por confirmar):** (A) **não compactar** a `faostat_trade` agora (607,3 MiB, disco local com
+     folga; o espaço livre é para reuso; para o Atlas, um `mongorestore` já a leva compacta — dedução, plano do Atlas sem
+     fonte); (B) **política de backup**: `mongodump --gzip` depois de cada carga terminada, guardado fora desta máquina, e o
+     release da FAO (zips + Parquet + manifesto) como 2.º caminho; (C) não declarar a `mongo-net` no compose.
+
 ---
 
 ## Versões intermédias
@@ -756,3 +782,4 @@ Estados: **em aberto** · **decidida** · **revista** (nunca apagar uma decisão
 | 2026-12-07 | Fontes G41–G54 lidas pelo grupo → "verificada" em `REFERENCIAS.md` (segundo AlexandreAlface); as menções "(a ler)" nas revisões acima ficam como histórico |
 | 2026-12-07 | T5.3 (sem proposta paralela; mppc-dev revê): D10 revista sem decisão nova — C4 147× mais rápida com o `flow_item`, C1 1,75× mais lenta com ele (só o prefixo `flow`; 0 planos rejeitados), C9 `COLLSCAN` 2,6 s; proposta do tutor: sem `hint` na C1, C4 como exemplo principal no relatório; script 29 |
 | 2026-12-07 | T5.3: propostas do tutor confirmadas por AlexandreAlface ("sim, todas") — sem `hint` na C1; C4 exemplo principal no relatório, P1a do 26 a medição que justificou o índice, C1 contra-exemplo |
+| 2026-12-07 | T5.2 (sem proposta paralela; mppc-dev só aceita): D12 revista — causa dos +45% de disco medida (145,9 MiB livres para reuso; cópia restaurada 308,0 vs 446,8 MiB), backup `mongodump`/`mongorestore` conferido (`dbHash`), `mongodb/docker-compose.yml` testado num contentor temporário; D10 aponta para lá; propostas do tutor A–C por confirmar; script 30; fontes G55–G61 (a ler); correção da ressalva da cache na nota da T5.3 |

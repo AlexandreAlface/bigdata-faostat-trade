@@ -92,6 +92,7 @@ FAOSTAT Detailed Trade Matrix (comércio agrícola bilateral), release de **23/1
 | 23 com *soft delete* (T3.12) | Portugal 1986–2023 + 2024: 0 marcas, `entries_removed` 0, estado = manifesto; teste negativo → FALHA nas 2 verificações novas; "já carregado" na `faostat_trade`: verificação (c) 18,7 → 26,6 s (total 73,1 s); depois da revisão do PR #52 (sem marcas, o 2.º teste não corre) 21,3 s (total 68,1 s) | `23_carregar_t312_teste_carga.txt`, `23_carregar_faostat_trade.txt` |
 | Consultas de demonstração (T3.13, `faostat_trade`, só lida) | painel constante de Import 2016–2023 calculado na base = **130** (152–162 declarantes por ano); P1 cereais do painel 23.948 fluxos (`flow_item`, 42.587 examinados); azeite exportado por 112/122/137/147 declarantes nos 4 blocos (`flow_item`, 6.074 examinados, 18 ms); ovinos 2000–2023: 137 em cabeças, 115 em t, 968 fluxos com as duas no mesmo ano; Rússia: 0 fluxos de Export em 2022–2024, 149/141 parceiros declaram com ela (Import: 145/138); flags P3 2022: toneladas 97,6% A, valor 99,3% A; `distinct` de Import por ano usa o `flow_item` e examina 52,5%; declarantes 2023 vs 2024 = 152 vs 117 (37 sem 2024; Chile e Maurícia só em 2024; `COLLSCAN`, 2,4 s); `countDocuments` = `GROUP <- FETCH <- IXSCAN` no `explain`; 71 conferências iguais (Parquet + scripts) | `28_consultas_faostat_trade.txt` |
 | A mesma consulta com e sem índice (T5.3, `faostat_trade`, só lida; `hint: {$natural: 1}`; mediana de 5, cache quente) | C4 azeite Export 2018–2023 (`distinct`): `flow_item` 6.074 examinados, **16 ms** vs `COLLSCAN` 3.319.673, 2.280 ms (**147×**); C1 Import 2019 (`distinct`): `flow_item` (só o prefixo `flow`) 1.742.699 examinados, **4.055 ms** vs `COLLSCAN` **2.312 ms** (o índice é 1,75× mais lento); C9 2024: só `COLLSCAN`, 2.625 ms; **0 planos rejeitados** na C1 e na C4 (o `COLLSCAN` não foi candidato); 7 conferências iguais | `29_desempenho_faostat_trade.txt` |
+| Administração (T5.2, `faostat_trade` só lida, `dbHash` igual no início e no fim) | `mongodump` 8,9 s / 2.249,9 MiB (= BSON); `--gzip` 17,7 s / **287,7 MiB** (12,8%); `mongorestore` ~95 s (contagens, índices, validador, zstd e `dbHash` iguais; recarregar do Parquet: 613,4 s); `trade_flows` **446,8 MiB no disco = 300,9 em uso + 145,9 livres para reuso** vs cópia restaurada 308,0 (1,451× = os +45% da D12, também com zstd); índices 160,6 vs 113,7 MiB; `compact` `dryRun` 132,0 MiB; durante o dump +0,0 MiB lidos do disco para a cache; compose testado (mesma imagem, mesmo `dbHash`) | `30_administracao_faostat_trade.txt` |
 
 ## Decisões
 
@@ -132,6 +133,9 @@ para não haver duas versões. Termos usados lá: P1/P2/P3 (perguntas), modelos 
 - Um índice que serve um filtro pouco seletivo pode deixar a consulta mais lenta do que ler a coleção (o planeador da 8.0 escolhe-o na mesma): P1 no painel com `declarante_flow`, `{years.year}`, `{years.load_id}` na carga 1 (script 26; G41, G42); C1 do 28 com o `flow_item` só pelo prefixo `flow` (1,75×; script 29). Quando só há um índice aplicável, o `explain` mostra 0 planos rejeitados: o planeador nem compara com o `COLLSCAN` — só o `hint: {$natural: 1}` o mostra.
 - O tamanho no disco (`storageSize`) lido logo a seguir a uma carga sai baixo: o WiredTiger escreve por *checkpoints* (G36); no protótipo, "disco 0,0 MiB" com 24,3 MiB de dados. O script 18 fazia `fsync` antes (G37); o 23 passou a fazer `fsync` na T3.9.
 - Depois de uma paragem brusca do servidor, a contagem e os tamanhos do `$collStats`/`estimated_document_count` ficam errados até um `validate` (medido: 3.125.627 em vez de 3.264.379; G39, G40): contar com `count_documents`/`find_one`.
+- O disco (`storageSize`) de uma coleção que foi **atualizada** inclui espaço livre para reuso (`freeStorageSize`; o `dbStats` só o
+  mostra com `freeStorage: 1`): a `trade_flows` tem 145,9 de 446,8 MiB livres. Comparar disco entre bases com cargas diferentes só
+  descontando-o, ou numa cópia restaurada (script 30; G58).
 - No mongosh, `100.0` fica **int** (o JavaScript não distingue): toneladas sem casas decimais escrevem-se `Double(100)`;
   inteiros acima de 2.147.483.647 escrevem-se `Long("…")` (senão ficam double e o validador recusa-os).
 
@@ -156,7 +160,11 @@ para não haver duas versões. Termos usados lá: P1/P2/P3 (perguntas), modelos 
   Máquina de mppc-dev (reportado por ele): Windows, 8 GB de RAM, MongoDB 8.0.23 — usar `DUCKDB_MEMORY_LIMIT=4GB`
   (scripts 17–22; nos outros, PR dele; o 21 e o 22 já usam 4GB por omissão). Regra da D12: testar na máquina mais fraca. Na T3.9, mppc-dev reportou
   (ficha `t3.9-carga-mppc-dev`): MongoDB como **serviço nativo do Windows**, 7,92 GiB de RAM, 12 CPUs, cache do WiredTiger
-  3.543 MiB. O contentor daqui foi criado à mão (→ `docker-compose`, T5.2). Docker e Podman disponíveis. Máquina: 31 GiB RAM, 20 CPUs, ~880 GB livres.
+  3.543 MiB. O contentor daqui foi criado à mão (rede `mongo-net`, sem *healthcheck*, reinício `no`); o mesmo descrito em
+  `mongodb/docker-compose.yml` (T5.2; usa a rede do compose). O script 30 (T5.2) só lê a `faostat_trade`; cria e apaga a base `t52_restauro`,
+  o contentor `t52_mongodb` (porta 27018, volume `t52_mongodb_data`) e os dumps em `dados/backups/t52/` (fora do Git); corre o
+  `mongodump`/`mongorestore` num contentor descartável da imagem (`--entrypoint`: o da imagem passa para o uid 999, que não escreve na
+  pasta montada); o compose com Podman precisa do serviço (`podman system service` + `DOCKER_HOST`, ou `podman.socket`). Docker e Podman disponíveis. Máquina: 31 GiB RAM, 20 CPUs, ~880 GB livres.
 - Fase final (intenção do grupo, 2026-12-06, por confirmar): MongoDB Atlas (AWS); até lá, só local. Endereço e base
   por `MONGO_URI`/`MONGO_DB` (D12).
 - Repositório: GitHub privado `AlexandreAlface/bigdata-faostat-trade`, colaborador `mppc-dev`.
