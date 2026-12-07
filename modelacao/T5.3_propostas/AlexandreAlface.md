@@ -1,7 +1,7 @@
 # T5.3 — A mesma consulta com e sem índice (`explain("executionStats")`) — nota de AlexandreAlface (Issue #37)
 
 Modo leve: AlexandreAlface faz sozinho; mppc-dev revê o PR (só números e código). Sem pergunta ★ — não há decisão nova
-(os 4 índices ficam como na D10, revisão T3.11); há uma proposta do tutor no fim, para confirmar.
+(os 4 índices ficam como na D10, revisão T3.11); há uma proposta do tutor no fim, confirmada por AlexandreAlface ("sim, todas").
 
 **Já decidido (não se reabre):** D10 revisão T3.11 (4 índices; `{years.year}` e `{years.load_id}` rejeitados; ponto 6 =
 fronteira T3.13/T5.3); D12 revisão T3.13 (consultas só com `find`/`countDocuments`/`distinct`; ponto 4 = candidatos C1, C4,
@@ -41,7 +41,7 @@ Dedução (não medida): ler 52% dos documentos pela ordem do índice obriga a s
 parte grande da coleção). A C1 corre 8 vezes no script 28 (um `distinct` por ano); se cada ano custar como 2019, são
 ~32 s com o índice contra ~18 s sem ele — **dedução**, só 2019 foi medido.
 
-## O que vai para o relatório (proposta do tutor — confirmar)
+## O que vai para o relatório (proposta do tutor — **confirmada** por AlexandreAlface, 2026-12-07: "sim, todas")
 
 1. **Exemplo principal: C4** — é uma consulta da Fase 1 (`distinct`, sem agregação), a mesma consulta na mesma coleção, só
    muda o `hint`; 6.074 vs 3.319.673 documentos examinados, 16 vs 2.280 ms. Mostrar as duas saídas do `explain`

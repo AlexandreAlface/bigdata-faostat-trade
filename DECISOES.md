@@ -335,6 +335,9 @@ Estados: **em aberto** · **decidida** · **revista** (nunca apagar uma decisão
      consulta de controlo, uma vez por release); no relatório, a C4 passa a exemplo principal (Fase 1, sem `aggregate()`,
      só muda o `hint`), a P1a do 26 fica como a medição que justificou o índice, a C1 como contra-exemplo — muda a
      ordem do ponto 6 acima.
+  - *Confirmação (2026-12-07):* AlexandreAlface confirmou as duas propostas do ponto 3 ("sim, todas") → **proposta do
+    tutor, confirmada pelo grupo** (declarar na T6.2): sem `hint` na C1; no relatório, C4 exemplo principal, P1a do 26 a
+    medição que justificou o índice, C1 contra-exemplo.
 
 ## D11 — Esquema final: documento B2, índices, coleções de referência e validação
 - Estado: **revista** (2026-12-07, T3.12: ponto 8 — o filtro das entradas marcadas é por entrada; ver a revisão T3.12 no fim
@@ -752,3 +755,4 @@ Estados: **em aberto** · **decidida** · **revista** (nunca apagar uma decisão
 | 2026-12-07 | Revisão do PR #54 (mppc-dev): 9 pontos confirmados — tempos da corrida gravada, `explain` do `countDocuments` (`$match` + `$group`, ★ (b)), C4 com fluxos conferidos, C5 com o recorte do 09 (auto-comércio), C9 com Chile/Maurícia, stdout UTF-8 no 27 e no 28, ressalva da fronteira mais precisa, Issues #37/#38 editadas; 71 conferências |
 | 2026-12-07 | Fontes G41–G54 lidas pelo grupo → "verificada" em `REFERENCIAS.md` (segundo AlexandreAlface); as menções "(a ler)" nas revisões acima ficam como histórico |
 | 2026-12-07 | T5.3 (sem proposta paralela; mppc-dev revê): D10 revista sem decisão nova — C4 147× mais rápida com o `flow_item`, C1 1,75× mais lenta com ele (só o prefixo `flow`; 0 planos rejeitados), C9 `COLLSCAN` 2,6 s; proposta do tutor: sem `hint` na C1, C4 como exemplo principal no relatório; script 29 |
+| 2026-12-07 | T5.3: propostas do tutor confirmadas por AlexandreAlface ("sim, todas") — sem `hint` na C1; C4 exemplo principal no relatório, P1a do 26 a medição que justificou o índice, C1 contra-exemplo |
