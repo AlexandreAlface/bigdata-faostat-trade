@@ -135,6 +135,8 @@ declarante (ex.: Portugal, CRUD da T3.12) usa `{reporter_code, flow}`: 33.860 do
   vivos (cabeças) ou abelhas.
 - **P2:** a unidade do top 5 das abelhas (`number`) — a D1 v7 fala só de animais vivos em cabeças.
 - **P3:** agrupar ou não por produto (T3.2); como mostrar "ausente = A" nas tabelas (ex.: contar como `"A"` com
-  `$ifNull`).
+  `$ifNull`). *T3.13 (script 28, C8):* numa projeção, `{$ifNull: ["$$e.flag_t", "A"]}`; numa contagem, A = entrada com a
+  medida e **sem** o campo `flag_*` — as 8 contagens de 2022 batem com o Parquet. A tabela da Fase 2 usa a mesma regra.
 - **Todas:** o filtro de `removed_in_load_id` tem de estar em todas as consultas (T3.13), **por entrada** (regra acima; T3.12).
+  *Feito nas 9 consultas da T3.13* (`EM_VIGOR` dentro de cada `$elemMatch`; `$type: "missing"` no `$filter` da projeção).
 - ~~**Por decidir (T3.7/T3.8):** nome da base (não `mestrado`) e da coleção B2.~~ Decidido na D12 (2026-12-06): base `faostat_trade`, coleção B2 `trade_flows`.
