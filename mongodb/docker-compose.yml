@@ -1,0 +1,39 @@
+# MongoDB do projeto (T5.2, Issue #36) — reproduz o contentor `mongodb` que foi criado à mão (CONTEXTO.md, Ambiente):
+# imagem mongo:8.0, dados no volume `mongodb-data` (/data/db), porta só em 127.0.0.1:27017, sem autenticação.
+#
+# Usar (na pasta do repositório; Docker ou Podman):
+#   docker compose -f mongodb/docker-compose.yml up -d      # ou: podman compose -f mongodb/docker-compose.yml up -d
+#   docker compose -f mongodb/docker-compose.yml down       # para e remove o contentor; os dados ficam no volume
+#   (`down -v` APAGA o volume, ou seja, a base inteira — não usar com os valores por omissão)
+#
+# Os valores por omissão são os do contentor atual. As variáveis servem para testar sem lhe tocar (o script
+# analises/30_administracao.py usa MONGO_CONTAINER=t52_mongodb, MONGO_PORT=27018, MONGO_VOLUME=t52_mongodb_data e
+# apaga tudo no fim). Nunca correr um segundo contentor com MONGO_VOLUME=mongodb-data: dois mongod no mesmo dbpath.
+#
+# Migrar o contentor feito à mão (opcional, NÃO testado — o teste não toca no contentor real; os dados ficam no volume):
+#   podman stop mongodb && podman rm mongodb && podman compose -f mongodb/docker-compose.yml up -d
+# A imagem `mongo:8.0` acompanha as versões 8.0.x: em 2026-12-07 era a 8.0.38 (ID da imagem em resultados/30_*).
+# Diferença para o contentor à mão: esse está na rede `mongo-net` (criada à mão, também usada pelo mongo-express);
+# aqui fica a rede do compose (<projeto>_default). Os scripts ligam-se por 127.0.0.1 e não dependem da rede.
+name: ${COMPOSE_PROJECT_NAME:-faostat}
+
+services:
+  mongodb:
+    image: ${MONGO_IMAGE:-docker.io/library/mongo:8.0}
+    container_name: ${MONGO_CONTAINER:-mongodb}
+    # sem `command`: o da imagem é `mongod` (o entrypoint acrescenta --bind_ip_all; o contentor só fica acessível
+    # pela porta publicada abaixo, que está ligada a 127.0.0.1 — nada de fora desta máquina chega à base)
+    ports:
+      - "127.0.0.1:${MONGO_PORT:-27017}:27017"
+    volumes:
+      - mongodb-data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 20s
+
+volumes:
+  mongodb-data:
+    name: ${MONGO_VOLUME:-mongodb-data}
