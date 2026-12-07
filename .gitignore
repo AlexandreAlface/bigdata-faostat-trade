@@ -16,3 +16,6 @@ __pycache__/
 
 # Definições pessoais do Claude Code (as partilhadas ficam em .claude/settings.json)
 .claude/settings.local.json
+
+# Backups de teste (T5.2, script 30)
+dados/backups/

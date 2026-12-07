@@ -1,0 +1,106 @@
+==============================================================================================================
+T5.2 — administração · 2026-12-07T18:11:29+00:00 · MongoDB 8.0.38 · base faostat_trade (só lida) · cliente Linux 7.3.4-300.fc45.x86_64, Python 3.15.2 · servidor 31.784 MB RAM, 20 CPUs, cache do WiredTiger 15.380,0 MiB
+(saída: resultados/30_administracao_faostat_trade.txt; partes ['backup', 'monitorizacao', 'ambiente']; ferramentas: contentor (podman, docker.io/library/mongo:8.0); MiB = 2^20 bytes; tempos indicativos, uma corrida)
+
+== Impressão digital da origem (dbHash, 5,1 s): md5 d695363b5ad133ffe69c9f1ab840e4a0; 5 coleções ['countries', 'flags', 'items', 'loads', 'trade_flows']
+
+== Ferramentas: mongodump version: 100.20.1 · imagem docker.io/library/mongo:8.0 (ID 850d4854394a)
+    ok    a mesma imagem do contentor mongodb (ID; só lido com inspect): (igual)
+  custo de arrancar o contentor das ferramentas (mongodump --version, 3×): 0,12; 0,18; 0,13 s — incluído nos tempos abaixo
+
+== mongodump (sem --gzip) → dados/backups/t52/sem_gzip
+  tempo 8,9 s · 11 ficheiros · 2.249,9 MiB
+    faostat_trade.countries: 221 documentos
+    faostat_trade.flags: 4 documentos
+    faostat_trade.items: 572 documentos
+    faostat_trade.loads: 2 documentos
+    faostat_trade.trade_flows: 3.319.673 documentos
+    ok    documentos da trade_flows no dump (sem_gzip): 3.319.673 (count_documents da origem)
+  -- monitorização durante este dump ($currentOp a cada 0,5 s; serverStatus antes/depois)
+  $currentOp: 2 registos em 2 amostras com operações; na trade_flows a última: op=getmore cmd=getMore appName=mongodump plano=COLLSCAN secs_running=0
+  opcounters (diferença): insert +0, query +23, update +0, delete +0, getmore +144, command +37
+  cache WiredTiger: em uso 5.373,9 → 5.373,9 MiB de 15.380,0; lidos do disco para a cache +0,0 MiB; sujos 0,1 MiB
+  rede: enviados +2.270,6 MiB; ligações atuais 4
+
+== mongodump --gzip → dados/backups/t52/com_gzip
+  tempo 17,7 s · 11 ficheiros · 287,7 MiB
+    faostat_trade.countries: 221 documentos
+    faostat_trade.flags: 4 documentos
+    faostat_trade.items: 572 documentos
+    faostat_trade.loads: 2 documentos
+    faostat_trade.trade_flows: 3.319.673 documentos
+    ok    documentos da trade_flows no dump (com_gzip): 3.319.673 (count_documents da origem)
+
+  --gzip: 287,7 vs 2.249,9 MiB (12,8% do tamanho); tempo 17,7 vs 8,9 s
+
+== mongorestore do dump sem gzip → base t52_restauro (--nsFrom/--nsTo; sem --drop)
+  tempo 94,1 s (inclui recriar os índices) · 3320472 document(s) restored successfully. 0 document(s) failed to restore
+    ok    documentos que falharam no restauro: 0
+    ok    contagem countries: 221 (origem)
+    ok    contagem flags: 4 (origem)
+    ok    contagem items: 572 (origem)
+    ok    contagem loads: 2 (origem)
+    ok    contagem trade_flows: 3.319.673 (origem)
+    ok    índices da trade_flows (nome, chaves, unique, …): (igual)
+    ok    opções das coleções (validador, validationLevel/Action, storageEngine): (igual)
+    validador da trade_flows: validationLevel=strict, validationAction=error; compressor zstd (origem zstd)
+    ok    dbHash por coleção (5,1 s): (igual) (origem)
+    ok    validador da cópia recusa um documento inválido: 'recusado (121)'
+
+== validate t52_restauro.trade_flows (64,3 s): valid=True, nrecords=3.319.673, nIndexes=4, erros=0, avisos=0
+    ok    validate sem erros: (True, 0)
+
+== Tamanhos da trade_flows depois de fsync: origem (duas cargas, índices antes dos dados) vs cópia restaurada (uma inserção em sequência, índices depois dos dados)
+                        docs     dados     disco  livre p/ reuso   índices  por índice
+  origem           3.319.673   2.249,8     446,8           145,9     160,6  _id_ 35,5, chave_unica 80,2, declarante_flow 23,7, flow_item 21,2
+  restaurada       3.319.673   2.249,8     308,0             0,5     113,7  _id_ 35,7, chave_unica 38,3, declarante_flow 18,5, flow_item 21,2
+  origem/restaurada: disco 1,451× · índices 1,412× · disco + índices 607,3 vs 421,7 MiB
+  origem: disco − livre para reuso = 300,9 MiB
+
+== compact com dryRun (MongoDB 8.0: só estima o espaço que libertaria; não compacta)
+  teste na t52_restauro: {'estimatedBytesFreed': 0, 'ok': 1.0} · disco 308,0 → 308,0 MiB
+    ok    dryRun respeitado na cópia (devolve a estimativa e o disco não muda): True
+  faostat_trade.trade_flows: estimatedBytesFreed = 138.412.032 bytes (132,0 MiB); disco − estimativa = 314,8 MiB
+
+== Profiler só na t52_restauro (nível 2 durante uma consulta, depois 0; a base é apagada no fim)
+  faostat_trade (só lido, profile -1): nível 0, slowms 100, sampleRate 1.0
+  C4 do script 28 (exportadores de azeite 2018–2023): 147 declarantes
+  system.profile: op=command ns=t52_restauro.trade_flows planSummary=IXSCAN { flow: 1, item_code: 1 } keysExamined=6.074 docsExamined=6.074 millis=19
+    ok    C4 na cópia = script 28: 147 (28/29)
+    ok    profiler da cópia desligado no fim: 0
+
+== serverStatus (instantâneo)
+  versão 8.0.38, uptime 9.168 s, ligações 3 atuais / 406.832 disponíveis; memória residente 5.517 MiB
+  opcounters (desde o arranque): insert 10.146.862, query 1.355, update 134.691, delete 86.546, getmore 1.268, command 1.884
+  cache WiredTiger: 5.384,7 de 15.380,0 MiB (35,0%); sujos 0,3 MiB; lidos para a cache 4.265,3 MiB; escritos da cache 7.553,6 MiB
+
+== dbStats faostat_trade: 5 coleções, 3.320.472 documentos, dados 2.249,8 MiB, disco 446,9 MiB, índices 160,7 MiB, total 607,5 MiB; livre para reuso 145,9 MiB; sistema de ficheiros 75.306,0 de 974.113,0 MiB
+
+== $collStats faostat_trade (storageStats)
+  countries    [snappy]         221 docs; dados      0,0 MiB; disco     0,0 MiB; livre     0,0 MiB; índices     0,0 MiB (1)
+  flags        [snappy]           4 docs; dados      0,0 MiB; disco     0,0 MiB; livre     0,0 MiB; índices     0,0 MiB (1)
+  items        [snappy]         572 docs; dados      0,1 MiB; disco     0,0 MiB; livre     0,0 MiB; índices     0,0 MiB (1)
+  loads        [snappy]           2 docs; dados      0,0 MiB; disco     0,0 MiB; livre     0,0 MiB; índices     0,0 MiB (1)
+  trade_flows  [zstd]   3.319.673 docs; dados  2.249,8 MiB; disco   446,8 MiB; livre   145,9 MiB; índices   160,6 MiB (4)
+
+== docker-compose (mongodb/docker-compose.yml) com {'MONGO_CONTAINER': 't52_mongodb', 'MONGO_PORT': '27018', 'MONGO_VOLUME': 't52_mongodb_data', 'COMPOSE_PROJECT_NAME': 't52'} — docker compose -p t52 -f mongodb/docker-compose.yml
+  up -d 0,2 s; responde ao ping 0,7 s depois
+  imagem docker.io/library/mongo:8.0; portas {"27017/tcp":[{"HostIp":"127.0.0.1","HostPort":"27018"}]}; volumes t52_mongodb_data:/data/db b79bd7da1f56fcc4cb5c92b46be4b55fe536971518bc5a1f47ae12967179844a:/data/configdb; MongoDB 8.0.38
+    ok    mesma versão do MongoDB que o contentor atual: '8.0.38'
+    ok    mesma imagem (ID) que o contentor atual: (igual)
+    ok    porta publicada só em 127.0.0.1: ['127.0.0.1']
+    ok    volume t52_mongodb_data em /data/db: True
+  mongorestore --gzip para o contentor novo: 95,6 s · 3320472 document(s) restored successfully. 0 document(s) failed to restore
+    ok    dbHash por coleção no contentor novo (5,2 s): (igual) (origem)
+    ok    índices da trade_flows no contentor novo: (igual)
+  down -v 1,9 s
+    ok    contentor t52_mongodb ainda existe depois do down -v: False
+    ok    volume t52_mongodb_data ainda existe depois do down -v: False
+    ok    contentor mongodb e volume mongodb-data continuam: (True, True)
+
+== Limpeza: ['base t52_restauro', 'pasta dados/backups/t52']
+    ok    nenhuma base t52_ no servidor: []
+    ok    origem inalterada (dbHash no fim, 5,0 s): 'd695363b5ad133ffe69c9f1ab840e4a0' (início)
+
+== Conferências: 28 feitas, 28 iguais, 0 FALHA
+Tempo total: 308 s
