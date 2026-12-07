@@ -2,7 +2,60 @@
 \label{cap:admin}
 
 % Orçamento: 1,5 pág. (cenário B: só da Introdução às Conclusões conta para as 20 — relatorio/00_mapa.md)
-% Quem: AlexandreAlface (T5.1, #30)
-% O que entra: tamanhos, com/sem índice, backup e monitorização, compose, máquina de 8 GB; escalabilidade remete para o cap. 5 — fontes e números no relatorio/00_mapa.md
-% Formatação: ver exemplos/capitulo2-formatacao-modelo.tex (figuras, tabelas, listagens, \cite)
+% Quem: AlexandreAlface (T5.1, #30), escrito com a IA a 2026-12-07
+% Números: scripts 23, 25, 26, 29 e 30 (as duas máquinas: _mppc-dev = a de 8 GB); notas da T5.2 e da T5.3.
+% Fontes G55–G61 (backup, compact, profiler) ainda "a ler": não se citam; fica só o medido.
+\providecommand{\deducao}{\textit{Dedução:}\ }
 
+\textbf{Armazenamento.} Numa carga direta de 1986--2024, o zstd deixa a coleção principal com 308,2~MiB no disco,
+contra 554,9~MiB com o snappy (−44,5\%; script 25); por isso a coleção usa o zstd (D11). A base real ocupa mais:
+446,8~MiB de disco e 160,6~MiB de índices, contra 308,0 e 113,7~MiB numa cópia restaurada de um \texttt{mongodump}
+(script 30). A diferença é espaço livre para reuso dentro do ficheiro (145,9~MiB; em uso estão 300,9) e índices
+criados antes dos dados (script 26). \deducao a carga de 2024 reescreveu 941.016 documentos maiores, e o espaço antigo
+ficou livre sem o ficheiro encolher. Não se compacta agora (proposta do tutor, confirmada pelo grupo): o disco tem
+folga, e um restauro deixa a base compacta.
+
+\textbf{A mesma consulta com e sem índice} (script 29; Tabela~\ref{tab:comsem}). Força-se o \texttt{COLLSCAN} com
+\texttt{hint(\{\$natural: 1\})} e compara-se com o plano escolhido pelo MongoDB. Na C4 (P2, um produto), o
+\texttt{flow\_item} examina 6.074 documentos em vez de 3.319.673 e é 147 vezes mais rápido; foi a P1 de cereais (6,8
+vezes mais rápida, por 21,2~MiB de índice e +7,5\% na inserção; script 26) que justificou criá-lo. A C1 é o
+contra-exemplo: só filtra pelo sentido (52,5\% da coleção) e o mesmo índice deixa-a 1,75 vezes mais lenta. O
+planeador escolhe-o na mesma, sem nenhum plano rejeitado: escolhe entre os índices disponíveis
+\parencite{mongodb_query_plans}, e uma consulta que lê muitos documentos pode ser mais rápida sem índice
+\parencite{mongodb_selectivity}. Não se fixou o plano da C1 com um \texttt{hint}: é uma consulta de controlo, e o plano
+fixado não acompanharia os dados.
+
+\begin{table}[!htb]
+\centering
+\caption{A mesma consulta com o plano escolhido e com o \texttt{COLLSCAN} forçado (ms, mediana de 5, cache quente)}
+\label{tab:comsem}
+{\small
+\begin{tabular}{@{}l l r r r r r@{}}
+\hline\hline
+ & Plano escolhido & Examinados & \multicolumn{2}{c}{Esta máquina} & \multicolumn{2}{c}{8~GB} \\
+ & & & escolhido & \texttt{COLLSCAN} & escolhido & \texttt{COLLSCAN} \\
+\hline
+C4 & \texttt{IXSCAN(flow\_item)} & 6.074 & 16 & 2.280 & 23 & 3.891 \\
+C1 & \texttt{IXSCAN(flow\_item)} & 1.742.699 & 4.055 & 2.312 & 6.913 & 4.313 \\
+C9 & \texttt{COLLSCAN} & 3.319.673 & 2.625 & --- & 4.732 & --- \\
+\hline
+\end{tabular}}
+
+\smallskip
+{\footnotesize Fonte: script 29 (\texttt{29\_desempenho\_faostat\_trade.txt} e \texttt{\ldots\_mppc-dev.txt}).}
+\end{table}
+
+\textbf{Administração} (script 30). O \texttt{mongodump --gzip} da base levou 17,7~s e ocupa 287,7~MiB (12,8\% dos
+2.249,9~MiB sem \texttt{--gzip}). O \texttt{mongorestore} levou 94,1~s noutra base do mesmo servidor e 95,6~s num
+contentor novo criado pelo \texttt{mongodb/docker-compose.yml}; nos dois, o \texttt{dbHash} de cada coleção saiu igual
+ao da origem. Há dois caminhos de recuperação medidos: restaurar o \ing{dump} (cerca de 95~s) ou recarregar do Parquet
+(613,4~s). A política de \ing{backup} é um \texttt{mongodump --gzip} depois de cada carga terminada, guardado fora
+desta máquina, com o release da FAO como segundo caminho (proposta do tutor, confirmada pelo grupo). Para monitorizar
+usaram-se o \texttt{serverStatus}, o \texttt{\$currentOp}, o \texttt{\$collStats} e o \texttt{dbStats}; o
+\ing{profiler} estava desligado e só se ligou numa cópia.
+
+\textbf{Escalabilidade.} A preparação, as cargas, o CRUD, as consultas e a Tabela~\ref{tab:comsem} repetiram-se na
+máquina mais fraca do grupo (8~GB de RAM; os dados e os índices somam 68\% dos 3.543~MiB da cache do WiredTiger). Lá,
+as cargas demoram entre 1,86 e 1,95 vezes mais (Tabela~\ref{tab:cargas}), e as consultas 1,4 a 1,9 vezes mais, sem
+mudar de plano. A replicação e o \ing{sharding}, para quando os dados deixarem de caber numa máquina, estão no
+Capítulo~\ref{cap:cap}.

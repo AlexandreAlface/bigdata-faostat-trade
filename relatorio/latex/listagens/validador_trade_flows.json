@@ -1,0 +1,59 @@
+{
+  "$and": [
+    {
+      "$jsonSchema": {
+        "bsonType": "object",
+        "required": ["_id", "reporter_code", "partner_code", "item_code", "flow", "years"],
+        "additionalProperties": false,
+        "properties": {
+          "_id": {"bsonType": "objectId"},
+          "reporter_code": {"bsonType": "int", "minimum": 1, "maximum": 4999},
+          "partner_code": {"bsonType": "int", "minimum": 1, "maximum": 4999},
+          "item_code": {"bsonType": "int", "minimum": 1},
+          "flow": {"enum": ["Import", "Export"]},
+          "years": {
+            "bsonType": "array",
+            "minItems": 1,
+            "items": {
+              "bsonType": "object",
+              "required": ["year", "quantity", "value_1000usd", "load_id"],
+              "additionalProperties": false,
+              "properties": {
+                "year": {"bsonType": "int", "minimum": 1986},
+                "quantity": {
+                  "bsonType": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "t": {"bsonType": "double", "minimum": 0},
+                    "head": {"bsonType": ["int", "long"], "minimum": 0},
+                    "number": {"bsonType": ["int", "long"], "minimum": 0}
+                  }
+                },
+                "value_1000usd": {"bsonType": ["int", "long"], "minimum": 0},
+                "flag_value": {"enum": ["E", "I", "X"]},
+                "flag_t": {"enum": ["E", "I", "X"]},
+                "flag_head": {"enum": ["E", "I", "X"]},
+                "flag_number": {"enum": ["E", "I", "X"]},
+                "load_id": {"bsonType": "int", "minimum": 1},
+                "removed_in_load_id": {"bsonType": "int", "minimum": 1}
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "$expr": {
+        "$allElementsTrue": [
+          {
+            "$map": {
+              "input": "$years",
+              "as": "e",
+              "in": {"$lte": ["$$e.year", {"$year": "$$NOW"}]}
+            }
+          }
+        ]
+      }
+    }
+  ]
+}
