@@ -2,7 +2,62 @@
 \label{cap:nosql}
 
 % Orçamento: 2,5 pág. (cenário B: só da Introdução às Conclusões conta para as 20 — relatorio/00_mapa.md)
-% Quem: mppc-dev (T2.1, #11; rascunho em Markdown no PR #53, a converter e cortar)
-% O que entra: comparação dos modelos a partir dos padrões de acesso; documento/MongoDB; compromissos (D13) — fontes e números no relatorio/00_mapa.md
-% Formatação: ver exemplos/capitulo2-formatacao-modelo.tex (figuras, tabelas, listagens, \cite)
+% Quem: mppc-dev (T2.1, #11; condensado de relatorio/02_modelo_nosql.md, D13)
+% ATENÇÃO (Regra 4): as fontes N1--N7 citadas abaixo estão marcadas "a ler" em docs/fontes/REFERENCIAS.md
+% e devem ser lidas e passadas a "verificada" pelo grupo antes da versão final do relatório.
 
+\section{Padrões de acesso e requisitos da carga}
+\label{sec:nosql-padroes}
+
+A escolha do modelo NoSQL parte dos padrões de acesso reais definidos pelas perguntas P1--P3 (D1), pelas operações CRUD (T3.12), pela Veracidade (D5) e pela proposta de ingestão incremental para a Velocidade (D2, D12), medidos sobre o \ing{dataset} FAOSTAT Detailed Trade Matrix (52.410.630 linhas; \ing{release} de 23/12/2025) e sobre a coleção principal \texttt{trade\_flows} (modelo B2: 3.319.673 documentos, 26.313.458 entradas anuais, 2.249,8~MiB em BSON e 607,3~MiB em disco com \texttt{zstd} e 4 índices) \parencite{faostat_tm_2025,faostat_update_history}:
+\begin{itemize}
+    \item \textbf{Leituras analíticas largas (P1 e P2):} a P1 filtra \texttt{flow="Import"}, um subconjunto alimentar (prefixos CPC em \texttt{items}), o painel constante de 130 declarantes e os anos 2016--2023 com \texttt{\$elemMatch} \parencite{mongodb_multikey_bounds} (até 1.742.699 docs, 52,5\%; nos 15 cereais CPC~\texttt{011}, o índice \texttt{flow\_item} reduziu a agregação de 2.460 para 362~ms, $6{,}8\times$); a P2 filtra \texttt{flow="Export"} (1.576.974 docs, 47,5\%) e agrega por declarante, produto e quatro blocos de 6 anos para \ing{top}~5 e RCA \parencite{balassa1965,wits_rca} (agregação completa em 23.023~ms; por produto, C4 azeite em 16~ms vs 2.280~ms em \texttt{COLLSCAN}, $147\times$).
+    \item \textbf{Leituras seletivas por atributos distintos (P3 e CRUD):} a P3 filtra \texttt{partner\_code=185} e \texttt{flow="Import"} (15.628 docs, 0,5\%; 12~ms em filtro / 151~ms em agregação via \texttt{chave\_unica}) e requer a \texttt{flag} por medida; consultas por declarante (ex.: Portugal~174, 33.860 docs) passam de 961--1.183 para 13--23~ms via \texttt{declarante\_flow}.
+    \item \textbf{Escrita incremental e referências:} a carga anual de 2024 toca 996.310 docs B2, sendo 94,5\% (941.016) atualizações a séries existentes (pipeline atómica \texttt{F1}, D12 \parencite{mongodb_update_pipeline,mongodb_atomicity}); na Fase~2, a Veracidade emparelha declarações CIF e FOB na coleção derivada \texttt{mirror\_flows} (18.740.781 docs, 40,2\% bilaterais). As coleções de referência (\texttt{countries}, \texttt{items}, \texttt{flags}) ocupam ${\approx}15$~KB face a 2.467~MiB de nomes repetidos no modelo~A, juntando-se no fim com \texttt{\$lookup} (D8 \parencite{coupal2019_extref}).
+\end{itemize}
+
+Este perfil misto exige simultaneamente índices secundários por vários atributos, agregações com quantidade, valor e qualidade juntos e atualizações idempotentes de séries, mantendo viabilidade na máquina mais fraca do grupo (8~GB de RAM, D12).
+
+\section{Comparação de modelos NoSQL e análise crítica}
+\label{sec:nosql-comparacao}
+
+Com base na taxonomia \ing{aggregate-oriented} vs grafos \parencite{sadalage2012_nosql,kleppmann2017_ddia}, a Tabela~\ref{tab:comparacao-nosql} compara os quatro modelos NoSQL e o modelo relacional (como referência) em sete critérios do caso de estudo. Por rigor (Regra~5), apenas o MongoDB foi medido localmente; os restantes assentam na literatura oficial e em deduções assinaladas.
+
+\begin{table}[!htb]
+\centering
+\caption{Comparação dos modelos NoSQL (e relacional como referência) segundo os padrões de acesso do projeto.}
+\label{tab:comparacao-nosql}
+\scriptsize
+\renewcommand{\arraystretch}{1.15}
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{p{2.3cm} p{2.7cm} p{2.1cm} p{2.4cm} p{2.1cm} p{2.4cm}}
+\hline\hline
+\textbf{Critério} & \textbf{Documento} (MongoDB, medido) & \textbf{Chave-Valor puro} (lit.) & \textbf{Wide-Column} (Cassandra, lit.) & \textbf{Grafo} (Neo4j, lit.) & \textbf{Relacional} (PostgreSQL, lit.) \\
+\hline
+1. Filtros multi-atributo & \textbf{Forte:} 4 índices (P1, P3, país, \texttt{F1}) & Fraco: só chave exata; valor opaco & Limitado: exige várias tabelas \ing{query-driven} & Moderado: não focado em varrimentos & \textbf{Forte:} B-tree e otimizador maduro \\
+2. Agregações largas & \textbf{Bom:} pipeline (P1 362~ms; P2 23~s) & Inadequado: agrega na aplicação & Fraco: limitado no motor base (ded.) & Fraco: otimizado p/ travessias locais & \textbf{Muito forte:} SQL (\texttt{GROUP BY}, janelas) \\
+3. Estrutura e Variedade & \textbf{Bom:} série 1--39 anos num doc. BSON & Moderado: \ing{blob} sem consulta interna & Bom em séries (\ing{clustering}), mas duplica & Moderado: sem ganho em dados tabulares & \textbf{Bom:} 1~bit/\texttt{NULL}; mas 23~B/tuplo (${\approx}577$~MiB, ded.) \\
+4. Carga incremental (D2) & \textbf{Bom:} \texttt{F1} atómica + Change Streams (F2) & \ing{Read-modify-write} (exceto \texttt{Hash}) & Complexo: atualiza várias cópias + \ing{soft delete} & Moderado: sem ganho em 941k fluxos & \textbf{Muito bom:} \texttt{ON CONFLICT} + WAL \\
+5. Relações (0--1 salto) & \textbf{Muito bom:} \texttt{\$lookup} final em ${\approx}15$~KB & Fraco: sem junções nativas & Fraco: \enquote{No joins}; desnormaliza & Desajustado: P1/P2 0 saltos; P3 1 salto & \textbf{Muito forte:} \texttt{JOIN} nativo eficiente \\
+6. Validação / integridade & \textbf{Bom:} \texttt{\$jsonSchema} + \texttt{\$expr}; sem FK & Fraco: sem validação no servidor & Limitado: tipagem sem integridade ref. & Moderado: restrições mais limitadas & \textbf{Muito forte:} \texttt{FOREIGN KEY} + \texttt{CHECK} \\
+7. Escala horizontal e 8~GB & \textbf{Muito bom:} RS/\ing{sharding} nativos; 506~MiB em 8~GB & Muito bom; RAM critica em Redis (ded.) & \textbf{Excelente} em escrita distribuída & Fraco: \ing{sharding} denso complexo (ded.) & Replicação forte; \ing{sharding} via extensões \\
+\hline
+\end{tabular}
+\end{table}
+
+\textbf{Modelos NoSQL preteridos.} O \textbf{chave-valor puro} (ex.: Memcached, Redis \ing{strings}) acede rapidamente pela chave exata, mas o valor opaco impede índices secundários e agregações declarativas para P1--P3, obrigando ainda a \ing{read-modify-write} nas 941.016 atualizações de 2024 (ainda que Redis \texttt{Hash} com \texttt{HSET} atenue atualizações parciais, manter 2,20~GiB descomprimidos e índices manuais pressionaria a máquina de 8~GB — dedução) \parencite{sadalage2012_nosql,redis_datatypes}. No modelo \textbf{família de colunas (\ing{wide-column})}, distinto do armazenamento colunar OLAP (Parquet/DuckDB já usado na preparação), o Cassandra proíbe \ing{joins} e exige duplicar dados numa tabela por padrão de consulta \parencite{cassandra_datamodeling}: usar \texttt{flow} como \ing{partition key} criaria duas partições gigantes (1,74~M e 1,58~M séries), e duplicar o \ing{dataset} para servir P1, P2, P3 e declarantes multiplicaria o custo de escrita e o risco de incoerência no \ing{soft delete}. O modelo de \textbf{grafo} (ex.: Neo4j) destaca-se em travessias multi-salto \parencite{kleppmann2017_ddia,neo4j_concepts}, mas P1 e P2 nem usam \texttt{partner\_code} e P3 executa apenas um salto direto (12~ms), sobre um multigrafo muito denso (dedução: apenas 221 países para 3,32~M séries e 26,3~M entradas); só se justificaria em extensões futuras de cadeias de reexportação ($A \rightarrow B \rightarrow C$).
+
+\textbf{Modelo relacional (referência), Variedade neutra e persistência poliglota.} Com espírito crítico, assumimos que a \textbf{Variedade é neutra}: a fonte é um CSV tabular uniforme de 16 colunas e uma tabela longa no PostgreSQL guarda as 7 combinações de medidas sem EAV (cada \texttt{NULL} custa 1~bit no \ing{null bitmap}), oferecendo ainda \texttt{FOREIGN KEY} nativas, SQL maduro, \texttt{INSERT ... ON CONFLICT} mais simples do que a \texttt{F1} e \ing{logical decoding} via WAL \parencite{postgresql_docs}. Além do âmbito NoSQL da UC \parencite{brito2026_enunciado}, a solução adotada justifica-se por três pilares: (1)~agrupamento orientado a agregados (cada série 1--39 anos num só documento, evitando ${\approx}577$~MiB apenas em cabeçalhos de tuplo de 23~bytes sobre 26,3~M linhas no PostgreSQL — dedução \parencite{postgresql_docs}); (2)~replicação, \ing{sharding} horizontal e \ing{Change Streams} nativos para a Fase~2 \parencite{mongodb_changestreams}; e (3)~\textbf{persistência poliglota} \parencite{sadalage2012_nosql}, combinando Parquet/DuckDB na preparação analítica das 52,4~M linhas com MongoDB na camada documental distribuída.
+
+\section{Justificação do modelo de documentos, MongoDB e compromissos}
+\label{sec:nosql-mongodb}
+
+Entre os modelos NoSQL, o \textbf{modelo de documentos} é o único que serve P1--P3, CRUD e ingestão incremental numa única coleção principal (\texttt{trade\_flows}) com flexibilidade controlada \parencite{mongodb_datamodeling}: séries de comprimento variável e campos opcionais (flags omitidas quando \texttt{A}), combinados com validação declarativa e referências externas normalizadas (D8, D11). A seleção do \textbf{MongoDB} apoia-se em capacidades já comprovadas na Fase~1 ou exigidas na Fase~2:
+\begin{enumerate}
+    \item \textbf{Índices compostos e únicos} (\texttt{chave\_unica}, \texttt{declarante\_flow}, \texttt{flow\_item}) que garantem unicidade nos \ing{upserts} e aceleram P3, consultas por país e P1 cereais ($6{,}8\times$) com 160,6~MiB de índices \parencite{mongodb_compound_indexes,mongodb_unique_indexes,mongodb_esr};
+    \item \textbf{Validação \texttt{\$jsonSchema} + \texttt{\$expr}} (\texttt{strict}/\texttt{error}, ano máximo dinâmico \texttt{\$\$NOW} e tipagem BSON explícita), com 0 rejeitados em 3,32~M docs reais e 27/27 erros detetados \parencite{mongodb_bson_types,mongodb_jsonschema,mongodb_validation_expr,mongodb_agg_vars};
+    \item \textbf{Atualização atómica por documento} (\texttt{F1} com \texttt{\$filter}/\texttt{\$concatArrays}, \ing{soft delete} com \texttt{arrayFilters}) e \textbf{Aggregation Pipeline} (\texttt{\$lookup}, \texttt{\$merge} para \texttt{mirror\_flows}) \parencite{mongodb_update_pipeline,mongodb_atomicity,mongodb_positional_filtered};
+    \item \textbf{Compressão \texttt{zstd} no WiredTiger} ($-44{,}5\%$ em disco face a \texttt{snappy}), \textbf{Change Streams} nativos e suporte a \ing{replica set}, \ing{sharding} e RBAC na Fase~2 \parencite{mongodb_changestreams,mongodb_wiredtiger}, com viabilidade comprovada na máquina de 8~GB (505,9~MiB na T3.9, 0 falhas — prova de viabilidade, não comparação com outros motores documentais).
+\end{enumerate}
+
+\textbf{Compromissos explicitamente aceites (D13):} (1)~ausência de \ing{foreign keys} nativas, compensada pelas verificações obrigatórias do \texttt{23\_carregar.py} (0 códigos órfãos antes de \texttt{finished\_at}); (2)~consultas de baixa seletividade como a P2 global (47,5\% dos docs, 23,0~s), onde indexar \texttt{years.year} (127,4~MiB) degradou P1 $3{,}3\times$ e P2 $+45\%$ \parencite{mongodb_query_plans,mongodb_selectivity}; e (3)~limite BSON de 16~MiB por documento, verificado com folga superior a três ordens de grandeza (maior documento B2 mede 4.344~bytes, média 711~B). O compromisso de \ing{soft state} BASE da coleção derivada \texttt{mirror\_flows} é tratado no Capítulo~\ref{cap:cap}.
