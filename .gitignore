@@ -19,3 +19,21 @@ __pycache__/
 
 # Backups de teste (T5.2, script 30)
 dados/backups/
+
+# LaTeX (relatorio/latex): ficheiros gerados na compilação
+relatorio/latex/*.aux
+relatorio/latex/**/*.aux
+relatorio/latex/*.log
+relatorio/latex/*.bbl
+relatorio/latex/*.bcf
+relatorio/latex/*.blg
+relatorio/latex/*.fdb_latexmk
+relatorio/latex/*.fls
+relatorio/latex/*.lof
+relatorio/latex/*.lot
+relatorio/latex/*.lol
+relatorio/latex/*.out
+relatorio/latex/*.run.xml
+relatorio/latex/*.toc
+relatorio/latex/*.synctex.gz
+relatorio/latex/01-main-document.pdf

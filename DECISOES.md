@@ -715,6 +715,8 @@ Estados: **em aberto** · **decidida** · **revista** (nunca apagar uma decisão
     `$group`, G51) — escolha (b) de AlexandreAlface; a ressalva do ponto 1 fica mais precisa (as projeções usam expressões de
     agregação, G52, e o CRUD da T3.12 já usa `aggregate()`; a fronteira é "sem *pipeline* analítica que responda a P1–P3");
     os tempos citados passam a ser os da corrida gravada (antes eram os da 1.ª corrida — erro do tutor); 71 conferências.
+- *Correção de unidade (2026-12-07, secção 1 — script 32; sem decisão nova):* na revisão de 2026-12-06 (ponto 3, V3), o
+  pico de "Python a agrupar" é **5.333 MiB = 5,2 GiB** (`resultados/21_preparacao_memoria.txt`, V6), não "5,3 GiB".
 
 - *Revisão (2026-12-07, T5.2 — administração; nota `modelacao/T5.2_propostas/AlexandreAlface.md`, AlexandreAlface sozinho,
   mppc-dev só aceita o PR):* evidência `resultados/30_administracao_faostat_trade.txt` (script 30; `faostat_trade` só lida,
@@ -787,3 +789,4 @@ Estados: **em aberto** · **decidida** · **revista** (nunca apagar uma decisão
 | 2026-12-07 | T5.3: propostas do tutor confirmadas por AlexandreAlface ("sim, todas") — sem `hint` na C1; C4 exemplo principal no relatório, P1a do 26 a medição que justificou o índice, C1 contra-exemplo |
 | 2026-12-07 | T5.2 (sem proposta paralela; mppc-dev só aceita): D12 revista — causa dos +45% de disco medida (145,9 MiB livres para reuso; cópia restaurada 308,0 vs 446,8 MiB), backup `mongodump`/`mongorestore` conferido (`dbHash`), `mongodb/docker-compose.yml` testado num contentor temporário; D10 aponta para lá; propostas do tutor A–C por confirmar; script 30; fontes G55–G61 (a ler); correção da ressalva da cache na nota da T5.3 |
 | 2026-12-07 | T5.2: propostas do tutor A–C confirmadas por AlexandreAlface ("sim, todas") — não compactar a `faostat_trade` agora; política de backup (`mongodump --gzip` depois de cada carga, fora da máquina; release da FAO como 2.º caminho); sem `mongo-net` no compose |
+| 2026-12-07 | Secção 1 (T1.1–T1.6, T1.8; #4–#9, #35), AlexandreAlface: **sem decisão nova** — cap. 2 em LaTeX (5 Vs, Velocidade = D2/D12 implementada e medida, arquitetura, diagrama TikZ); correção de unidade na D12 (5.333 MiB = 5,2 GiB); medido (script 32): a carga incremental de 2024 **não é mais rápida** do que recarregar tudo (escrita 140,6 vs 116,7 s); tabela de factos no apêndice B (formato do relatório — `relatorio/00_mapa.md`) |
