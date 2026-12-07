@@ -39,16 +39,22 @@ resumo/abstract, índices, bibliografia e apêndices **não contam**). Vale a co
 | Capítulo (ficheiro em `capitulos/`) | Peso | A: tudo conta (descartado) | **B: só Introdução → Conclusões (vale)** | Quem | Estado (2026-12-07) |
 |---|---|---|---|---|---|
 | Capa, rosto, resumo, abstract, índices | — | ~6 (estimativa; medir) | — | AlexandreAlface (fecho) | modelo por preencher |
-| 1. Introdução (`capitulo1-introducao.tex`) | — | 0,75 | 1 | AlexandreAlface (fecho) | por fazer |
+| 1. Introdução (`capitulo1-introducao.tex`) | — | 0,75 | 1 | AlexandreAlface (fecho) | **escrito** (2026-12-07): 1 pág. medida (pág. 10), com o parágrafo de convenções |
 | 2. Caracterização: 5 Vs + arquitetura Big Data | 30% | **3** | 4,5 | AlexandreAlface | **escrito** (#4–#9, #35): 4,5 págs. medidas (págs. 10–13 + meia 14); tabela de factos no **Apêndice B** |
-| 3. Modelo NoSQL | 15% | **1,5** | 2,5 | mppc-dev | rascunho no PR #53 — **3.590 palavras (~7 págs.): cortar** |
-| 4. Modelação e implementação MongoDB | 40% | **4** | 6,5 | AlexandreAlface | material pronto (T3.1–T3.13) |
-| 5. Arquitetura distribuída, CAP/BASE | 15% | **1,5** | 2,5 | mppc-dev | por fazer (#26–#29) |
-| 6. Administração, desempenho, escalabilidade | — | 1 | 1,5 | AlexandreAlface (T5.1, #30) | material pronto (T3.9, T3.11, T5.2, T5.3) |
-| 7. Conclusões | — | 0,5 | 1 | AlexandreAlface (fecho) | por fazer |
+| 3. Modelo NoSQL | 15% | **1,5** | 2,5 | mppc-dev | rascunho no PR #53 — **3.590 palavras (~7 págs.): cortar** · *medido 2026-12-07 no LaTeX: págs. 16–20 (~4,6 págs.)* |
+| 4. Modelação e implementação MongoDB | 40% | **4** | 6,5 | AlexandreAlface | **escrito** (2026-12-07, #31): **6,5 págs. medidas** (págs. 21–26 + meia 27); tabela C1–C9 e validador no **Apêndice A** |
+| 5. Arquitetura distribuída, CAP/BASE | 15% | **1,5** | 2,5 | mppc-dev | por fazer (#26–#29) · *medido 2026-12-07 no LaTeX: págs. 28–32 (~4,9 págs.)* |
+| 6. Administração, desempenho, escalabilidade | — | 1 | 1,5 | AlexandreAlface (T5.1, #30) | **escrito** (2026-12-07): **1,6 págs. medidas** (págs. 33–34) |
+| 7. Conclusões | — | 0,5 | 1 | AlexandreAlface (fecho) | **escrito** (2026-12-07): 1 pág. medida (pág. 35) |
 | Uso de IA (regra 6) | — | 0,25 | 0,5 | AlexandreAlface (T6.2) | **escrito** (#32): `capitulos/declaracao-uso-ia.tex`, capítulo sem número antes da bibliografia; **medido 1,35 págs.** (orçamento 0,5: cortar ou decidir que não conta) |
 | Bibliografia | — | 1,5 | — | AlexandreAlface (T6.3) | por fazer |
-| **Total** | | **20** | **20** | | |
+| **Total** | | **20** | **20** | | **medido 2026-12-07: 26 págs. físicas (10–35) + declaração 1,35 → acima das 20** |
+
+**Excesso medido (2026-12-07, depois dos caps. 1, 4, 6 e 7):** da Introdução às Conclusões vão 26 páginas físicas
+(págs. 10–35) e a declaração de uso de IA mais 1,35. Os caps. 1, 2, 4, 6 e 7 estão no orçamento (1 + 4,5 + 6,5 + 1,6 + 1);
+o excesso vem dos caps. 3 e 5 (~4,6 e ~4,9 págs. para 2,5 cada: −4,5), das meias páginas no fim de cada capítulo (cada
+capítulo começa numa página nova, como no modelo do IPBeja) e da declaração (1,35 para 0,5). Por decidir pelo grupo:
+cortar os caps. 3 e 5; e se a declaração conta para as 20.
 
 Apêndice C (não conta; T6.2, AlexandreAlface 2026-12-07): tabelas das decisões D0–D16 e das tarefas Tx.y com a Issue, quem
 e o estado (`apendices/apendiceC-decisoes-tarefas.tex`); o cap. 1 tem um parágrafo de convenções (Dn, Tx.y, #n, script NN)

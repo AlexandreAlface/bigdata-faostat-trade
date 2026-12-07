@@ -1,6 +1,40 @@
 \chapter{Código}
 \label{ap:codigo}
 
-% Código completo (não conta para as 20 páginas — AlexandreAlface, 2026-12-07): documento B2 completo, validador
-% $jsonSchema, casos CRUD e consultas C1–C9 com listings; no texto, só os excertos que se discutem.
+% Não conta para as 20 páginas (AlexandreAlface, 2026-12-07). O código completo está no repositório
+% (analises/22_preparar.py, 23_carregar.py, b2_operacoes.py, 27_crud.py, 28_consultas.py); aqui fica o que o
+% Capítulo 4 cita: o validador da trade_flows e a lista das nove consultas.
+% listagens/validador_trade_flows.json: gerado a 2026-12-07 a partir de modelacao/T3.5_propostas/
+% AlexandreAlface_validadores.json (b2 + b2_expr, como o script 23 os junta), sem os campos "description"/"title".
 
+O código completo da preparação, da carga, do CRUD e das consultas está no repositório (\texttt{analises/}). Este
+apêndice tem o validador da coleção principal (Listagem~\ref{lst:validador}), tal como o script 23 o cria, sem as
+descrições dos campos, e a lista das nove consultas de demonstração (Tabela~\ref{tab:consultas}).
+
+\lstinputlisting[caption={Validador da \texttt{trade\_flows}: \texttt{\$jsonSchema} e ano máximo com \texttt{\$\$NOW}},label=lst:validador]{listagens/validador_trade_flows.json}
+
+\begin{table}[!htb]
+\centering
+\caption{As nove consultas de demonstração (tempos do \texttt{explain}, uma corrida, indicativos)}
+\label{tab:consultas}
+{\footnotesize
+\begin{tabular}{@{}l l >{\raggedright\arraybackslash}p{4.4cm} l r r >{\raggedright\arraybackslash}p{3.0cm}@{}}
+\hline\hline
+ & P & Consulta & Índice & Examinados $\rightarrow$ devolvidos & ms & Resultado \\
+\hline
+C1 & P1 & declarantes de \ing{Import} em cada ano de 2016--2023 & \texttt{flow\_item} & 1.742.699 $\rightarrow$ 547.175 & 3.905 & painel de 130 \\
+C2 & P1 & cereais do painel, 2016--2023 & \texttt{flow\_item} & 42.587 $\rightarrow$ 23.948 & 80 & 23.948 fluxos \\
+C3 & P1 & um fluxo só com os anos da janela & \texttt{chave\_unica} & 1 $\rightarrow$ 1 & 0 & 8 de 39 anos \\
+C4 & P2 & exportadores de azeite por bloco & \texttt{flow\_item} & 6.074 $\rightarrow$ 4.209 & 18 & 112 a 147 \\
+C5 & P2 & unidade de cada produto; ovinos em cabeças e em t & \texttt{flow\_item} & 1.851 $\rightarrow$ 1.442 & 4 & 137 e 115 declarantes \\
+C6 & P2 & a Rússia como exportador, por ano & \texttt{declarante\_flow} & 14.812 $\rightarrow$ 0 & 83 & 0 em 2022--2024 \\
+C7 & P3 & quem declara importar da Rússia, por ano & \texttt{chave\_unica} & 15.628 $\rightarrow$ 5.795 & 40 & 149 (2017), 138 (2023) \\
+C8 & P3 & flags das importações da Rússia, 2022 & \texttt{chave\_unica} & 15.628 $\rightarrow$ contagem & 111 & t: A 97,6\% \\
+C9 & --- & declarantes em 2023 e em 2024 & \texttt{COLLSCAN} & 3.319.673 $\rightarrow$ 996.310 & 2.442 & 152 e 117 \\
+\hline
+\end{tabular}}
+
+\smallskip
+{\footnotesize Fonte: script 28 (\texttt{28\_consultas\_faostat\_trade.txt}); C1, C6 e C7 com o \texttt{explain} de
+um ano (2019, 2022, 2022).}
+\end{table}

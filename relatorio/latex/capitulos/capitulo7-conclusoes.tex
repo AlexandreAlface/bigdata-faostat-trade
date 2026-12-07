@@ -1,8 +1,27 @@
 \chapter{Conclusões}
 \label{cap:conclusoes}
 
-% Orçamento: 1,5 pág. = conclusões 1 + declaração do uso de IA 0,5 (cenário B: só da Introdução às Conclusões conta para as 20 — relatorio/00_mapa.md)
-% Quem: AlexandreAlface (fecho)
-% O que entra: o que a Fase 1 entrega e o que fica para a Fase 2; secção final com a declaração do uso de IA e o link do repositório (regra 6, T6.2) — fontes e números no relatorio/00_mapa.md
-% Formatação: ver exemplos/capitulo2-formatacao-modelo.tex (figuras, tabelas, listagens, \cite)
+% Orçamento: 1 pág. (cenário B: só da Introdução às Conclusões conta para as 20 — relatorio/00_mapa.md); a declaração
+% de uso de IA é um capítulo sem número a seguir (capitulos/declaracao-uso-ia.tex).
+% Quem: AlexandreAlface (fecho), escrito com a IA a 2026-12-07 (T6.1, #31). Números: os dos Capítulos 2, 4 e 6.
+\providecommand{\deducao}{\textit{Dedução:}\ }
 
+A Fase 1 entrega uma base MongoDB carregada e conferida: 3.319.673 documentos com 26.313.458 anos, quatro índices e
+validação na escrita. As 50.429.674 medidas da 1.ª carga e as 1.980.956 da carga de 2024 somam as 52.410.630 linhas da
+FAO, e cada carga só fica terminada depois de as verificações baterem com o Parquet (Capítulo~\ref{cap:impl}). A
+medida proposta para a Velocidade está implementada e medida: a carga anual substitui ou acrescenta cada ano numa só
+operação, pode correr duas vezes sem duplicar, guarda a origem de cada valor e marca, sem apagar, o que um release
+deixa de trazer. Não é mais rápida do que recarregar tudo; o ganho é a correção (Secção~\ref{sec:velocidade}). Os
+casos CRUD e as nove consultas mostram as três perguntas a usar os índices, com 71 conferências contra o Parquet, e a
+medição com e sem índice mostra quando um índice ajuda e quando atrapalha (Capítulo~\ref{cap:admin}), também na
+máquina de 8~GB.
+
+Há limites. Só existe um release, por isso as revisões da FAO citam-se da fonte e o \ing{soft delete} foi
+demonstrado com uma ausência simulada. Os tempos são de uma corrida, num servidor isolado. O
+subconjunto alimentar da P1 e a definição de ``recuperação'' ainda estão por fixar (T3.2).
+
+A Fase 2 (D9) responde a P1--P3 com agregações (\#38), gera a coleção derivada C com \texttt{\$merge} (T3.10) e
+implementa a replicação e o \ing{sharding} do Capítulo~\ref{cap:cap}, os \ing{Change Streams}, a segurança e as
+visualizações. \deducao o maior risco para essas respostas é a
+Veracidade, não o Volume (a Rússia deixa de declarar em 2022 e 2024 chega incompleto; Secção~\ref{sec:veracidade}):
+cada resposta terá de dizer que declarantes e que flags estão por trás dos seus números.
