@@ -323,6 +323,18 @@ Estados: **em aberto** · **decidida** · **revista** (nunca apagar uma decisão
   disco + índices **607,3 MiB**. Os índices não usam o zstd (só *prefix compression*; G9) — na máquina de mppc-dev (PR #50)
   os 3 índices mediam o mesmo (139,5 MiB). Respostas ★ de AlexandreAlface; propostas A–F do tutor, confirmadas por
   AlexandreAlface ("sim se for o melhor") → declarar na T6.2.
+- *Revisão (2026-12-07, T5.3 — medição sem decisão nova; nota `modelacao/T5.3_propostas/AlexandreAlface.md`, AlexandreAlface
+  sozinho, mppc-dev revê o PR):* evidência `resultados/29_desempenho_faostat_trade.txt` (script 29; `faostat_trade` só lida;
+  a mesma consulta do 28 com o plano escolhido e com `hint: {$natural: 1}`; mediana de 5, cache quente, indicativo).
+  1. **Os 4 índices ficam.** C4 (azeite, Export, 2018–2023, `distinct`): `flow_item` 6.074 documentos examinados, 16 ms, vs
+     `COLLSCAN` 3.319.673, 2.280 ms (147×) — confirma o `flow_item` também para a P2 de um produto.
+  2. **Facto novo (contra-exemplo):** C1 (Import 2019, `distinct`) usa o `flow_item` só pelo prefixo `flow` (52,5% da
+     coleção): 4.055 ms vs 2.312 ms com o `COLLSCAN` (1,75× mais lento); o `explain` mostra 0 planos rejeitados (o
+     `COLLSCAN` não foi candidato). C9 (2024): só `COLLSCAN`, 2.625 ms (o `{years.year}` continua rejeitado: ponto 2 acima).
+  3. **Proposta do tutor (por confirmar):** não pôr `hint` na C1 do 28 (o `hint` fixa o plano mesmo quando os dados mudam;
+     consulta de controlo, uma vez por release); no relatório, a C4 passa a exemplo principal (Fase 1, sem `aggregate()`,
+     só muda o `hint`), a P1a do 26 fica como a medição que justificou o índice, a C1 como contra-exemplo — muda a
+     ordem do ponto 6 acima.
 
 ## D11 — Esquema final: documento B2, índices, coleções de referência e validação
 - Estado: **revista** (2026-12-07, T3.12: ponto 8 — o filtro das entradas marcadas é por entrada; ver a revisão T3.12 no fim
@@ -739,3 +751,4 @@ Estados: **em aberto** · **decidida** · **revista** (nunca apagar uma decisão
 | 2026-12-07 | T3.13 (sem proposta paralela; mppc-dev revê): D12 revista — a T3.13 não faz agregações (★1 A: `find`/`countDocuments`/`distinct`, sem `aggregate()` nosso; contradição com a D9 corrigida); D9 aponta para lá; 9 consultas C1–C9 com 64 conferências iguais; candidatos para a T5.3 e filtros para a F2 (#37, #38); script 28; fontes G50–G54 (a ler) |
 | 2026-12-07 | Revisão do PR #54 (mppc-dev): 9 pontos confirmados — tempos da corrida gravada, `explain` do `countDocuments` (`$match` + `$group`, ★ (b)), C4 com fluxos conferidos, C5 com o recorte do 09 (auto-comércio), C9 com Chile/Maurícia, stdout UTF-8 no 27 e no 28, ressalva da fronteira mais precisa, Issues #37/#38 editadas; 71 conferências |
 | 2026-12-07 | Fontes G41–G54 lidas pelo grupo → "verificada" em `REFERENCIAS.md` (segundo AlexandreAlface); as menções "(a ler)" nas revisões acima ficam como histórico |
+| 2026-12-07 | T5.3 (sem proposta paralela; mppc-dev revê): D10 revista sem decisão nova — C4 147× mais rápida com o `flow_item`, C1 1,75× mais lenta com ele (só o prefixo `flow`; 0 planos rejeitados), C9 `COLLSCAN` 2,6 s; proposta do tutor: sem `hint` na C1, C4 como exemplo principal no relatório; script 29 |
