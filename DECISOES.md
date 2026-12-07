@@ -339,8 +339,8 @@ Estados: **em aberto** · **decidida** · **revista** (nunca apagar uma decisão
     tutor, confirmada pelo grupo** (declarar na T6.2): sem `hint` na C1; no relatório, C4 exemplo principal, P1a do 26 a
     medição que justificou o índice, C1 contra-exemplo.
 - *Revisão (2026-12-07, T5.2 — ponto 4 da revisão T3.11):* o espaço dos índices criados antes da carga recupera-se com
-  `mongodump`/`mongorestore` (113,7 vs 160,6 MiB) ou `compact`; **não se recupera agora** (proposta do tutor, por
-  confirmar) — números e porquê na D12, revisão T5.2.
+  `mongodump`/`mongorestore` (113,7 vs 160,6 MiB) ou `compact`; **não se recupera agora** (proposta do tutor,
+  confirmada por AlexandreAlface: "sim, todas") — números e porquê na D12, revisão T5.2.
 
 ## D11 — Esquema final: documento B2, índices, coleções de referência e validação
 - Estado: **revista** (2026-12-07, T3.12: ponto 8 — o filtro das entradas marcadas é por entrada; ver a revisão T3.12 no fim
@@ -738,6 +738,9 @@ Estados: **em aberto** · **decidida** · **revista** (nunca apagar uma decisão
      folga; o espaço livre é para reuso; para o Atlas, um `mongorestore` já a leva compacta — dedução, plano do Atlas sem
      fonte); (B) **política de backup**: `mongodump --gzip` depois de cada carga terminada, guardado fora desta máquina, e o
      release da FAO (zips + Parquet + manifesto) como 2.º caminho; (C) não declarar a `mongo-net` no compose.
+  - *Confirmação (2026-12-07):* AlexandreAlface confirmou as três propostas do ponto 5 ("sim, todas") → **propostas do
+    tutor, confirmadas pelo grupo** (declarar na T6.2): não compactar agora; `mongodump --gzip` depois de cada carga, fora
+    desta máquina, com o release da FAO como 2.º caminho; sem `mongo-net` no compose.
 
 ---
 
@@ -783,3 +786,4 @@ Estados: **em aberto** · **decidida** · **revista** (nunca apagar uma decisão
 | 2026-12-07 | T5.3 (sem proposta paralela; mppc-dev revê): D10 revista sem decisão nova — C4 147× mais rápida com o `flow_item`, C1 1,75× mais lenta com ele (só o prefixo `flow`; 0 planos rejeitados), C9 `COLLSCAN` 2,6 s; proposta do tutor: sem `hint` na C1, C4 como exemplo principal no relatório; script 29 |
 | 2026-12-07 | T5.3: propostas do tutor confirmadas por AlexandreAlface ("sim, todas") — sem `hint` na C1; C4 exemplo principal no relatório, P1a do 26 a medição que justificou o índice, C1 contra-exemplo |
 | 2026-12-07 | T5.2 (sem proposta paralela; mppc-dev só aceita): D12 revista — causa dos +45% de disco medida (145,9 MiB livres para reuso; cópia restaurada 308,0 vs 446,8 MiB), backup `mongodump`/`mongorestore` conferido (`dbHash`), `mongodb/docker-compose.yml` testado num contentor temporário; D10 aponta para lá; propostas do tutor A–C por confirmar; script 30; fontes G55–G61 (a ler); correção da ressalva da cache na nota da T5.3 |
+| 2026-12-07 | T5.2: propostas do tutor A–C confirmadas por AlexandreAlface ("sim, todas") — não compactar a `faostat_trade` agora; política de backup (`mongodump --gzip` depois de cada carga, fora da máquina; release da FAO como 2.º caminho); sem `mongo-net` no compose |

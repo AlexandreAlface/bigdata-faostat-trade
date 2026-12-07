@@ -1,7 +1,7 @@
 # T5.2 — Administração: backups, monitorização, ambiente reprodutível — nota de AlexandreAlface (Issue #36)
 
 Modo leve: AlexandreAlface faz sozinho; mppc-dev só aceita o PR (não revê; a revisão foi feita pelo tutor — lista no PR).
-Sem pergunta ★ — não há decisão de modelação nova; há três **propostas do tutor, por confirmar** no fim (espaço livre,
+Sem pergunta ★ — não há decisão de modelação nova; há três **propostas do tutor, confirmadas** no fim (espaço livre,
 política de backup, rede do compose).
 
 **Já decidido (não se reabre):** D10 revisão T3.11, ponto 4 (índices criados antes da carga; "o espaço recupera-se, se
@@ -90,7 +90,7 @@ acompanha as 8.0.x (hoje 8.0.38; mppc-dev tem 8.0.23 como serviço do Windows).
    restauro".
 5. Ressalvas abaixo.
 
-## Propostas do tutor (por confirmar por AlexandreAlface)
+## Propostas do tutor (**confirmadas** por AlexandreAlface, 2026-12-07: "sim, todas")
 
 - **A. Não compactar a `faostat_trade` agora.** Porquê: 607,3 MiB num disco com ~880 GB livres; o espaço livre é
   reutilizado pelas escritas seguintes (G58, *"available for reuse"*; que a próxima carga anual o reutilize é dedução);
