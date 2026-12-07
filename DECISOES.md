@@ -143,6 +143,12 @@ Estados: **em aberto** · **decidida** · **revista** (nunca apagar uma decisão
   dia (duas cargas no mesmo dia, como na demonstração, não se distinguiriam). *Soft delete* = campo `removed_in`.
 - *Revisão (2026-12-05, revisão de mppc-dev — ver D11):* *soft delete* = **`removed_in_load_id`** (int, a carga que
   deixou de trazer o valor), não `removed_in` (Date); a coleção `cargas` passa a chamar-se **`loads`**.
+- *Revisão (2026-12-07, T3.12 — ver D12, revisão T3.12):* o *soft delete* está implementado no carregador e demonstrado.
+  Com o release que temos **não há nenhum caso** (a regra marca 0 entradas nas 4 cargas reais — script 27, A2); a
+  demonstração usa uma **ausência simulada** (o ficheiro real de 2024 de Portugal sem 2 fluxos; nenhum valor inventado).
+  Acrescento à frase de honestidade (para o relatório): a chegada de um ano novo tem fonte (D3); um valor que deixa de vir
+  **não tem fonte nem caso medido** — é uma possibilidade aceite na T3.3 (ponto de mppc-dev), demonstrada com uma
+  ausência simulada.
 
 ## D3 — Versionamento / revisões
 - Estado: **decidida** (2026-12-05) — resolvida pela D2: `release` e data de carga em cada ano + coleção `cargas`;
@@ -317,7 +323,8 @@ Estados: **em aberto** · **decidida** · **revista** (nunca apagar uma decisão
   AlexandreAlface ("sim se for o melhor") → declarar na T6.2.
 
 ## D11 — Esquema final: documento B2, índices, coleções de referência e validação
-- Estado: **revista** (2026-12-06, T3.11: ponto 2 com o 4.º índice `{flow, item_code}` — ver a D10). Antes: **revista** (2026-12-06, T3.8: campos da `loads`; T3.9: ponto 3 medido e **zstd** na `trade_flows` — ver as
+- Estado: **revista** (2026-12-07, T3.12: ponto 8 — o filtro das entradas marcadas é por entrada; ver a revisão T3.12 no fim
+  desta secção). Antes: **revista** (2026-12-06, T3.11: ponto 2 com o 4.º índice `{flow, item_code}` — ver a D10). Antes: **revista** (2026-12-06, T3.8: campos da `loads`; T3.9: ponto 3 medido e **zstd** na `trade_flows` — ver as
   revisões no fim desta secção). Antes: **revista** (2026-12-05, revisão de mppc-dev — ver "Revisão" no fim desta secção; nomes, `removed_in`, índices,
   tipos e ano máximo mudaram). Antes: **decidida** (2026-12-05) — T3.5 (#17), proposta de AlexandreAlface
   (`modelacao/T3.5_propostas/AlexandreAlface.md`, respostas, comentários do tutor e conclusão). **Sem a comparação
@@ -455,8 +462,19 @@ Estados: **em aberto** · **decidida** · **revista** (nunca apagar uma decisão
 - *Revisão (2026-12-06, T3.11 — ver D10, revisão T3.11):* ponto 2 (índices) passa a `_id` + único + `{reporter_code, flow}` +
   **`{flow, item_code}`** (P1); `{years.year}` e `{years.load_id}` rejeitados (script 26).
 
+- *Revisão (2026-12-07, T3.12 — **ponto 8 corrigido**; `modelacao/T3.12_propostas/AlexandreAlface.md`, proposta D do tutor,
+  confirmada por AlexandreAlface):* o ponto 8 dizia que as consultas excluem as entradas marcadas com
+  `{"years.removed_in…": {$exists: false}}` **no documento**. Medido (script 27, A5 e D2): esse filtro **exclui o documento
+  inteiro** quando um só ano está marcado — com a entrada 2024 de X (só 2024) e de Y (39 anos) marcadas devolve 0
+  documentos em vez de 1 (Y tem 38 anos em vigor); no protótipo inteiro 33.858 em vez de 33.859. **Regra nova:** filtrar
+  **por entrada** — `years: {$elemMatch: {…, removed_in_load_id: {$exists: false}}}` no filtro, ou
+  `{"years.removed_in_load_id": {$exists: false}}` **depois** de um `$unwind`; um fluxo "existe" se tiver algum ano em vigor.
+  Fontes G47, G48 (a ler); nenhuma fala de `$exists` dentro de listas — o comportamento é o medido. Também medido: o
+  validador aceita a marca como int e recusa double/string (121); a F1 apaga a marca quando o ano volta (o valor volta a
+  estar em vigor sem código extra). Vale para a T3.13 e para o `esquema_final.md`.
+
 ## D12 — Preparação e carga: nomes, dois scripts, forma da atualização, `loads` e verificações
-- Estado: **decidida e revista** (2026-12-06) — ver as "Revisões" no fim desta secção (ponto 3: V3; T3.8: pontos 6, 9 e 10;
+- Estado: **decidida e revista** (2026-12-07, T3.12: ponto 8 implementado no carregador; 2026-12-06) — ver as "Revisões" no fim desta secção (ponto 3: V3; T3.8: pontos 6, 9 e 10;
   T3.9: carga completa, verificação (e), `fsync`, retomas, `find_one`, fecho sem a comparação). Antes: **em análise** — T3.7
   (#19), proposta de AlexandreAlface (`modelacao/T3.7_propostas/AlexandreAlface.md`), confirmada por ele; comparação com
   a nota de mppc-dev em `modelacao/T3.7_propostas/comparacao.md`. Muitas respostas foram pedidas ao tutor
@@ -603,18 +621,64 @@ Estados: **em aberto** · **decidida** · **revista** (nunca apagar uma decisão
   199,6 s (16.354 docs/s) e 347 MiB com `5.000` → **omissão `--lote 5000` confirmada** também na máquina mais fraca.
   Evidência: `resultados/22_preparar_b2_{1986-2023,2024}_mppc-dev.txt`, `resultados/23_carregar_{faostat_trade,t39_lote1000}_mppc-dev.txt`.
 
+- *Revisão (2026-12-07, T3.12 — CRUD e **ponto 8 implementado**):* proposta de AlexandreAlface
+  (`modelacao/T3.12_propostas/AlexandreAlface.md`; 2 perguntas ★ respondidas por ele, propostas A–F do tutor confirmadas
+  "desde que faça jus ao enunciado e ao nosso projeto" → declarar na T6.2). **Sem proposta paralela:** desde 2026-12-06
+  AlexandreAlface faz a secção 3 e mppc-dev a secção 4 e revê os PRs. Evidência: `resultados/27_crud_factos.txt`,
+  `resultados/27_crud_faostat_trade_proto.txt` (+ `…_falha_D1/D2.txt`), `resultados/23_carregar_t312_teste_carga.txt`;
+  fontes G46–G48 (a ler).
+  1. **★1 = A — o *soft delete* entra no carregador, com o código partilhado** `analises/b2_operacoes.py` (F1, conversão dos
+     documentos, *soft delete*), importado pelo 23 e pelo 27: a demonstração corre o código da carga. Rejeitadas: (B) duas
+     cópias do código (podem divergir); (C) só na demonstração (um `full` futuro carregado pelo 23 não marcaria nada).
+     O módulo não tem número: não é um passo da ordem de execução nem produz resultados.
+  2. **Como (proposta C):** uma operação `update_many` + `arrayFilters` (G46) com a regra do ponto 8 (release `full`, anos da
+     carga, `load_id` ≠ esta carga, ainda sem marca, subconjunto da carga); **depois** de todos os blocos escritos e **antes**
+     das verificações e do `finished_at` (a meio marcaria entradas que a carga ainda ia reescrever); idempotente (retoma);
+     `entries_removed` contado na base. Verificação (c) + `removed_in_load_id` desconhecido e marca que não é de uma carga
+     posterior. Custo medido: procurar 2–4 s na `faostat_trade` (`COLLSCAN`; ~1% de uma carga); verificação (c) +7,9 s.
+     Nas cargas reais: 0 marcas, `entries_removed` 0 (base temporária); teste negativo → FALHA nas duas verificações novas.
+  3. **★2 = A — demonstração com uma ausência simulada:** carga 3 no protótipo = o ficheiro real de 2024 de Portugal sem 2
+     fluxos (escolhidos pela regra fixa do 23); marca 2 entradas; tudo o que é simulado sai com "[SIMULAÇÃO]" (regra 5 do
+     enunciado). Rejeitadas: (B) só o caso real (0 marcas: nunca se vê uma); (C) um release antigo real da FAO (sem fonte de
+     que exista para descarregar; 3 dias até à entrega). Argumento do grupo: as cargas 1 e 2 já são uma simulação do mesmo
+     tipo (D2).
+  4. **CRUD (proposta A):** R1 pela chave natural com nomes e release de cada ano; R2 por país com o ano em vigor; D1 Delete
+     físico (anular a carga de 2024 em dois fluxos); C1/U1 pela F1 com as linhas reais do ficheiro do release; U2 repetida
+     (0 modificados); C2 (11000) e U3 (121) recusados; D2 *soft delete*. Fora: revisão de um valor e mudança de nomes (sem
+     caso real). *Acrescento (pergunta de AlexandreAlface "isso não se faz para as 3 perguntas?"):* **R3 (P1)** cereais
+     importados por Portugal em 2016–2023 e **R4 (P3)** importações de Portugal à Rússia com a flag — leituras simples, também
+     na `faostat_trade` com o filtro da pergunta (27.484 e 10.792 fluxos, iguais aos scripts 13/26); o caso Y já era da P2
+     (azeite). As agregações ficam na T3.13 (e são da Fase 2 no enunciado). Apresentação de cada caso: objetivo, código,
+     resultado, interpretação (formato da Fase 2, alínea c). Proposta do tutor, confirmada. **Onde (proposta B):** escritas só no protótipo (o 27 recusa a `faostat_trade` e um protótipo fora do estado
+     da T3.8), leituras também na `faostat_trade`; impressão digital (sem o `_id`) igual antes e depois — medido, também com
+     falhas simuladas a meio.
+  5. **Regras (proposta E):** anos só pela F1; tipos `int()`/`float()`; os 4 campos da chave não se alteram; Delete físico só
+     em administração — o que a fonte deixa de trazer é sempre *soft delete* (D2); um fluxo apaga-se inteiro (o `$pull` do
+     único ano é recusado, `minItems`).
+  6. **Fronteira (proposta F):** T3.12 = um fluxo ou um país (CRUD); T3.13 = agregações de P1–P3 na `faostat_trade`, com o
+     filtro por entrada da D11 (revisão T3.12).
+- *Revisão (2026-12-07, revisão preliminar do PR #52 por mppc-dev, a partir do diff):* todos os pontos confirmados e
+  corrigidos (lista em `modelacao/T3.12_propostas/AlexandreAlface.md`, "Revisão do PR #52"). O que muda nas decisões acima:
+  (a) a verificação (c) só faz o 2.º teste das marcas quando há marcas → custo **+2,6 s** na `faostat_trade` (18,7 → 21,3 s;
+  antes +7,9 s); (b) o `--conferir-estado` do 23 compara com o manifesto **só as entradas em vigor** (filtro por entrada, como a
+  D11 revista) e avisa se houver marcadas; (c) `loads` mostrada com `entries_removed` e o passo 6c com a mesma proteção de
+  ligação perdida do passo 6; (d) o 27 recusa correr sem os 4 índices da T3.11, repõe X e Y por conteúdo (falha depois do C1
+  testada) e só escreve a saída depois das proteções; `--sufixo` para a máquina de 8 GB. Tempos da ficha corrigidos para os
+  da corrida gravada. As posições de mppc-dev sobre os pontos de opinião ainda não foram dadas (o texto recebido tinha
+  exemplos por preencher).
+
 ## D13 — Seleção e justificação do modelo NoSQL (documento / MongoDB)
-- Estado: **decidida** (2026-12-07 — T2.1, #11, proposta individual de `mppc-dev` em `modelacao/T2.1_propostas/mppc-dev.md` e rascunho da Secção 2 em `relatorio/02_modelo_nosql.md`; a rever em PR por `AlexandreAlface`).
-- Alternativas consideradas: **Documento (MongoDB — escolhido)** · Chave-Valor (ex.: Redis, DynamoDB K-V) · Família de Colunas / *Wide-Column* (ex.: Apache Cassandra, HBase) · Grafo (ex.: Neo4j) · Modelo Relacional como referência crítica (ex.: PostgreSQL).
-- Critérios objetivos (7, ligados aos padrões de acesso medidos): (1) filtros por múltiplos atributos / índices secundários; (2) agregações analíticas alargadas (P1 `≤52,5%`, P2 `47,5%`); (3) estrutura dos dados e Variedade medida; (4) atualização incremental idempotente (D2: `94,5%` alterações em `2024`); (5) relações multi-salto vs referências pequenas (`~15 KB`); (6) integridade e validação; (7) escalabilidade horizontal, replicação e viabilidade em `8 GB` (Fase 2).
-- Porquê **Documento (MongoDB)**:
-  - **Único dos 4 modelos NoSQL** que serve o perfil misto **P1–P3 + CRUD + D2 + Veracidade** numa só coleção principal (`trade_flows`, D5) sem duplicar tabelas nem reimplementar índices/agregações na aplicação: 4 índices compostos/únicos (`IXSCAN` P3 `12 ms` no filtro / `151 ms` na agregação; Portugal `13–23 ms`; P1 cereais com `{flow, item_code}` `2.460 → 362 ms`, `6,8×` mais rápida — T3.11, script `26`), agregações com quantidade + valor + flags juntos e `$lookup` no fim (`~15 KB`, D8), atualização atómica idempotente `F1` (D12), validação `$jsonSchema` + `$expr` `$$NOW` (`strict`/`error`, D11) e *Change Streams* + *replica set* + *sharding* + RBAC nativos na Fase 2.
-  - **Modelos NoSQL rejeitados:** **Chave-Valor** tem valor opaco (sem índices secundários nem agregação declarativa no modelo puro; D2 exige *read-modify-write* do bloco inteiro); **Família de Colunas (*Wide-Column*, distinto de colunar OLAP como Parquet/DuckDB)** exige modelação *query-driven* por *partition key* (`flow` geraria 2 *hot partitions*; servir P1/P2/P3/declarante obrigaria a duplicar várias tabelas e agravaria as `996k` atualizações anuais da D2, com agregação analítica limitada); **Grafo** otimiza travessias multi-salto, mas P1/P2 nem usam `partner_code`, P3 tem 1 só salto (`12 ms`) e a geometria medida (`221` países vs `3,32 M` séries / `26,3 M` fluxos anuais × `558` produtos) é um multigrafo denso dominado por agregações numéricas e difícil de particionar (grafo só compensaria em perguntas futuras de reexportação/triangulação multi-salto).
-  - **Relacional (referência) e ponto fraco da Variedade:** reconhece-se honestamente que `52,4 M` de linhas / `~506–607 MiB` não excedem um PostgreSQL moderno, que oferece **integridade referencial nativa (`FOREIGN KEY`)** e SQL forte para P1/P2. Assume-se a **Variedade baixa** na origem (CSV tabular uniforme de `16` colunas, D0 — distinto da Velocidade anual), mas destaca-se a heterogeneidade medida dentro das observações (7 combinações de medidas, flags opcionais cuja omissão em `A` poupou `792,3 MiB` de BSON — `V5 +801,8` vs `V9 +9,6 MiB`, script `16` —, séries esparsas `1–39` anos, `removed_in_load_id` opcional, `59,8%` unilaterais em C), tratada em documentos sem tabelas cheias de `NULL`, com **flexibilidade controlada** (`$jsonSchema` `strict` + referências D8) e arquitetura distribuída nativa para a Fase 2 (além do foco da UC [E1]).
-  - **Compromissos explicitamente aceites:** sem *foreign keys* nativas (mitigado no carregador `23_carregar.py`: `0` códigos órfãos); P2 (e P1 quando o subconjunto for pouco seletivo) em `COLLSCAN` (`~1 s` no filtro simples do script `18`; `~23 s` na agregação completa da P2 no script `26`, aceite pelo tamanho comprimido e após a T3.11 confirmar que `{years.year}` piora P1 `3,3×` e P2 `+45%`); *soft state* BASE na coleção derivada C (D4/D5); limite `16 MiB`/doc longe do teto (maior doc medido `4.344 B`, script `16`). Na máquina de `8 GB`, o MongoDB 8.0.23 + WiredTiger `zstd` provou viabilidade (`505,9 MiB` com 3 índices na T3.9, cache `2.734/3.543 MiB`, `0` falhas — sem afirmar desempenho comparativo face a outros motores documentais não testados, Regra 5).
-- Evidência: `resultados/02_perfil.txt`, `11_custo_nomes.txt`, `12_tamanho_modelos.txt`, `13_documentos_por_filtro.txt`, `15_ingestao_incremental.txt`, `16_esquema_campos.txt`, `17_validacao_jsonschema.txt`, `18_revisao_indices_tipos.txt`, `23_carregar_faostat_trade*.txt`, `25_nomes_disco_todos.txt`, `26_indices_faostat_trade*.txt`; ficha `modelacao/T2.1_propostas/mppc-dev.md`; rascunho `relatorio/02_modelo_nosql.md`.
-- Fontes: `[N1–N7]` em `docs/fontes/REFERENCIAS.md` (**ainda `a ler`** — validar antes do relatório final); `[G41–G45]` (`a ler`, T3.11); `[G1, G3–G5, G7–G9, G11, G24–G25, G29–G31, G36]`, `[D1–D3, M1–M2, E1]` (verificadas).
-- Transparência (Regra 1): resposta guiada de `mppc-dev` em `a2`; escolhas/intuições de `mppc-dev` com afinamentos do tutor confirmados em `c6`, `c7` e `d8`; **propostas do tutor, confirmadas por `mppc-dev`** em `a1`, `b3–b5`, `d9`, `e10` e `e11`.
+- Estado: **decidida e revista** (2026-12-07 — T2.1, #11, proposta de `mppc-dev` em `modelacao/T2.1_propostas/mppc-dev.md` e rascunho da Secção 2 em `relatorio/02_modelo_nosql.md`, revista com o feedback do PR #53 de `AlexandreAlface`).
+- Alternativas consideradas: **Documento (MongoDB — escolhido)** · Chave-Valor puro (ex.: Redis strings / Memcached; distinguindo extensões como Redis Hashes) · Família de Colunas / *Wide-Column* (ex.: Apache Cassandra, HBase) · Grafo (ex.: Neo4j) · Modelo Relacional como referência crítica (ex.: PostgreSQL).
+- Critérios objetivos (7, ligados aos padrões de acesso medidos): (1) filtros por múltiplos atributos / índices secundários; (2) agregações analíticas alargadas (P1 `≤52,5%`, P2 `47,5%`); (3) estrutura dos dados e Variedade; (4) atualização incremental idempotente (D2: `94,5%` alterações em `2024`); (5) relações multi-salto vs referências pequenas (`~15 KB`); (6) integridade e validação; (7) escalabilidade horizontal, replicação e viabilidade em `8 GB` (Fase 2).
+- Porquê **Documento (MongoDB)** — **modelo NoSQL que melhor encaixa** no perfil misto **P1–P3 + CRUD + D2 + Veracidade**:
+  - **Agregado + 4 índices numa só coleção principal (`trade_flows`, D5):** agrupa a série temporal (`1–39` anos), quantidade, valor e flags num único documento (sem duplicar tabelas nem gerir índices manuais na aplicação). Índices medidos: `IXSCAN` em P3 (`12 ms` filtro / `151 ms` agregação), Portugal (`13–23 ms` filtro / `210 ms` agregação), P1 cereais com `{flow, item_code}` (`2.460 → 362 ms`, `6,8×` mais rápida — `26_indices_faostat_trade.txt`), e P2 com `IXSCAN(flow_item)` (`23.023 ms` vs `22.737 ms` sem ele, `+1,3%`, linha 52). Validação `$jsonSchema` + `$expr` `$$NOW` (`strict`/`error`, D11), atualização atómica idempotente `F1` (D12) e distribuição nativa (*replica set*, *sharding*, *Change Streams* e RBAC na Fase 2).
+  - **Modelos NoSQL rejeitados:** **Chave-Valor puro** tem valor opaco (sem índices secundários nem agregação declarativa no servidor; no modelo puro `chave → blob`, atualizar um ano exige *read-modify-write* — embora um Redis `Hash` permita `HSET` por ano [N3], continua sem agregações analíticas multi-atributo nativas; e sistemas como DynamoDB fogem ao K-V puro por terem GSI/LSI e `UpdateItem`); **Família de Colunas (*Wide-Column*, distinto de colunar OLAP como Parquet/DuckDB)** exige modelação *query-driven* sem *joins* [N4]: embora um `INSERT` no Cassandra seja *upsert* idempotente, servir P1, P2, P3 e declarante obrigaria a duplicar dados em múltiplas tabelas desnormalizadas (agravando espaço e manutenção nas `996k` atualizações anuais da D2), com suporte limitado a agregações analíticas (nota: Cassandra é *masterless*, HBase não); **Grafo** otimiza travessias multi-salto [N5], mas P1/P2 nem usam `partner_code`, P3 tem 1 só salto (`12 ms`) e `221` países para `3,32 M` séries / `26,3 M` entradas anuais (distribuídas por `558` produtos — dedução: multigrafo denso) privilegiam agregações numéricas e dificultam o *sharding* (grafo só compensaria em perguntas futuras multi-salto, ex.: reexportação/triangulação).
+  - **Tese da Variedade neutra, Relacional como referência e Persistência poliglota (decisão alinhada com `AlexandreAlface` na revisão do PR #53):** assume-se a **Variedade como neutra** neste *dataset* — a origem é tabular uniforme (`16` colunas, D0; distinto de Velocidade anual), e embora haja heterogeneidade medida (7 combinações de medidas, flags opcionais, séries `1–39` anos), uma tabela relacional longa com colunas opcionais guarda-a sem EAV (no PostgreSQL um `NULL` custa apenas 1 bit no *null bitmap* [N6]; os `792,3 MiB` de `V5` vs `V9` no script `16` são apenas uma otimização interna do BSON por repetir nomes de campos, não argumento contra SQL). Reconhece-se honestamente que o **PostgreSQL** oferece **integridade referencial nativa (`FOREIGN KEY`)**, SQL maduro para P1/P2, `INSERT ... ON CONFLICT` por ano mais simples do que a `F1`, e replicação + *logical decoding* nativos [N6] (dedução: suportaria o volume em máquina única, sem equiparar o seu tamanho ao `zstd` do MongoDB). Em contrapartida, o modelo documental ganha pelo **agregado** (dedução: em PostgreSQL, `23 bytes` de cabeçalho de tuplo por linha [N6] custariam `~577 MiB` só em cabeçalhos para `26,3 M` entradas), pela **distribuição horizontal nativa na Fase 2** e pelo **enquadramento da UC [E1]**. Nas agregações pesadas de preparação, o projeto usa já um motor colunar analítico (**Parquet + DuckDB**), ilustrando **persistência poliglota** [N1].
+  - **Compromissos explicitamente aceites:** (1) sem *foreign keys* nativas (mitigado no carregador `23_carregar.py`: `0` códigos órfãos); (2) P2 (`47,5%`, `23.023 ms` com `IXSCAN(flow_item)`, quase idêntico a `COLLSCAN` `22.737 ms` — script `26`) e filtros pouco seletivos não beneficiam de índices tradicionais (`{years.year}` piorou P1 `3,3×` e P2 `+45%` — G41, G42); (3) limite de `16 MiB`/doc verificado longe do teto (maior doc `4.344 B`, script `16`). *(O compromisso *soft state*/BASE da coleção derivada C é tratado na Secção 4 / D4.)* Na máquina de `8 GB`, o MongoDB 8.0.23 + WiredTiger `zstd` concluiu a carga completa com `0` falhas (`505,9 MiB` com 3 índices na T3.9 — `2.249,8 MiB` = `2,20 GiB` BSON descomprimido; sem afirmar desempenho comparativo face a outros motores não testados, Regra 5).
+- Evidência (só MongoDB medido; restantes modelos da literatura): `resultados/02_perfil.txt`, `11_custo_nomes.txt`, `12_tamanho_modelos.txt`, `13_documentos_por_filtro.txt`, `15_ingestao_incremental.txt`, `16_esquema_campos.txt`, `17_validacao_jsonschema.txt`, `18_revisao_indices_tipos.txt`, `23_carregar_faostat_trade*.txt`, `25_nomes_disco_todos.txt`, `26_indices_faostat_trade*.txt`; ficha `modelacao/T2.1_propostas/mppc-dev.md`; rascunho `relatorio/02_modelo_nosql.md`.
+- Fontes: `[N1–N7]` em `docs/fontes/REFERENCIAS.md` (todos os URLs testados em HTTP 200; **estado `a ler`** — validar antes do relatório final); `[G41–G45]` (`a ler`, T3.11); `[G1, G3–G5, G7–G9, G11, G24–G25, G29–G31, G36]`, `[D1–D3, M1–M2, E1]` (verificadas).
+- Transparência (Regra 1): resposta guiada de `mppc-dev` em `a2`; intuições de `mppc-dev` com afinamentos do tutor confirmados em `c6`, `c7` e `d8`; **propostas do tutor, confirmadas por `mppc-dev`** em `a1`, `b3–b5`, `d9`, `e10`, `e11` e na opção sem script novo para densidade do grafo; tese da Variedade neutra e reequilíbrio do Relacional propostos na revisão de `AlexandreAlface` e confirmados por `mppc-dev`.
 
 ---
 
@@ -652,4 +716,6 @@ Estados: **em aberto** · **decidida** · **revista** (nunca apagar uma decisão
 | 2026-12-06 | T3.9, validação de mppc-dev na máquina de 8 GB (Windows, MongoDB 8.0.23, zstd): confirmação dos PRs #48/#49 (`zstd`, validador/índices antes, `--lote 5000`); carga completa `faostat_trade` (627,4 + 539,0 s; 505,9 MiB; cache WiredTiger 2.734/3.543 MiB; 0 falhas) e `--lote 1000` (`t39_lote1000`, 654,1 s, pico 339 MiB); correção de 2 notas desatualizadas (`CONTEXTO.md` `fsync`, `DECISOES.md` G28–G35) |
 | 2026-12-06 | T3.11 (sem a comparação com mppc-dev): D10/D11 revistas — `{flow, item_code}` criado (P1 6,8× mais rápida, 21,2 MiB), `{years.year}` rejeitado (P1 3,3× mais lenta, 127,4 MiB), `{years.load_id}` rejeitado (+15% na F1); índices antes da carga mantêm-se (+51,7% vs criados depois); `$elemMatch` nas janelas de anos; fronteira T3.13/T5.3; script 26; fontes G41–G45 (a ler) |
 | 2026-12-06 | Revisão do PR #51 (mppc-dev): estado da D11 com a T3.11; ficha e `esquema_final.md` com 2.460 → 362 ms (os dois na cópia; na `faostat_trade` 2.500 ms); script 26 corrigido (divisão por zero com 4 índices, bases temporárias protegidas e apagadas em caso de falha, cabeçalho do aquecimento, `--sufixo`); README |
-| 2026-12-07 | T2.1 (#11, `mppc-dev`): D13 decidida (comparação de Documento, Chave-Valor, Família de Colunas, Grafo e Relacional segundo 7 critérios ligados a P1–P3, CRUD, D2 e Variedade medida; justificação de Documento/MongoDB e 4 compromissos aceites, alinhada com os 4 índices da T3.11); ficha `modelacao/T2.1_propostas/mppc-dev.md`, rascunho `relatorio/02_modelo_nosql.md` e fontes `N1–N7` (`a ler`) em `REFERENCIAS.md` |
+| 2026-12-07 | T3.12 (sem proposta paralela; mppc-dev revê): D12 revista — *soft delete* no carregador (passo 6c, `entries_removed`, 2 verificações novas) com código partilhado `analises/b2_operacoes.py` (★1 A); demonstração com ausência simulada (★2 A); D11 ponto 8 corrigido (filtrar entradas marcadas por entrada, não por documento — medido); D2 com a frase de honestidade do *soft delete*; script 27 (CRUD); fontes G46–G48 (a ler) |
+| 2026-12-07 | Revisão preliminar do PR #52 (mppc-dev): tempos da ficha corrigidos; 27 com `--sufixo`, saída só depois das proteções, reposição por conteúdo (+ `--falhar-em C1`), recusa sem os 4 índices, flags não A no R4; 23 com coluna `removidas`, 6c protegido, (c) sem o 2.º teste quando não há marcas (+2,6 s), `--conferir-estado` só com entradas em vigor; G49 |
+| 2026-12-07 | T2.1 (#11, `mppc-dev`): D13 decidida e revista após feedback do PR #53 (`AlexandreAlface`) — URLs HTTP 200 de `N1–N7` (`N3`, `N4`, `N6` 5.5.5 + `storage-page-layout` + `logicaldecoding`), correção P2 `IXSCAN(flow_item)` / P1 `2.460–2.500 → 362 ms`, números (`2,20 GiB`, `607,3 MiB` só `trade_flows`, sem `× 558`), deduções marcadas, remoção do argumento `792,3 MiB` vs SQL `NULL`, correção de produtos (DynamoDB, Redis Hashes, HBase, PostgreSQL), Variedade neutra + persistência poliglota e notas do Relacional reequilibradas |

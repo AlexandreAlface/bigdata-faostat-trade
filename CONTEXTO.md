@@ -86,6 +86,10 @@ FAOSTAT Detailed Trade Matrix (comércio agrícola bilateral), release de **23/1
 | Índices candidatos (T3.11, cópia da `trade_flows`) | `{flow, item_code}`: 21,2 MiB, P1 2.460 → 362 ms (42.587 examinados), P2 +1,3%, inserir +7,5%, F1 −0,9%; `{years.year}` (multikey): 127,4 MiB, P1 3,3× e P2 +45% mais lentas; `{years.load_id}`: 19,2 MiB, verificações carga 1 +12,3% / carga 2 −25,2%, inserir +13,7%, F1 +15,2% | `26_indices_faostat_trade.txt` |
 | Índices criados antes vs depois dos dados | antes da carga (como o 23 faz) 139,3 MiB vs depois 91,9 MiB (+51,7%; `chave_unica` 80,2 vs 38,3); os índices não usam o zstd (só *prefix compression*) | idem |
 | `faostat_trade` com 4 índices (T3.11) | `flow_item` criado sem recarregar ("já carregado", 0 falhas): índices **160,6 MiB** (35,9% do disco dos dados, 446,8 MiB), disco + índices **607,3 MiB** | `26_indices_faostat_trade_inventario.txt` |
+| *Soft delete* nas cargas reais (T3.12) | a regra da D12 marca **0** entradas nas 4 cargas (protótipo e `faostat_trade`: um só release); procurar na `faostat_trade` 2–4 s (`COLLSCAN`) | `27_crud_factos.txt` (A2) |
+| Entradas marcadas e filtros (T3.12) | validador aceita `removed_in_load_id` int, recusa double/string (121); filtro **no documento** `{"years.removed_in_load_id": {$exists: false}}` perde o fluxo inteiro (0 em vez de 1; protótipo 33.858 em vez de 33.859); a F1 apaga a marca quando o ano volta | `27_crud_factos.txt` (A5), `27_crud_faostat_trade_proto.txt` |
+| CRUD no protótipo (T3.12) | R1 pela chave: 1 documento examinado (`chave_unica`, protótipo e `faostat_trade`); R2 Portugal Export com 2024 em vigor: 8.783 (20.086 examinados); D1/C1/U1 com X (PT→Dinamarca, açúcar, só 2024) e Y (PT→Espanha, azeite, 39 anos); carga 3 **simulada** (2024 real sem X e Y): 14.413 modificados, 2 marcadas; base reposta (impressão digital igual), também com falhas simuladas; R3 (P1, cereais, PT) 267 fluxos / `faostat_trade` 27.484 (`flow_item`); R4 (P3, PT ← Rússia) 60 / `faostat_trade` 10.792 (`chave_unica`); fluxos P3 com flag não A em 2017–2023: PT 0; `faostat_trade` 78 no valor, 580 nas toneladas | `27_crud_faostat_trade_proto.txt` (+ `_falha_D1/D2`) |
+| 23 com *soft delete* (T3.12) | Portugal 1986–2023 + 2024: 0 marcas, `entries_removed` 0, estado = manifesto; teste negativo → FALHA nas 2 verificações novas; "já carregado" na `faostat_trade`: verificação (c) 18,7 → 26,6 s (total 73,1 s); depois da revisão do PR #52 (sem marcas, o 2.º teste não corre) 21,3 s (total 68,1 s) | `23_carregar_t312_teste_carga.txt`, `23_carregar_faostat_trade.txt` |
 
 ## Decisões
 
@@ -110,6 +114,10 @@ para não haver duas versões. Termos usados lá: P1/P2/P3 (perguntas), modelos 
 - O Parquet dá todos os valores como double: converter para inteiro antes de gravar (o validador `int` rejeita
   `85.0`). Valores em falta do pandas são NaN: nunca os gravar (um NaN estraga o `$sum`; o validador rejeita-o).
 - Nem o validador nem o índice único impedem um **ano repetido** dentro de `years` (script 20): conferir na carga.
+- Entradas marcadas (*soft delete*): filtrar **por entrada** (`$elemMatch` ou depois de `$unwind`), nunca
+  `{"years.removed_in_load_id": {$exists: false}}` no documento — exclui o fluxo inteiro (script 27; D11 revista na T3.12).
+- Num `$expr`, um campo **ausente** compara como menor do que qualquer número (`$lte: ["$campo", 5]` dá verdadeiro):
+  juntar `{campo: {$exists: true}}` (erro apanhado pelo teste negativo do 23 na T3.12).
 - Janela de anos: `years.year: {$gte: a, $lte: b}` deixa cada limite ser cumprido por um ano diferente (P1: +354 documentos errados); usar `years: {$elemMatch: {year: {…}}}` (G44, script 26).
 - Um índice que serve um filtro pouco seletivo pode deixar a consulta mais lenta do que ler a coleção (o planeador da 8.0 escolhe-o na mesma): P1 no painel com `declarante_flow`, `{years.year}`, `{years.load_id}` na carga 1 (script 26; G41, G42).
 - O tamanho no disco (`storageSize`) lido logo a seguir a uma carga sai baixo: o WiredTiger escreve por *checkpoints* (G36); no protótipo, "disco 0,0 MiB" com 24,3 MiB de dados. O script 18 fazia `fsync` antes (G37); o 23 passou a fazer `fsync` na T3.9.
@@ -130,7 +138,9 @@ para não haver duas versões. Termos usados lá: P1/P2/P3 (perguntas), modelos 
   bases `t39_*` (apagadas no fim); o script 25 cria e apaga `t39_teste_nomes`. Desde a T3.11 a `trade_flows` tem **4 índices** (+ `flow_item`;
   também na `faostat_trade_proto`); o script 26 só lê a `faostat_trade` e cria/apaga `t311_teste_indices` e `t311_teste_escritas` (~45 min).
   Base **`faostat_trade_proto`** (protótipo da T3.8, Portugal, cargas 1 e 2) **fica** para a T3.12/T3.13; recria-se com
-  o script 23 e `--recomecar`. O 24 cria e apaga `t38_teste_variantes`. Releases conhecidos pelo carregador:
+  o script 23 e `--recomecar`. O script 27 (T3.12) escreve **só** no protótipo e repõe-no (impressão digital igual); cria e
+  apaga `t312_teste`; os testes do 23 da T3.12 usaram `t312_teste_carga` (apagada). `analises/b2_operacoes.py` (F1 e
+  *soft delete*) é importado pelo 23 e pelo 27. O 24 cria e apaga `t38_teste_variantes`. Releases conhecidos pelo carregador:
   `docs/fontes/releases.json` (um release novo regista-se lá antes de carregar). `psutil` no `requirements.txt`
   (pico de memória no Windows).
   Máquina de mppc-dev (reportado por ele): Windows, 8 GB de RAM, MongoDB 8.0.23 — usar `DUCKDB_MEMORY_LIMIT=4GB`

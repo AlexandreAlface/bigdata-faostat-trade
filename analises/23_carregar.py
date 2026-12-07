@@ -19,12 +19,16 @@ O que faz, por ordem:
   6. B2: lê o Parquet em blocos de `--lote` documentos (omissão 5.000; R10), tira os nulos e põe `load_id` em cada ano (R7).
      Coleção vazia no início -> `insert_many`; com documentos -> F1 ($filter + $concatArrays, upsert) (R8).
      Qualquer recusado é falha: acaba o bloco, regista o 1.º erro de cada código e pára sem `finished_at` (R24).
+  6c. Soft delete (T3.12; D2; D12, ponto 8), só num release `full`: depois de escritos todos os blocos e antes das
+     verificações, marca com `removed_in_load_id` as entradas dos anos desta carga que ela não escreveu (no seu
+     subconjunto). Idempotente: numa retoma corre outra vez com o mesmo resultado. Código em `b2_operacoes.py`.
   7. Verificações (R17, R23): (a) desta carga contra o seu manifesto (entradas com este `load_id`); (b) referências
      (0 códigos órfãos; 221/572/4); (c) invariantes da base (anos repetidos, `null`, `load_id` desconhecido, índices,
-     `docs_created` coerente); (d) contadores do pymongo = números da base (carga sem retoma).
-  8. Se tudo bate: `finished_at`, `rows_read`, `docs_created`, `docs_updated` na `loads` (`finished_at` = terminou e
-     conferiu; R25). `entries_removed` fica ausente: o soft delete é da T3.12 (R19). Tamanhos ($collStats), tempos
-     por fase e pico de memória no resultado (R21). Exemplos para a demonstração (R18).
+     `docs_created` coerente; desde a T3.12: `removed_in_load_id` desconhecido e marca que não é de uma carga
+     posterior à que escreveu a entrada); (d) contadores do pymongo = números da base (carga sem retoma).
+  8. Se tudo bate: `finished_at`, `rows_read`, `docs_created`, `docs_updated` e (release `full`) `entries_removed` na
+     `loads` (`finished_at` = terminou e conferiu; R25). Tamanhos ($collStats), tempos por fase e pico de memória no
+     resultado (R21). Exemplos para a demonstração (R18).
 
 T3.9 (`modelacao/T3.9_propostas/AlexandreAlface.md`, respostas "T3.9-R<n>"): cabeçalho com a máquina (SO, RAM, CPUs,
 cache do WiredTiger, `--lote`; R16); tempo de cada verificação (R13); verificação (e) medidas por ano no MongoDB =
@@ -59,8 +63,10 @@ import time
 import pyarrow.compute as pc
 import pyarrow.dataset as ds
 import pyarrow.parquet as pq
-from pymongo import MongoClient, ReplaceOne, UpdateOne
+from pymongo import MongoClient, ReplaceOne
 from pymongo.errors import BulkWriteError, ConnectionFailure, DuplicateKeyError, OperationFailure
+
+from b2_operacoes import CAMPOS_CHAVE, EM_VIGOR, documento, marcar_removidos, op_f1  # T3.12 (★1 A): o mesmo código no 27
 
 BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 VAL = os.path.join(BASE, "modelacao", "T3.5_propostas", "AlexandreAlface_validadores.json")
@@ -73,7 +79,6 @@ IDX_PRODUTO = [("flow", 1), ("item_code", 1)]  # T3.11 (D10, candidato 3): P1 de
 # T3.9 (revisão da D11): trade_flows com o compressor zstd (script 25: disco −44,5% face ao snappy, mesmo tempo de
 # inserir); as outras coleções ficam com o de omissão. Escolhe-se ao criar a coleção (G36).
 MOTOR = {"trade_flows": {"wiredTiger": {"configString": "block_compressor=zstd"}}}
-CAMPOS_CHAVE = ("reporter_code", "partner_code", "item_code", "flow")
 MiB = 1024 * 1024
 
 ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
@@ -245,12 +250,17 @@ def mesma_chave(c):
 
 
 # ---------------- funções de verificação ----------------
-def contar(filtro_load=None):
-    """Contagens do B2 comparáveis com o manifesto; filtro_load = só as entradas desse load_id."""
+def contar(filtro_load=None, so_em_vigor=False):
+    """Contagens do B2 comparáveis com o manifesto; filtro_load = só as entradas desse load_id; so_em_vigor = sem as
+    entradas marcadas pelo soft delete, filtradas POR ENTRADA (D11 revista na T3.12; --conferir-estado)."""
     m_doc = {"years.load_id": filtro_load} if filtro_load else {}
+    if so_em_vigor:
+        m_doc = {"years": {"$elemMatch": EM_VIGOR}}
     pipe = ([{"$match": m_doc}] if m_doc else []) + [{"$unwind": "$years"}]
     if filtro_load:
         pipe.append({"$match": {"years.load_id": filtro_load}})
+    if so_em_vigor:
+        pipe.append({"$match": {f"years.{k}": v for k, v in EM_VIGOR.items()}})
 
     def tem(campo):
         return {"$sum": {"$cond": [{"$ne": [{"$type": f"$years.{campo}"}, "missing"]}, 1, 0]}}
@@ -360,10 +370,21 @@ def verificar(load_id, carga_da_vez, ids_loads):
               "item_code sem produto em items": len(set(tf.distinct("item_code")) - set(db.items.distinct("_id"))),
               "campos do tipo null (B2)": tf.count_documents({"$or": [
                   {c: {"$type": "null"}} for c in CAMPOS_CHAVE + (
-                      "years.year", "years.value_1000usd", "years.load_id", "years.quantity", "years.quantity.t",
+                      "years.year", "years.value_1000usd", "years.load_id", "years.removed_in_load_id",
+                      "years.quantity", "years.quantity.t",
                       "years.quantity.head", "years.quantity.number", "years.flag_value", "years.flag_t",
                       "years.flag_head", "years.flag_number")]}),
               "load_id que não existe na loads": len(set(tf.distinct("years.load_id")) - ids_loads)}
+    # T3.12: a marca do soft delete aponta para uma carga que existe e é posterior à que escreveu a entrada.
+    # Sem nenhuma marca (o caso normal) o 2.º teste não corre: poupa uma leitura da coleção (revisão do PR #52).
+    marcas = set(tf.distinct("years.removed_in_load_id"))
+    orfaos["removed_in_load_id que não existe na loads"] = len(marcas - ids_loads)
+    orfaos["entrada marcada pela sua carga ou por uma anterior"] = 0 if not marcas else next(tf.aggregate([
+        {"$match": {"years.removed_in_load_id": {"$exists": True}}}, {"$unwind": "$years"},
+        # o $exists é preciso: no $expr um campo ausente compara como menor do que qualquer número
+        {"$match": {"years.removed_in_load_id": {"$exists": True},
+                    "$expr": {"$lte": ["$years.removed_in_load_id", "$years.load_id"]}}},
+        {"$count": "n"}]), {"n": 0})["n"]
     idx = tf.index_information()
     orfaos["índice único em falta"] = int(not idx.get("chave_unica", {}).get("unique", False))
     orfaos["índice declarante_flow em falta"] = int("declarante_flow" not in idx)
@@ -385,22 +406,26 @@ def conferir_estado(pasta):
     p(f"\n== --conferir-estado: base inteira vs manifesto de {rel(os.path.abspath(pasta))} "
       f"(anos {m2['years'][0]}–{m2['years'][-1]})")
     t = time.time()
-    obtido = contar(None)
+    marcadas = tf.count_documents({"years.removed_in_load_id": {"$exists": True}})
+    if marcadas:
+        p(f"  AVISO: {marcadas:,} documentos com entradas marcadas (soft delete) — contam-se só as entradas em vigor "
+          f"(D11 revista, T3.12); um manifesto descreve um release, e as marcadas são valores que ele já não traz.")
+    obtido = contar(None, so_em_vigor=True)
     cronometrar("--conferir-estado", t)
-    return comparar("base inteira", {k: m2["expected"][k] for k in obtido}, obtido)
+    return comparar("base inteira (entradas em vigor)", {k: m2["expected"][k] for k in obtido}, obtido)
 
 
 def tabela_loads():
     p("\n== loads")
     p(f"  {'_id':>3} {'anos':<11} {'decl.':>5} {'release':<10} {'tipo':<5} {'início (UTC)':<19} {'fim (UTC)':<19} "
-      f"{'antes':>9} {'lidos':>9} {'criados':>9} {'alterados':>9}")
+      f"{'antes':>9} {'lidos':>9} {'criados':>9} {'alterados':>9} {'removidas':>9}")
     for c in loads.find({}, sort=[("_id", 1)]):
         y = c["years_loaded"]
         p(f"  {c['_id']:>3} {f'{y[0]}–{y[-1]}':<11} {c.get('reporter_code') or 'todos':>5} "
           f"{c['release']:%Y-%m-%d} {c['release_type']:<5} {c['started_at']:%Y-%m-%d %H:%M:%S} "
           f"{c['finished_at'].strftime('%Y-%m-%d %H:%M:%S') if 'finished_at' in c else '(não terminou)':<19} "
           f"{c.get('docs_before', '-'):>9} {c.get('rows_read', '-'):>9} {c.get('docs_created', '-'):>9} "
-          f"{c.get('docs_updated', '-'):>9}")
+          f"{c.get('docs_updated', '-'):>9} {c.get('entries_removed', '-'):>9}")
 
 
 def resumo_doc(d, ultimos=4):
@@ -482,25 +507,7 @@ fase("5. referências", t)
 
 
 # ---------------- 6. B2 ----------------
-def limpar(x):
-    """Tira as chaves com None (recursivo nos dicionários): o validador recusa null (R7)."""
-    return {k: limpar(v) if isinstance(v, dict) else v for k, v in x.items() if v is not None}
-
-
-def documento(d):
-    doc = {k: d[k] for k in CAMPOS_CHAVE}
-    doc["years"] = [dict(limpar(a), quantity=limpar(a["quantity"]), load_id=load_id) for a in d["years"]]
-    return doc
-
-
-def op_f1(doc):
-    novos = [a["year"] for a in doc["years"]]
-    return UpdateOne({k: doc[k] for k in CAMPOS_CHAVE}, [{"$set": {"years": {"$concatArrays": [
-        {"$filter": {"input": {"$ifNull": ["$years", []]}, "as": "a",
-                     "cond": {"$not": [{"$in": ["$$a.year", novos]}]}}},
-        {"$literal": doc["years"]}]}}}], upsert=True)
-
-
+# documento() e op_f1() (a F1) estão em b2_operacoes.py desde a T3.12 (o mesmo código no CRUD, script 27).
 # T3.9: find_one e não estimated_document_count — depois de uma paragem brusca do servidor a contagem rápida fica
 # errada (medido: 3.125.627 em vez de 3.264.379); se desse 0 com documentos lá dentro, a retoma escolhia insert_many.
 forma = "insert_many" if docs_before == 0 and tf.find_one({}, {"_id": 1}) is None else "F1"
@@ -512,7 +519,7 @@ t_conv = t_esc = 0.0
 for n_bloco, bloco in enumerate(pq.ParquetFile(os.path.join(PASTA, man["files"]["trade_flows"]["file"]))
                                 .iter_batches(batch_size=LOTE), start=1):
     t = time.time()
-    docs = [documento(d) for d in bloco.to_pylist()]
+    docs = [documento(d, load_id) for d in bloco.to_pylist()]
     t_conv += time.time() - t
     lidos += len(docs)
     t = time.time()
@@ -549,6 +556,19 @@ p(f"lidos {lidos:,} documentos; " + (f"inseridos {inseridos:,}" if forma == "ins
                                      f"criados {criados_f1:,}, modificados {modificados_f1:,}") +
   f"; {lidos / max(t_esc, 1e-9):,.0f} documentos/s na escrita")
 
+# ---------------- 6c. Soft delete (T3.12) ----------------
+t = time.time()
+try:
+    entries_removed = marcar_removidos(tf, loads.find_one({"_id": load_id}))
+except ConnectionFailure as e:  # como no passo 6 (T3.9-R11); revisão do PR #52
+    p(f"LIGAÇÃO PERDIDA no soft delete ({type(e).__name__}: {str(e)[:160]}).")
+    sair(1, "FALHA: o MongoDB deixou de responder; a carga fica sem finished_at (correr outra vez -> retoma com F1 "
+            "e o soft delete corre outra vez, idempotente).")
+fase("6c. soft delete", t)
+p(f"Soft delete (D12, ponto 8): " + (f"release {rel_info['release_type']}, não se aplica" if entries_removed is None
+                                     else f"{entries_removed:,} entradas marcadas com removed_in_load_id = {load_id} "
+                                          f"(anos {anos[0]}–{anos[-1]} que esta carga não escreveu)"))
+
 # ---------------- 7. Verificações ----------------
 t = time.time()
 docs_agora = tf.count_documents({})
@@ -572,13 +592,13 @@ if falhas:
     sair(1, f"\nFALHA: {falhas} verificação(ões) falharam; a carga {load_id} fica sem finished_at.")
 
 # ---------------- 8. Fechar a carga ----------------
-loads.update_one({"_id": load_id}, {"$set": {
-    "finished_at": datetime.datetime.now(datetime.timezone.utc), "rows_read": lidos,
-    "docs_created": docs_created, "docs_updated": docs_updated}})
+fecho = {"finished_at": datetime.datetime.now(datetime.timezone.utc), "rows_read": lidos,
+         "docs_created": docs_created, "docs_updated": docs_updated}
+if entries_removed is not None:
+    fecho["entries_removed"] = entries_removed
+loads.update_one({"_id": load_id}, {"$set": fecho})
 p(f"\nCarga {load_id} terminada e conferida: criados {docs_created:,}, alterados {docs_updated:,} "
   f"(calculados na base: documentos agora {docs_agora:,} − antes {docs_before:,}; tocados {docs_tocados:,}).")
-if rel_info["release_type"] == "full":
-    p("Soft delete não aplicado (T3.12; D12, ponto 8): entries_removed fica ausente.")
 t = time.time()
 exemplos(load_id)
 cronometrar("exemplos para a demonstração", t)
