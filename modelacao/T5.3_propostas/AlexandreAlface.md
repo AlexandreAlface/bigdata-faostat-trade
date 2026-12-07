@@ -59,3 +59,11 @@ parte grande da coleção). A C1 corre 8 vezes no script 28 (um `distinct` por a
 
 Ressalva: uma máquina (31 GB, toda a coleção na cache). Na máquina de 8 GB (mppc-dev) a coleção pode não caber na cache
 (3.543 MiB vs 2.249,8 MiB de BSON + índices) — se houver tempo, o 29 corre lá com `--sufixo _mppc-dev` (~1–2 min).
+
+*Correção (2026-12-07, T5.2 — erro do tutor, apontado por AlexandreAlface):* a frase acima ("a coleção pode não caber na
+cache") não é sustentada pelos números que cita: 2.249,8 MiB de dados (BSON) + 160,6 MiB de índices (4 índices, esta
+máquina) = **2.410,4 MiB < 3.543 MiB** de cache na máquina de mppc-dev (com os 3 índices que ele mediu, 139,5 MiB: 2.389,3
+MiB). O que foi medido lá: cache do WiredTiger com 2.734 de 3.543 MiB ocupados no fim da carga 2
+(`resultados/23_carregar_faostat_trade_mppc-dev.txt`). Se a coleção inteira fica na cache durante as consultas do 29 **não
+foi medido** — dedução: a cache guarda as páginas descomprimidas num formato próprio, por isso a soma do BSON é uma
+aproximação, não uma garantia. Correr o 29 lá continua a ser a forma de o saber.
