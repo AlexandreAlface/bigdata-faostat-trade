@@ -1,0 +1,66 @@
+====================================================================================================
+T3.12 parte B — 2026-12-07T16:01:23+00:00 · MongoDB 8.0.38 · protótipo faostat_trade_proto · base completa faostat_trade (só lida)
+Ficheiro do release: dados/processados/preparado/2024_r174/trade_flows.parquet (14,415 fluxos de 2024; sha256 = manifesto)
+
+== Estado de partida (impressão digital)
+  antes: trade_flows 33,860 docs / 302,816 entradas sha256 b7bceaa098f05ddf; countries 221 docs sha256 4ea7e13b7a4a477c; items 572 docs sha256 ee10e22275718040; flags 4 docs sha256 5b0bcbe58b5a6b5c; loads 2 docs sha256 29729ff655091fcf
+X = Portugal (174) -> Denmark (54), Raw cane or beet sugar (centrifugal only) (162), Export: 1 anos (2024–2024)
+Y = Portugal (174) -> Spain (203), Olive oil (261), Export: 39 anos (1986–2024)   (regra fixa do 23: o de maior valor em 2024)
+
+== R1 · Read — "o que exporta Portugal para Espanha em azeite, ano a ano, e de que release vem cada valor?"
+  Portugal -> Spain, Olive oil (CPC 2167), Export: 39 anos
+    2021: 310,307 mil USD, 97215.29 t — carga 1 (release 2025-12-23, full, anos 1986–2023)
+    2022: 426,161 mil USD, 117269.43 t — carga 1 (release 2025-12-23, full, anos 1986–2023)
+    2023: 570,335 mil USD, 94853.63 t — carga 1 (release 2025-12-23, full, anos 1986–2023)
+    2024: 819,843 mil USD, 128105.7 t — carga 2 (release 2025-12-23, full, anos 2024–2024)
+  explain em faostat_trade_proto: FETCH <- IXSCAN(chave_unica); chaves 1, documentos examinados 1, devolvidos 1, 0 ms
+  explain em faostat_trade: FETCH <- IXSCAN(chave_unica); chaves 1, documentos examinados 1, devolvidos 1, 0 ms
+
+== R2 · Read — "que fluxos de exportação de Portugal têm 2024 em vigor?"
+  faostat_trade_proto: 8,783 fluxos; FETCH <- IXSCAN(flow_item); chaves 20,086, documentos examinados 20,086, devolvidos 8,783, 47 ms
+  faostat_trade: 8,783 fluxos; FETCH <- IXSCAN(declarante_flow); chaves 20,086, documentos examinados 20,086, devolvidos 8,783, 47 ms
+    Spain, Olive oil: 819,843 mil USD, 128105.7 t em 2024
+    Brazil, Olive oil: 477,576 mil USD, 47011.78 t em 2024
+    Italy, Cigarettes: 380,484 mil USD, 12689.12 t em 2024
+
+== D1 · Delete físico — "anular a carga de 2024 em dois fluxos" (administração: carga feita por engano)
+    X antes: 1 anos; últimos: 2024 valor=12885 q={'t': 20553.38} load_id=2
+    Y antes: 39 anos; últimos: 2022 valor=426161 q={'t': 117269.43} load_id=1; 2023 valor=570335 q={'t': 94853.63} load_id=1; 2024 valor=819843 q={'t': 128105.7} load_id=2
+    $pull do único ano de X: recusado (código 121, years com minItems 1) -> apaga-se o fluxo
+    delete_one(X): apagados 1; $pull do 2024 de Y: modificados 1
+    X depois: (não existe)
+    Y depois: 38 anos; últimos: 2021 valor=310307 q={'t': 97215.29} load_id=1; 2022 valor=426161 q={'t': 117269.43} load_id=1; 2023 valor=570335 q={'t': 94853.63} load_id=1
+    base: documentos 33,860 -> 33,859; entradas 302,816 -> 302,814
+  impressão digital a meio (deve diferir da de partida): trade_flows 33,859 docs / 302,814 entradas sha256 74a6dbd09f74932c; countries 221 docs sha256 4ea7e13b7a4a477c; items 572 docs sha256 ee10e22275718040; flags 4 docs sha256 5b0bcbe58b5a6b5c; loads 2 docs sha256 29729ff655091fcf
+
+== C1 · Create — "um fluxo novo aparece num release" (X, linha real do ficheiro de 2024)
+== U1 · Update — "chega o ano novo de um fluxo que já existia" (Y, linha real do ficheiro de 2024)
+    F1 (upsert): criados 1, modificados 1
+    X depois: 1 anos; últimos: 2024 valor=12885 q={'t': 20553.38} load_id=2
+    Y depois: 39 anos; últimos: 2022 valor=426161 q={'t': 117269.43} load_id=1; 2023 valor=570335 q={'t': 94853.63} load_id=1; 2024 valor=819843 q={'t': 128105.7} load_id=2
+    base: documentos 33,860 (= 33,860); entradas 302,816 (= 302,816)
+
+== U2 · a mesma F1 outra vez (a carga corre duas vezes)
+    criados 0, modificados 0; anos repetidos em X e Y: 0
+
+== C2 · Create recusado — o mesmo fluxo duas vezes (insert_one com a chave de Y)
+    recusado: código 11000 (índice chave_unica); documentos 33,860
+
+== U3 · Update recusado — o valor de 2024 de Y com o tipo do Parquet (double)
+    819843.0 recusado: código 121 (validador: value_1000usd int/long); com int(819843) seria aceite — o 23 converte assim
+    Y continua com 819,843 em 2024
+    X e Y iguais ao estado de partida (sem o _id): sim; _id de X novo (ObjectId gerado pelo upsert)
+
+== D2 · Soft delete — "o release seguinte deixou de trazer X e Y" — [SIMULAÇÃO] (★2 = A)
+  [SIMULAÇÃO] Não há nenhum caso real (parte A, A2: 0 entradas em todas as cargas). Simula-se só a AUSÊNCIA: a carga 3 escreve o ficheiro REAL de 2024 de Portugal SEM X e Y; nenhum valor é inventado.
+  [SIMULAÇÃO] guardados 14,415 documentos com 2024 (para repor)
+  [SIMULAÇÃO] carga 3 (release 2025-12-23, full, anos [2024], Portugal): F1 de 14,413 fluxos -> criados 0, modificados 14413
+
+== Repor o estado de partida
+  repostos 14,415 documentos com 2024 (os guardados antes da carga 3 simulada)
+  loads 3 (simulada) apagada
+  antes : trade_flows 33,860 docs / 302,816 entradas sha256 b7bceaa098f05ddf; countries 221 docs sha256 4ea7e13b7a4a477c; items 572 docs sha256 ee10e22275718040; flags 4 docs sha256 5b0bcbe58b5a6b5c; loads 2 docs sha256 29729ff655091fcf
+  depois: trade_flows 33,860 docs / 302,816 entradas sha256 b7bceaa098f05ddf; countries 221 docs sha256 4ea7e13b7a4a477c; items 572 docs sha256 ee10e22275718040; flags 4 docs sha256 5b0bcbe58b5a6b5c; loads 2 docs sha256 29729ff655091fcf
+
+OK: o protótipo está como estava (impressão digital igual; marcas 0).
+FALHA SIMULADA (depois da escrita da carga 3 simulada, antes de marcar; --falhar-em): a reposição acima correu no `finally`. Saída: código 3

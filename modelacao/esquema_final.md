@@ -44,7 +44,7 @@ Exemplo com números reais (Afeganistão importa da Argentina bagaço de oleagin
 | `years.flag_head` | string `E`/`I`/`X`; ausente = A | não | *Flag* da linha das cabeças | não A em 2,86% |
 | `years.flag_number` | string `E`/`I`/`X`; ausente = A | não | *Flag* da linha `No` | não A em 0,80% |
 | `years.load_id` | int (≥ 1) | sim | escrito pela carga (= `loads._id`) | — |
-| `years.removed_in_load_id` | int (≥ 1); **ausente = valor em vigor** | não | escrito pela carga (*soft delete*; = `loads._id` da carga que deixou de trazer o valor) | hoje nenhum (só há um release) |
+| `years.removed_in_load_id` | int (≥ 1); **ausente = valor em vigor** | não | escrito pela carga (*soft delete*; = `loads._id` da carga que deixou de trazer o valor) | hoje nenhum (só há um release: a regra marca 0 nas 4 cargas reais — script 27); demonstrado com uma carga simulada (T3.12) |
 
 Regras que os tipos não mostram:
 - **Zero ≠ ausência:** quantidade zero é `{"t": 0}`; sem quantidade é `{}`. Nunca gravar 0 nem NaN no lugar de uma
@@ -56,6 +56,10 @@ Regras que os tipos não mostram:
 - **Índices:** `_id` (automático) + único `{partner_code, flow, reporter_code, item_code}` + `{reporter_code, flow}`
   (D11 revista) + **`{flow, item_code}`** (T3.11, para a P1), criados pelo carregador antes da carga (confirmado com o
   B2 inteiro na T3.9). Rejeitados na T3.11: `{years.year}` e `{years.load_id}` (script 26; D10).
+- **Entradas marcadas (*soft delete*) nas consultas** (T3.12, D11 revista): filtrar **por entrada** —
+  `years: {$elemMatch: {…, removed_in_load_id: {$exists: false}}}`, ou `{"years.removed_in_load_id": {$exists: false}}` só
+  **depois** de um `$unwind`. No documento, esse filtro exclui o fluxo inteiro quando um só ano está marcado (script 27:
+  0 documentos em vez de 1). Um fluxo existe se tiver algum ano em vigor.
 - **Janela de anos nas consultas:** sempre `years: {$elemMatch: {year: {$gte: a, $lte: b}}}` — sem `$elemMatch` cada
   limite pode ser cumprido por um ano diferente (P1 de cereais: +354 documentos errados; script 26, G44).
 - **Compressor:** a `trade_flows` é criada com **zstd** (D11, revisão T3.9): 465,1 MiB no disco em vez de 802,4 com
@@ -79,7 +83,7 @@ calculado), **fim** (só para mostrar o resultado), **—** (não usado).
 | `value_1000usd` | soma (valor vs quantidade mostra o efeito dos preços) | soma → RCA e dimensão do mercado | soma |
 | `flag_*` | — (não é filtro; A = 98,7%) | — | **agrupa/mostra:** oficial (ausente = A) vs estimado/imputado (E/I/X) — Veracidade |
 | `load_id` | — | — | — |
-| `removed_in_load_id` | **filtro: excluir** os marcados (`$exists: false`) | filtro: excluir | filtro: excluir |
+| `removed_in_load_id` | **filtro: excluir** as entradas marcadas — **por entrada** (`$elemMatch` ou depois do `$unwind`; T3.12) | filtro: excluir (por entrada) | filtro: excluir (por entrada) |
 | nomes (`countries`, `items`) | fim: `$lookup` (D8) | fim: `$lookup` | fim: `$lookup` |
 
 Documentos B2 lidos (`resultados/13_documentos_por_filtro.txt`, de 3.319.673):
@@ -131,5 +135,5 @@ declarante (ex.: Portugal, CRUD da T3.12) usa `{reporter_code, flow}`: 33.860 do
 - **P2:** a unidade do top 5 das abelhas (`number`) — a D1 v7 fala só de animais vivos em cabeças.
 - **P3:** agrupar ou não por produto (T3.2); como mostrar "ausente = A" nas tabelas (ex.: contar como `"A"` com
   `$ifNull`).
-- **Todas:** o filtro de `removed_in_load_id` tem de estar em todas as consultas (T3.13).
+- **Todas:** o filtro de `removed_in_load_id` tem de estar em todas as consultas (T3.13), **por entrada** (regra acima; T3.12).
 - ~~**Por decidir (T3.7/T3.8):** nome da base (não `mestrado`) e da coleção B2.~~ Decidido na D12 (2026-12-06): base `faostat_trade`, coleção B2 `trade_flows`.
