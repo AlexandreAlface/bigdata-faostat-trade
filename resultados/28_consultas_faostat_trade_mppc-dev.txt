@@ -1,5 +1,5 @@
 ==============================================================================================================
-T3.13 — consultas de demonstração · 2026-12-07T17:41:58+00:00 · MongoDB 8.0.23 · base faostat_trade (só lida) · cliente Windows 11, Python 3.12.10 · servidor 8.111 MB RAM, 12 CPUs
+T3.13 — consultas de demonstração · 2026-12-07T20:28:27+00:00 · MongoDB 8.0.23 · base faostat_trade (só lida) · cliente Windows 11, Python 3.12.10 · servidor 8.111 MB RAM, 12 CPUs
 (saída: resultados/28_consultas_faostat_trade_mppc-dev.txt; tempos do explain indicativos, uma corrida, cache quente ou fria conforme a ordem — a comparação com/sem índice é da T5.3)
 
 == Estado da base (antes das consultas)
@@ -12,7 +12,7 @@ T3.13 — consultas de demonstração · 2026-12-07T17:41:58+00:00 · MongoDB 8.
   Objetivo: quem declarou importações em TODOS os anos 2016–2023 (o painel que a P1 compara ano a ano: D1 v8)
   Código:   para cada ano a de 2016 a 2023: db.trade_flows.distinct("reporter_code", {flow: "Import", years: {$elemMatch: {year: a, removed_in_load_id: {$exists: false}}}})
             painel = interseção dos 8 conjuntos (no cliente)
-  Índice (a = 2019): FETCH <- IXSCAN(flow_item); chaves 1.742.699, documentos examinados 1.742.699, devolvidos 547.175, 8264 ms
+  Índice (a = 2019): FETCH <- IXSCAN(flow_item); chaves 1.742.699, documentos examinados 1.742.699, devolvidos 547.175, 7976 ms
   Resultado: declarantes de Import por ano: 2016 156, 2017 162, 2018 160, 2019 160, 2020 158, 2021 159, 2022 158, 2023 152
              painel constante 2016–2023: 130 declarantes
   Interpretação: entre 152 e 162 países declaram importações em cada ano, mas só 130 declaram em todos; comparar 2020 com 2016–2019 só nestes evita confundir "menos comércio" com "menos países a declarar". A soma por ano (o impacto) é uma agregação — Fase 2.
@@ -32,7 +32,7 @@ T3.13 — consultas de demonstração · 2026-12-07T17:41:58+00:00 · MongoDB 8.
 == C2 · P1 — fluxos de cereais importados pelo painel, com algum ano em 2016–2023
   Objetivo: os documentos que a P1 leria com o filtro completo (painel + produtos + janela) e o índice que os encontra
   Código:   db.trade_flows.countDocuments({flow: "Import", item_code: {$in: [15, 27, 44, 56, 71, 75, … (15 valores)]}, reporter_code: {$in: [1, 8, 9, 10, 11, 12, … (130 valores)]}, years: {$elemMatch: {year: {$gte: 2016, $lte: 2023}, removed_in_load_id: {$exists: false}}}})
-  Índice (countDocuments = $match + $group): GROUP <- FETCH <- IXSCAN(flow_item); chaves 42.587, documentos examinados 42.587, devolvidos 1, 261 ms
+  Índice (countDocuments = $match + $group): GROUP <- FETCH <- IXSCAN(flow_item); chaves 42.587, documentos examinados 42.587, devolvidos 1, 202 ms
   Resultado: 23.948 fluxos (declarante + parceiro + produto) de 130 declarantes e 15 cereais
   Interpretação: o índice {flow, item_code} (T3.11) encontra os documentos pelos produtos; o painel e a janela filtram depois (FETCH). Somar estes fluxos por ano (valor e toneladas à parte) é a resposta à P1 — Fase 2, com o subconjunto alimentar da T3.2.
   Conferência:
@@ -43,7 +43,7 @@ T3.13 — consultas de demonstração · 2026-12-07T17:41:58+00:00 · MongoDB 8.
   Objetivo: ver os números que a P1 soma, sem trazer os 39 anos do documento: Portugal importa trigo de França
   Código:   db.trade_flows.findOne({partner_code: 68, flow: "Import", reporter_code: 174, item_code: 15},
               {_id: 0, reporter_code: 1, partner_code: 1, item_code: 1, flow: 1, years: {$filter: {input: "$years", as: "e", cond: {$and: [{$gte: ["$$e.year", 2016]}, {$lte: ["$$e.year", 2023]}, {$eq: [{$type: "$$e.removed_in_load_id"}, "missing"]}]}}}})
-  Índice:   LIMIT <- PROJECTION_DEFAULT <- FETCH <- IXSCAN(chave_unica); chaves 1, documentos examinados 1, devolvidos 1, 14 ms
+  Índice:   LIMIT <- PROJECTION_DEFAULT <- FETCH <- IXSCAN(chave_unica); chaves 1, documentos examinados 1, devolvidos 1, 20 ms
   Resultado: 8 de 39 anos do documento (Portugal ← França, Wheat, Import):
     2016: 100.471 mil USD; 499799.02 t
     2017: 164.305 mil USD; 800736.53 t
@@ -63,7 +63,7 @@ T3.13 — consultas de demonstração · 2026-12-07T17:41:58+00:00 · MongoDB 8.
   Objetivo: o universo do top 5 de um produto: quem declara exportar azeite em cada bloco da D1 v6, e se Portugal está lá
   Código:   para cada bloco [a, b]: db.trade_flows.distinct("reporter_code", {flow: "Export", item_code: 261, years: {$elemMatch: {year: {$gte: a, $lte: b}, removed_in_load_id: {$exists: false}}}})
             e os fluxos: db.trade_flows.countDocuments(<o mesmo filtro>)
-  Índice (distinct, 2018–2023): FETCH <- IXSCAN(flow_item); chaves 6.074, documentos examinados 6.074, devolvidos 4.209, 64 ms
+  Índice (distinct, 2018–2023): FETCH <- IXSCAN(flow_item); chaves 6.074, documentos examinados 6.074, devolvidos 4.209, 69 ms
   Resultado:
     2000–2005: 112 exportadores declarantes; Portugal está; 2.424 fluxos (exportador + destino)
     2006–2011: 122 exportadores declarantes; Portugal está; 3.156 fluxos (exportador + destino)
@@ -85,7 +85,7 @@ T3.13 — consultas de demonstração · 2026-12-07T17:41:58+00:00 · MongoDB 8.
   Código:   db.items.find({_id: {$in: [261, 976]}}, {name: 1, quantity_units: 1})
             db.trade_flows.distinct("reporter_code", {flow: "Export", item_code: 976, years: {$elemMatch: {year: {$gte: 2000, $lte: 2023}, "quantity.head": {$exists: true}, removed_in_load_id: {$exists: false}}}})   (e o mesmo com "quantity.t")
             db.trade_flows.countDocuments({flow: "Export", item_code: 976, years: {$elemMatch: {year: {$gte: 2000, $lte: 2023}, "quantity.head": {$exists: true}, "quantity.t": {$exists: true}, removed_in_load_id: {$exists: false}}}})
-  Índice:   FETCH <- IXSCAN(flow_item); chaves 1.851, documentos examinados 1.851, devolvidos 1.442, 15 ms
+  Índice:   FETCH <- IXSCAN(flow_item); chaves 1.851, documentos examinados 1.851, devolvidos 1.442, 22 ms
   Resultado: 261 Olive oil: quantity_units = ['t']; 976 Sheep: quantity_units = ['head', 't']
              ovinos exportados (2000–2023): 137 declarantes com cabeças, 115 com toneladas, 22 só com cabeças; 968 fluxos têm, no mesmo ano, cabeças E toneladas
   Interpretação: o top 5 dos animais vivos faz-se em cabeças (mais declarantes — D1 v7); as toneladas do mesmo fluxo são outra medida do mesmo comércio, por isso somá-las às cabeças (ou toneladas de animais às de azeite) não tem sentido.
@@ -101,7 +101,7 @@ T3.13 — consultas de demonstração · 2026-12-07T17:41:58+00:00 · MongoDB 8.
 == C6 · P2 — quem deixa de declarar: a Rússia como exportador
   Objetivo: ver que um exportador some do ranking por não declarar (não por deixar de exportar) — regra da ficha da P2
   Código:   para cada ano a: db.trade_flows.countDocuments({reporter_code: 185, flow: "Export", years: {$elemMatch: {year: a, removed_in_load_id: {$exists: false}}}})
-  Índice (countDocuments, a = 2022): GROUP <- FETCH <- IXSCAN(declarante_flow); chaves 14.812, documentos examinados 14.812, devolvidos 0, 241 ms
+  Índice (countDocuments, a = 2022): GROUP <- FETCH <- IXSCAN(declarante_flow); chaves 14.812, documentos examinados 14.812, devolvidos 0, 273 ms
   Resultado: fluxos de exportação declarados pela Rússia: 2020 6.513, 2021 7.753, 2022 0, 2023 0, 2024 0
   Interpretação: a Rússia não declara desde 2022; no bloco 2018–2023 da P2 só entra com 2018–2021. A Fase 2 assinala os produtos em que um país que deixou de declarar estava no top 5 do bloco anterior (ficha da P2). Os parceiros continuam a declarar comércio com ela — é a base da P3 (C7).
   Conferência:
@@ -116,8 +116,8 @@ T3.13 — consultas de demonstração · 2026-12-07T17:41:58+00:00 · MongoDB 8.
   Objetivo: quantos países declaram comércio com a Rússia como parceiro (dois sentidos) e quantos declaram importar dela (o filtro da P3), antes e depois de 2022
   Código:   para cada ano a: db.trade_flows.distinct("reporter_code", {partner_code: 185, years: {$elemMatch: {year: a, removed_in_load_id: {$exists: false}}}})
             e só Import: db.trade_flows.distinct("reporter_code", {partner_code: 185, flow: "Import", years: {$elemMatch: {year: a, removed_in_load_id: {$exists: false}}}})
-  Índice (dois sentidos, a = 2022): FETCH <- IXSCAN(chave_unica); chaves 33.938, documentos examinados 33.938, devolvidos 11.334, 232 ms
-  Índice (Import, a = 2022):        FETCH <- IXSCAN(chave_unica); chaves 15.628, documentos examinados 15.628, devolvidos 5.795, 74 ms
+  Índice (dois sentidos, a = 2022): FETCH <- IXSCAN(chave_unica); chaves 33.938, documentos examinados 33.938, devolvidos 11.334, 237 ms
+  Índice (Import, a = 2022):        FETCH <- IXSCAN(chave_unica); chaves 15.628, documentos examinados 15.628, devolvidos 5.795, 82 ms
   Resultado:
     ano  | declarantes com a Rússia como parceiro (2 sentidos) | só Import (P3)
     2017 |                                                 150 |            149
@@ -154,7 +154,7 @@ T3.13 — consultas de demonstração · 2026-12-07T17:41:58+00:00 · MongoDB 8.
   Objetivo: a Veracidade da P3: quantos fluxos têm toneladas e valor oficiais (A) vs estimados/imputados (E/I/X)
   Código:   para cada flag: db.trade_flows.countDocuments({partner_code: 185, flow: "Import", years: {$elemMatch: {year: 2022, "quantity.t": {$exists: true}, flag_t: "I", removed_in_load_id: {$exists: false}}}})
             e para A (ausente): {$elemMatch: {year: 2022, "quantity.t": {$exists: true}, flag_t: {$exists: false}, removed_in_load_id: {$exists: false}}}
-  Índice (countDocuments, flag_t I): GROUP <- FETCH <- IXSCAN(chave_unica); chaves 15.628, documentos examinados 15.628, devolvidos 1, 216 ms
+  Índice (countDocuments, flag_t I): GROUP <- FETCH <- IXSCAN(chave_unica); chaves 15.628, documentos examinados 15.628, devolvidos 1, 235 ms
   Resultado (fluxos com essa medida em 2022, por flag):
     quantity.t     A (Official figure) 5.520 (97.6%); E (Estimated value) 39 (0.7%); I (Value imputed by a receiving agency) 98 (1.7%); X (Figure from external organization) 1 (0.0%); total 5.658
     value_1000usd  A (Official figure) 5.754 (99.3%); E (Estimated value) 39 (0.7%); I (Value imputed by a receiving agency) 2 (0.0%); X (Figure from external organization) 0 (0.0%); total 5.795
@@ -178,7 +178,7 @@ T3.13 — consultas de demonstração · 2026-12-07T17:41:58+00:00 · MongoDB 8.
 == C9 · Regra — 2024 incompleto
   Objetivo: mostrar porque é que as janelas acabam em 2023: quantos países declaram em 2023 e em 2024
   Código:   db.trade_flows.distinct("reporter_code", {years: {$elemMatch: {year: 2024, removed_in_load_id: {$exists: false}}}})   (e o mesmo com 2023)
-  Índice:   COLLSCAN; chaves 0, documentos examinados 3.319.673, devolvidos 996.310, 5232 ms
+  Índice:   COLLSCAN; chaves 0, documentos examinados 3.319.673, devolvidos 996.310, 6070 ms
   Resultado: declarantes com algum fluxo em 2023: 152; em 2024: 117 — 37 de 2023 ainda sem 2024 e 2 de 2024 sem 2023 (Chile (40), Mauritius (137)): 152 − 37 + 2 = 117
   Interpretação: sem índice sobre os anos (rejeitado na T3.11: deixava P1 e P2 mais lentas), esta consulta lê a coleção inteira (COLLSCAN) — aceitável para uma consulta de controlo. Comparar 2024 com 2023 mediria a falta de declarações, não o comércio; o ano chega completo no release seguinte (D2).
   Conferência:
@@ -189,4 +189,4 @@ T3.13 — consultas de demonstração · 2026-12-07T17:41:58+00:00 · MongoDB 8.
     ok    declarantes de 2024 sem 2023 (os mesmos códigos): MongoDB 2 = 2 (Parquet)
 
 == Conferências: 71 feitas, 71 iguais, 0 FALHA
-Tempo total: 92 s (inclui as conferências no Parquet)
+Tempo total: 123 s (inclui as conferências no Parquet)

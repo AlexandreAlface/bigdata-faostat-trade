@@ -1,0 +1,98 @@
+====================================================================================================
+T3.12 parte B — 2026-12-07T20:27:00+00:00 · MongoDB 8.0.23 · protótipo faostat_trade_proto · base completa faostat_trade (só lida)
+(saída: resultados/27_crud_faostat_trade_proto_mppc-dev.txt)
+Ficheiro do release: dados/processados/preparado/2024_r174/trade_flows.parquet (14,415 fluxos de 2024; sha256 = manifesto)
+
+== Estado de partida (impressão digital)
+  antes: trade_flows 33,860 docs / 302,816 entradas sha256 b7bceaa098f05ddf; countries 221 docs sha256 4ea7e13b7a4a477c; items 572 docs sha256 ee10e22275718040; flags 4 docs sha256 5b0bcbe58b5a6b5c; loads 2 docs sha256 6a330193a188e31c
+X = Portugal (174) -> Denmark (54), Raw cane or beet sugar (centrifugal only) (162), Export: 1 anos (2024–2024)
+Y = Portugal (174) -> Spain (203), Olive oil (261), Export: 39 anos (1986–2024)   (regra fixa do 23: o de maior valor em 2024)
+
+== R1 · Read — "o que exporta Portugal para Espanha em azeite, ano a ano, e de que release vem cada valor?"
+  Portugal -> Spain, Olive oil (CPC 2167), Export: 39 anos
+    2021: 310,307 mil USD, 97215.29 t — carga 1 (release 2025-12-23, full, anos 1986–2023)
+    2022: 426,161 mil USD, 117269.43 t — carga 1 (release 2025-12-23, full, anos 1986–2023)
+    2023: 570,335 mil USD, 94853.63 t — carga 1 (release 2025-12-23, full, anos 1986–2023)
+    2024: 819,843 mil USD, 128105.7 t — carga 2 (release 2025-12-23, full, anos 2024–2024)
+  explain em faostat_trade_proto: FETCH <- IXSCAN(chave_unica); chaves 1, documentos examinados 1, devolvidos 1, 1 ms
+  explain em faostat_trade: FETCH <- IXSCAN(chave_unica); chaves 1, documentos examinados 1, devolvidos 1, 10 ms
+
+== R2 · Read — "que fluxos de exportação de Portugal têm 2024 em vigor?"
+  faostat_trade_proto: 8,783 fluxos; FETCH <- IXSCAN(declarante_flow); chaves 20,086, documentos examinados 20,086, devolvidos 8,783, 71 ms
+  faostat_trade: 8,783 fluxos; FETCH <- IXSCAN(declarante_flow); chaves 20,086, documentos examinados 20,086, devolvidos 8,783, 308 ms
+    Spain, Olive oil: 819,843 mil USD, 128105.7 t em 2024
+    Brazil, Olive oil: 477,576 mil USD, 47011.78 t em 2024
+    Italy, Cigarettes: 380,484 mil USD, 12689.12 t em 2024
+
+== R3 · Read (P1, pandemia) — "que cereais importou Portugal com algum ano em 2016–2023?"
+  (não é a resposta à P1: essa soma todos os declarantes do painel — agregação, T3.13/Fase 2)
+  faostat_trade_proto: 267 fluxos (15 produtos CPC 011); FETCH <- IXSCAN(flow_item); chaves 397, documentos examinados 390, devolvidos 267, 5 ms
+    Wheat de France: 2019 139201, 2020 154615, 2021 160051 mil USD
+    Maize (corn) de Ukraine: 2019 158168, 2020 138255, 2021 177355 mil USD
+    Maize (corn) de Brazil: 2019 143735, 2020 134891, 2021 134446 mil USD
+  faostat_trade (filtro da P1 com os cereais, todos os declarantes): 27,484 fluxos; FETCH <- IXSCAN(flow_item); chaves 42,598, documentos examinados 42,587, devolvidos 27,484, 170 ms
+
+== R4 · Read (P3, Rússia) — "o que Portugal declara importar da Rússia em 2017–2023, e com que flag?"
+  (a P3 junta o que TODOS os parceiros declaram — agregação, T3.13/Fase 2; flag ausente = A, oficial)
+  faostat_trade_proto: 60 fluxos; FETCH <- IXSCAN(chave_unica); chaves 93, documentos examinados 93, devolvidos 60, 1 ms
+    2022, Maize (corn): 16,264 mil USD (flag A), 59868.99 t (flag A)
+    2022, Bran of wheat: 2,717 mil USD (flag A), 10881.5 t (flag A)
+    2022, Beet pulp: 1,820 mil USD (flag A), 6599.71 t (flag A)
+  faostat_trade (filtro da P3, todos os declarantes): 10,792 fluxos; FETCH <- IXSCAN(chave_unica); chaves 15,628, documentos examinados 15,628, devolvidos 10,792, 88 ms
+  faostat_trade_proto: fluxos com algum ano 2017–2023 com flag não A (E/I/X): no valor 0, nas toneladas 0
+  faostat_trade: fluxos com algum ano 2017–2023 com flag não A (E/I/X): no valor 78, nas toneladas 580
+
+== D1 · Delete físico — "anular a carga de 2024 em dois fluxos" (administração: carga feita por engano)
+    X antes: 1 anos; últimos: 2024 valor=12885 q={'t': 20553.38} load_id=2
+    Y antes: 39 anos; últimos: 2022 valor=426161 q={'t': 117269.43} load_id=1; 2023 valor=570335 q={'t': 94853.63} load_id=1; 2024 valor=819843 q={'t': 128105.7} load_id=2
+    $pull do único ano de X: recusado (código 121, years com minItems 1) -> apaga-se o fluxo
+    delete_one(X): apagados 1; $pull do 2024 de Y: modificados 1
+    X depois: (não existe)
+    Y depois: 38 anos; últimos: 2021 valor=310307 q={'t': 97215.29} load_id=1; 2022 valor=426161 q={'t': 117269.43} load_id=1; 2023 valor=570335 q={'t': 94853.63} load_id=1
+    base: documentos 33,860 -> 33,859; entradas 302,816 -> 302,814
+  impressão digital a meio (deve diferir da de partida): trade_flows 33,859 docs / 302,814 entradas sha256 74a6dbd09f74932c; countries 221 docs sha256 4ea7e13b7a4a477c; items 572 docs sha256 ee10e22275718040; flags 4 docs sha256 5b0bcbe58b5a6b5c; loads 2 docs sha256 6a330193a188e31c
+
+== C1 · Create — "um fluxo novo aparece num release" (X, linha real do ficheiro de 2024)
+    F1 (upsert): criados 1, modificados 0
+    X depois: 1 anos; últimos: 2024 valor=12885 q={'t': 20553.38} load_id=2
+
+== U1 · Update — "chega o ano novo de um fluxo que já existia" (Y, linha real do ficheiro de 2024)
+    F1 (upsert): criados 0, modificados 1
+    Y depois: 39 anos; últimos: 2022 valor=426161 q={'t': 117269.43} load_id=1; 2023 valor=570335 q={'t': 94853.63} load_id=1; 2024 valor=819843 q={'t': 128105.7} load_id=2
+    base: documentos 33,860 (= 33,860); entradas 302,816 (= 302,816)
+
+== U2 · a mesma F1 outra vez (a carga corre duas vezes)
+    criados 0, modificados 0; anos repetidos em X e Y: 0
+
+== C2 · Create recusado — o mesmo fluxo duas vezes (insert_one com a chave de Y)
+    recusado: código 11000 (índice chave_unica); documentos 33,860
+
+== U3 · Update recusado — o valor de 2024 de Y com o tipo do Parquet (double)
+    819843.0 recusado: código 121 (validador: value_1000usd int/long); com int(819843) seria aceite — o 23 converte assim
+    Y continua com 819,843 em 2024
+    X e Y iguais ao estado de partida (sem o _id): sim; _id de X novo (ObjectId gerado pelo upsert)
+
+== D2 · Soft delete — "o release seguinte deixou de trazer X e Y" — [SIMULAÇÃO] (★2 = A)
+  [SIMULAÇÃO] Não há nenhum caso real (parte A, A2: 0 entradas em todas as cargas). Simula-se só a AUSÊNCIA: a carga 3 escreve o ficheiro REAL de 2024 de Portugal SEM X e Y; nenhum valor é inventado.
+  [SIMULAÇÃO] guardados 14,415 documentos com 2024 (para repor)
+  [SIMULAÇÃO] carga 3 (release 2025-12-23, full, anos [2024], Portugal): F1 de 14,413 fluxos -> criados 0, modificados 14413
+  [SIMULAÇÃO] marcar_removidos (b2_operacoes, = 23): 2 entradas marcadas com removed_in_load_id = 3; entries_removed = 2
+    [SIMULAÇÃO] X depois: 1 anos; últimos: 2024 valor=12885 q={'t': 20553.38} load_id=2 REMOVIDO(carga 3)
+    [SIMULAÇÃO] Y depois: 39 anos; últimos: 2022 valor=426161 q={'t': 117269.43} load_id=1; 2023 valor=570335 q={'t': 94853.63} load_id=1; 2024 valor=819843 q={'t': 128105.7} load_id=2 REMOVIDO(carga 3)
+  [SIMULAÇÃO] R1 (histórico) de Y, 2024: 819,843 mil USD — já não vem no release de 2025-12-23 (carga 3); continua guardado (D2: marcar, não apagar)
+  [SIMULAÇÃO] Leituras com as entradas marcadas (protótipo inteiro, 33,860 documentos):
+    fluxos com algum ano em vigor: {years: {$elemMatch: {removed_in_load_id: {$exists: false}}}}          33,859
+    filtro da D11 p. 8 (por documento): {"years.removed_in_load_id": {$exists: false}}                    33,858
+    Portugal Export com 2024 em vigor ($elemMatch, R2)                                                     8,781
+    Portugal Export com 2024, sem olhar para a marca: {"years.year": 2024}                                 8,783
+    exportações de Portugal em 2024 (mil USD): em vigor 10,209,373; marcadas 832,728 (= X + Y: 832,728) -> sem o filtro por entrada, a soma inclui valores que o release já não traz
+  [SIMULAÇÃO] invariantes (como a verificação (c) do 23): {'removed_in_load_id sem carga na loads': 0, 'marcadas pela sua carga ou por uma anterior': 0, 'marcar outra vez (idempotente): novas marcas': 0}
+
+== Repor o estado de partida
+  repostos 14,415 documentos com 2024 (os guardados antes da carga 3 simulada)
+  loads 3 (simulada) apagada
+  antes : trade_flows 33,860 docs / 302,816 entradas sha256 b7bceaa098f05ddf; countries 221 docs sha256 4ea7e13b7a4a477c; items 572 docs sha256 ee10e22275718040; flags 4 docs sha256 5b0bcbe58b5a6b5c; loads 2 docs sha256 6a330193a188e31c
+  depois: trade_flows 33,860 docs / 302,816 entradas sha256 b7bceaa098f05ddf; countries 221 docs sha256 4ea7e13b7a4a477c; items 572 docs sha256 ee10e22275718040; flags 4 docs sha256 5b0bcbe58b5a6b5c; loads 2 docs sha256 6a330193a188e31c
+
+OK: o protótipo está como estava (impressão digital igual; marcas 0).
+Fim: 2026-12-07T20:27:42+00:00
