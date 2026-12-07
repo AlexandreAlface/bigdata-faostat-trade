@@ -1,0 +1,106 @@
+\chapter{Registo de decisões e organização do trabalho}
+\label{ap:decisoes}
+
+% Não conta para as 20 páginas. T6.2 (#32), AlexandreAlface, 2026-12-07: explica os IDs Dn e Tx.y usados no texto.
+% Fonte: DECISOES.md (texto completo, alternativas, evidência e fontes de cada decisão) e as Issues do GitHub.
+% Estado das tarefas a 2026-12-07: atualizar antes da entrega (gh issue list --state all).
+
+O trabalho foi dividido nas tarefas do plano da Fase 1 (T$x.y$), cada uma uma \ing{Issue} do GitHub (\#$n$) atribuída
+a um membro. Cada tarefa fez-se numa \ing{branch} própria e entrou na \ing{branch} principal por um \ing{pull request}
+que fecha a \ing{Issue} e que o outro membro revê; as exceções estão registadas em \texttt{ia/REGISTO\_USO\_IA.md}.
+Cada decisão (D$n$) ficou em \texttt{DECISOES.md} com as alternativas, o porquê, a evidência e as fontes; uma revisão
+acrescenta-se sem apagar o texto anterior. A Tabela~\ref{tab:decisoes} resume as decisões e a
+Tabela~\ref{tab:tarefas} as tarefas.
+
+{\footnotesize
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.1}
+\begin{longtable}{@{}l >{\raggedright\arraybackslash}p{9.0cm} >{\raggedright\arraybackslash}p{2.6cm} l@{}}
+\caption{Decisões registadas em \texttt{DECISOES.md}}
+\label{tab:decisoes} \\
+\hline\hline
+ID & Decisão & Tarefa (\ing{Issue}) & Data \\
+\hline
+\endfirsthead
+\hline
+ID & Decisão & Tarefa (\ing{Issue}) & Data \\
+\hline
+\endhead
+\hline
+\endfoot
+D0 & Manter o \ing{dataset} FAOSTAT \ing{Detailed Trade Matrix}, aprovado pela docente com a condição de propor uma medida para a Velocidade & T0.2 (\#2) & 5/12 \\
+D1 & Perguntas de interesse: P1, impacto da pandemia de 2020 no comércio alimentar e recuperação; P2, produtos em que Portugal entrou ou saiu do top 5 mundial de exportadores (2000--2023); P3, destino das exportações agrícolas russas depois de 2022, segundo as declarações dos parceiros & T0.1 (\#1) & 30/11--1/12 \\
+D2 & Medida para a Velocidade: carga incremental idempotente (cada ano substituído se existir, acrescentado se não), com a origem de cada ano registada & T3.3 (\#15) & 5/12 \\
+D3 & Revisões da FAO: resolvidas pela D2 (release e carga em cada ano; valores que deixam de vir ficam marcados); citam-se da fonte, não se demonstram com os nossos dados & T3.4 (\#16) & 5/12 \\
+D4 & Leituras permitidas durante as cargas, sem bloqueios nem transações globais; a coleção \texttt{loads} mostra se há uma carga em curso ou interrompida & T4.1 (\#26) & 7/12 \\
+D5 & Coleção principal com o modelo B2: um documento por declarante, parceiro, produto e sentido, com os anos dentro & --- & 1/12 \\
+D6 & O relatório constata factos medidos; não atribui causas & --- & 30/11 \\
+D7 & Quantidade em duas unidades (toneladas e cabeças; \texttt{1000 An} $\times$ 1000) e valor em milhares de USD & --- & 1/12 \\
+D8 & Os documentos guardam só os códigos; nomes, M49 e CPC ficam em coleções de referência & --- & 1/12 \\
+D9 & Âmbito da Fase 1: só o que o enunciado pede; respostas completas a P1--P3 e a coleção derivada passam para a Fase 2 & --- & 5/12 \\
+D10 & Índices da coleção principal: \texttt{\_id}, chave única, declarante e sentido, sentido e produto & T3.1 (\#13), T3.11 (\#23) & 5--7/12 \\
+D11 & Esquema final: \texttt{trade\_flows} (B2), \texttt{countries}, \texttt{items}, \texttt{flags}, \texttt{loads}; validação \texttt{\$jsonSchema}; compressão zstd & T3.5 (\#17) & 5--7/12 \\
+D12 & Preparação (script 22, DuckDB) e carga (script 23): atualização F1 de cada ano, \texttt{load\_id} e coleção \texttt{loads}, verificações depois de cada carga & T3.7--T3.9 (\#19--\#21) & 6--7/12 \\
+D13 & Modelo de documentos (MongoDB), comparado com chave-valor, família de colunas, grafo e relacional & T2.1 (\#11) & 7/12 \\
+D14 & \ing{Replica set} de 3 nós com dados; escritas no primário, consultas analíticas nos secundários & T4.2 (\#27) & 7/12 \\
+D15 & \ing{Sharding} de \texttt{trade\_flows} com a chave \texttt{\{partner\_code, flow, reporter\_code\}}, prefixo da chave única; coleções de referência sem \ing{sharding} & T4.3 (\#28) & 7/12 \\
+D16 & CP no teorema CAP; \ing{write concern} \texttt{majority} com \ing{journal}; \ing{read concern} \texttt{majority} & T4.4 (\#29) & 7/12 \\
+\end{longtable}
+}
+\textit{Nota}: datas de 2026 (a segunda é a da última revisão). ``---'': decidida nas sessões iniciais, antes do plano
+de tarefas (1/12), ou sem tarefa própria (D9).
+
+{\footnotesize
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.1}
+\begin{longtable}{@{}l >{\raggedright\arraybackslash}p{8.6cm} l l l@{}}
+\caption{Tarefas do plano da Fase 1 e \ing{Issues} do GitHub}
+\label{tab:tarefas} \\
+\hline\hline
+ID & Tarefa & \ing{Issue} & Quem & Estado \\
+\hline
+\endfirsthead
+\hline
+ID & Tarefa & \ing{Issue} & Quem & Estado \\
+\hline
+\endhead
+\hline
+\endfoot
+T0.1 & Comunicar à docente as perguntas alteradas (D1) & \#1 & --- & feita \\
+T0.2 & Confirmar a D0 (manter o \ing{dataset}) & \#2 & --- & feita \\
+T0.3 & Exportar as conversas no fim de cada sessão & \#3 & --- & fechada (D9) \\
+T1.1--T1.6 & Volume, Variedade, Velocidade, Veracidade, Valor; justificar uma arquitetura Big Data & \#4--\#9 & A & feita \\
+T1.7 & Comparar as declarações espelhadas & \#10 & --- & Fase 2 (D9) \\
+T1.8 & Diagrama da arquitetura Big Data & \#35 & A & feita \\
+T2.1 & Comparar os modelos NoSQL a partir dos padrões de acesso de P1--P3 & \#11 & M & feita \\
+T2.2 & Fontes para a comparação & \#12 & --- & fechada (D9) \\
+T3.1 & Fichas de P1--P3 e padrões de acesso (D5, D10) & \#13 & A & feita \\
+T3.2 & Definições pendentes de P1 e P3 & \#14 & --- & Fase 2 (D9) \\
+T3.3 & Proposta para a Velocidade (D2) & \#15 & A, M & feita \\
+T3.4 & Versionamento e revisões (D3) & \#16 & --- & fechada (D9) \\
+T3.5 & Esquema final e validação (D11) & \#17 & A & feita \\
+T3.6 & Instalar o MongoDB & \#18 & --- & feita \\
+T3.7 & Script de preparação (D12) & \#19 & A, M & feita \\
+T3.8 & Protótipo com um subconjunto & \#20 & A, M & feita \\
+T3.9 & Carga completa, tempos, tamanhos e validação das contagens & \#21 & A, M & feita \\
+T3.10 & Gerar a coleção derivada com \texttt{\$merge} & \#22 & --- & Fase 2 (D9) \\
+T3.11 & Criar os índices e medir o tamanho (D10) & \#23 & A & feita \\
+T3.12 & Código CRUD & \#24 & A & feita \\
+T3.13 & Consultas de demonstração com os filtros de P1--P3 & \#25 & A & feita \\
+T4.1 & Leituras durante as cargas incrementais (D4) & \#26 & M & feita \\
+T4.2 & \ing{Replica set} (D14) & \#27 & M & feita \\
+T4.3 & \ing{Sharding} e chave (D15) & \#28 & M & feita \\
+T4.4 & \ing{Read concern} e \ing{write concern} com CAP (D16) & \#29 & M & feita \\
+T5.1 & Capítulo de administração, desempenho e escalabilidade & \#30 & --- & em curso \\
+T5.2 & Administração: \ing{backups}, monitorização, ambiente reprodutível & \#36 & A & feita \\
+T5.3 & Desempenho: a mesma consulta com e sem índice & \#37 & A & feita \\
+T6.1 & Estrutura do relatório & \#31 & A & em curso \\
+T6.2 & Declaração de Uso de IA & \#32 & A & em curso \\
+T6.3 & Bibliografia & \#33 & --- & por fazer \\
+T6.4 & Apresentação & \#34 & M & feita \\
+F2 & Respostas completas a P1--P3 & \#38 & --- & Fase 2 (D9) \\
+\end{longtable}
+}
+\textit{Nota}: ``Quem'' é a atribuição na \ing{Issue} (A: AlexandreAlface; M: mppc-dev; ``---'': sem atribuição). Na
+T3.1 os dois membros fizeram propostas paralelas. ``Fechada (D9)'': juntou-se a outra tarefa ou deixou de ser tarefa.
+Estado a 7/12/2026.
