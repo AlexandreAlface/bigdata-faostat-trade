@@ -1,0 +1,860 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Projeto Big Data — Fase 1 | FAOSTAT Detailed Trade Matrix (MongoDB)</title>
+<style>
+  :root {
+    --navy: #143258;
+    --navy-light: #224c7e;
+    --bordeaux: #8c2332;
+    --teal: #176b63;
+    --amber: #b86b11;
+    --bg: #f6f8fb;
+    --card: #ffffff;
+    --border: #d5dfea;
+    --text: #1c2430;
+    --muted: #546274;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    height: 100%; width: 100%;
+    font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, Arial, sans-serif;
+    background: #101824; color: var(--text); overflow: hidden;
+  }
+  .deck {
+    width: 100vw; height: 100vh;
+    display: flex; align-items: center; justify-content: center;
+    position: relative;
+  }
+  .slide {
+    display: none;
+    width: min(100vw, 177.78vh);
+    height: min(100vh, 56.25vw);
+    background: var(--bg);
+    padding: 3.2% 4.2% 4.4% 4.2%;
+    position: relative;
+    flex-direction: column;
+    box-shadow: 0 18px 50px rgba(0,0,0,0.45);
+    overflow: hidden;
+  }
+  .slide.active { display: flex; }
+
+  /* Cabeçalho de slide */
+  .slide-header {
+    display: flex; justify-content: space-between; align-items: baseline;
+    border-bottom: 2.5px solid var(--navy); padding-bottom: 0.45em; margin-bottom: 0.9em;
+  }
+  .slide-header h2 {
+    font-size: clamp(18px, 2.25vw, 31px); color: var(--navy); font-weight: 700; letter-spacing: -0.01em;
+  }
+  .badge {
+    font-size: clamp(10px, 0.95vw, 13px); font-weight: 700;
+    padding: 0.25em 0.7em; border-radius: 999px;
+    background: #e6eef7; color: var(--navy); white-space: nowrap;
+  }
+  .badge.mppc { background: #e3f4f1; color: var(--teal); }
+  .badge.crit { background: #fbe9ec; color: var(--bordeaux); }
+
+  /* Rodapé */
+  .slide-footer {
+    position: absolute; left: 4.2%; right: 4.2%; bottom: 1.6%;
+    display: flex; justify-content: space-between; align-items: center;
+    font-size: clamp(9px, 0.85vw, 12px); color: var(--muted);
+    border-top: 1px solid var(--border); padding-top: 0.4em;
+  }
+
+  /* Capa */
+  .slide.cover {
+    background: linear-gradient(135deg, #102847 0%, #1a3f6e 60%, #154e52 100%);
+    color: #ffffff; justify-content: space-between; padding: 5% 5.5%;
+  }
+  .cover-top { display: flex; justify-content: space-between; align-items: center; font-size: clamp(11px, 1.1vw, 15px); opacity: 0.9; }
+  .cover-tag { background: rgba(255,255,255,0.14); padding: 0.35em 0.9em; border-radius: 6px; font-weight: 600; }
+  .cover-main h1 { font-size: clamp(24px, 3.5vw, 48px); line-height: 1.14; margin-bottom: 0.35em; font-weight: 800; }
+  .cover-main .subtitle { font-size: clamp(14px, 1.55vw, 22px); color: #cbe1f8; font-weight: 400; max-width: 85%; line-height: 1.35; }
+  .cover-pills { display: flex; gap: 0.7em; flex-wrap: wrap; margin-top: 1.4em; }
+  .cover-pills span { background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.22); padding: 0.35em 0.8em; border-radius: 6px; font-size: clamp(10px, 1vw, 14px); }
+  .cover-meta {
+    display: grid; grid-template-columns: 1.3fr 1fr 0.9fr; gap: 1.5em;
+    border-top: 1px solid rgba(255,255,255,0.25); padding-top: 1.1em;
+    font-size: clamp(11px, 1.05vw, 15px); line-height: 1.45;
+  }
+  .cover-meta strong { color: #9ad8d1; display: block; font-size: 0.85em; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 0.15em; }
+
+  /* Layouts e cartões */
+  .content { flex: 1; display: flex; flex-direction: column; gap: 0.75em; min-height: 0; }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1em; flex: 1; min-height: 0; }
+  .grid-2-wide { display: grid; grid-template-columns: 1.25fr 0.95fr; gap: 1em; flex: 1; min-height: 0; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.85em; }
+  .grid-5 { display: grid; grid-template-columns: repeat(5, 1fr); gap: 0.6em; }
+  .card {
+    background: var(--card); border: 1px solid var(--border); border-radius: 8px;
+    padding: 0.75em 0.95em; display: flex; flex-direction: column; gap: 0.35em;
+  }
+  .card.accent-navy { border-top: 3.5px solid var(--navy); }
+  .card.accent-teal { border-top: 3.5px solid var(--teal); }
+  .card.accent-bordeaux { border-top: 3.5px solid var(--bordeaux); }
+  .card.accent-amber { border-top: 3.5px solid var(--amber); }
+  .card h3 { font-size: clamp(12px, 1.25vw, 17px); color: var(--navy); margin-bottom: 0.15em; }
+  .card.accent-teal h3 { color: var(--teal); }
+  .card.accent-bordeaux h3 { color: var(--bordeaux); }
+  .card.accent-amber h3 { color: var(--amber); }
+
+  p, li { font-size: clamp(10.5px, 1.08vw, 15px); line-height: 1.38; }
+  ul { padding-left: 1.15em; display: flex; flex-direction: column; gap: 0.28em; }
+  code {
+    font-family: Consolas, "Courier New", monospace; font-size: 0.9em;
+    background: #eef3f9; color: #122c4f; padding: 0.08em 0.32em; border-radius: 4px;
+  }
+  .kpi { font-size: clamp(18px, 2.0vw, 28px); font-weight: 800; color: var(--navy); line-height: 1.1; }
+  .kpi.teal { color: var(--teal); }
+  .kpi.bordeaux { color: var(--bordeaux); }
+  .kpi-sub { font-size: clamp(9.5px, 0.9vw, 12.5px); color: var(--muted); }
+
+  .callout {
+    background: #eef4fb; border-left: 4px solid var(--navy);
+    padding: 0.55em 0.85em; border-radius: 0 6px 6px 0;
+    font-size: clamp(10px, 1.02vw, 14px); line-height: 1.35;
+  }
+  .callout.teal { background: #e8f6f4; border-left-color: var(--teal); }
+  .callout.bordeaux { background: #fcf0f2; border-left-color: var(--bordeaux); }
+  .callout.amber { background: #fdf5e8; border-left-color: var(--amber); }
+
+  /* Tabelas */
+  table { width: 100%; border-collapse: collapse; background: var(--card); border-radius: 6px; overflow: hidden; font-size: clamp(9.5px, 0.94vw, 13px); }
+  th { background: var(--navy); color: #fff; text-align: left; padding: 0.42em 0.55em; font-weight: 600; }
+  td { padding: 0.36em 0.55em; border-bottom: 1px solid #e3eaf2; vertical-align: top; }
+  tr:nth-child(even) td { background: #f8fafd; }
+  tr.hl td { background: #e6f4f1 !important; font-weight: 600; }
+  tr.warn td { background: #fdf0f2 !important; }
+  .num { text-align: right; font-variant-numeric: tabular-nums; }
+
+  /* Código JSON compacto */
+  pre {
+    background: #142030; color: #e6eef8; padding: 0.65em 0.85em; border-radius: 6px;
+    font-family: Consolas, "Courier New", monospace; font-size: clamp(9px, 0.86vw, 12px);
+    line-height: 1.35; overflow: hidden;
+  }
+  .jk { color: #7ec8ff; } .js { color: #9be5a8; } .jn { color: #ffcf86; }
+
+  /* Controles de apresentador */
+  .controls {
+    position: fixed; right: 14px; bottom: 10px; z-index: 50;
+    display: flex; gap: 6px; align-items: center;
+    background: rgba(16, 24, 36, 0.82); color: #fff;
+    padding: 5px 10px; border-radius: 999px; font-size: 12px;
+  }
+  .controls button {
+    background: rgba(255,255,255,0.14); color: #fff; border: none; border-radius: 4px;
+    padding: 3px 8px; cursor: pointer; font-size: 12px;
+  }
+  .controls button:hover { background: rgba(255,255,255,0.28); }
+  .notes-panel {
+    display: none; position: fixed; left: 16px; right: 16px; bottom: 48px; z-index: 45;
+    background: rgba(16, 24, 36, 0.94); color: #eef3f8;
+    padding: 12px 16px; border-radius: 8px; border: 1px solid #3c5472;
+    font-size: 13px; line-height: 1.45; max-height: 26vh; overflow-y: auto;
+  }
+  .notes-panel.open { display: block; }
+  .notes-panel strong { color: #8adbd2; }
+
+  /* Impressão PDF 16:9 perfeita */
+  @page { size: 13.333in 7.5in; margin: 0; }
+  @media print {
+    html, body { background: #fff; overflow: visible; height: auto; }
+    .deck { display: block; width: auto; height: auto; }
+    .slide {
+      display: flex !important; width: 13.333in; height: 7.5in;
+      box-shadow: none; page-break-after: always; break-after: page;
+    }
+    .controls, .notes-panel { display: none !important; }
+  }
+</style>
+</head>
+<body>
+
+<div class="deck" id="deck">
+
+<!-- ================= SLIDE 1: CAPA ================= -->
+<section class="slide cover active" data-notes="Apresentar o tema, os dois membros e sublinhar: dados reais (zero sintéticos), tudo reproduzível e validado em duas máquinas (31 GiB e 8 GB). (0:30 — AlexandreAlface)">
+  <div class="cover-top">
+    <span><strong>IPBeja · ESTIG</strong> — Mestrado em Engenharia Informática e Internet das Coisas</span>
+    <span class="cover-tag">UC de Big Data · Fase 1</span>
+  </div>
+  <div class="cover-main">
+    <h1>Comércio Agrícola Bilateral Mundial em MongoDB</h1>
+    <p class="subtitle">Análise dos 5 Vs, seleção NoSQL, modelação documental, ingestão incremental e arquitetura distribuída CAP/BASE sobre a <em>FAOSTAT Detailed Trade Matrix</em></p>
+    <div class="cover-pills">
+      <span>52,4 M linhas reais</span>
+      <span>3,32 M documentos B2</span>
+      <span>607,3 MiB (zstd + 4 índices)</span>
+      <span>71/71 conferências · 0 falhas</span>
+    </div>
+  </div>
+  <div class="cover-meta">
+    <div><strong>Autores</strong>Alexandre Brissos (<code>AlexandreAlface</code>)<br>Miguel Coutinho (<code>mppc-dev</code>)</div>
+    <div><strong>Docente</strong>Prof.ª Isabel Sofia Sousa Brito</div>
+    <div><strong>Apresentação</strong>Beja, 10 de dezembro de 2026<br>15 min + 5 min discussão</div>
+  </div>
+</section>
+
+<!-- ================= SLIDE 2: PROBLEMA E PERGUNTAS ================= -->
+<section class="slide" data-notes="Explicar o dataset FAOSTAT TM (release 23/12/2025, 1986–2024) e as 3 perguntas P1–P3 que guiam o esquema e os índices. Reforçar D6 (só factos, sem causas). (1:15 — AlexandreAlface)">
+  <div class="slide-header">
+    <h2>Problema, Dataset e Perguntas Prioritárias (D0, D1, D6)</h2>
+    <span class="badge">5 Vs &amp; Valor · 30%</span>
+  </div>
+  <div class="content">
+    <div class="callout">
+      <strong>Dataset real (D1/D3):</strong> <em>FAOSTAT Detailed Trade Matrix</em> (release <strong>23/12/2025</strong>) — fluxos bilaterais anuais (1986–2024) entre <strong>195 declarantes</strong> e <strong>220 parceiros</strong> em <strong>558 produtos agrícolas</strong> (<code>52.410.630</code> linhas; <code>8,5 GB</code> CSV → <code>404 MB</code> Parquet). Aprovado com a condição de propor medidas para a <strong>Velocidade</strong>.
+    </div>
+    <div class="grid-3" style="flex:1;">
+      <div class="card accent-navy">
+        <h3>P1 · Pandemia (2020)</h3>
+        <p><strong>Impacto no comércio alimentar e tempo de recuperação.</strong></p>
+        <ul>
+          <li>Sentido <code>Import</code> (evita queda da Rússia em 2022–2024).</li>
+          <li>Painel constante de <strong>130 declarantes</strong> (2016–2023) + subconjunto alimentar CPC.</li>
+          <li>Valor <em>e</em> quantidade (separa volume de preço).</li>
+          <li><em>Padrão:</em> filtro largo (≤ 52,5%; cereais = 1,28%).</li>
+        </ul>
+      </div>
+      <div class="card accent-teal">
+        <h3>P2 · Nichos de Portugal</h3>
+        <p><strong>Em que produtos entrou/saiu PT do top 5 mundial (2000–2023)?</strong></p>
+        <ul>
+          <li>Critério: <strong>top 5 mundial</strong> (unidade do produto: <code>t</code> ou <code>head</code>) <strong>E RCA &gt; 1</strong> (Balassa, em valor).</li>
+          <li><strong>4 blocos de 6 anos</strong> + sensibilidade de mercado (0/10/50/100 M USD).</li>
+          <li>Cortiça excluída (inexistente nos dados).</li>
+          <li><em>Padrão:</em> agregação global (<code>Export</code> = 47,5%).</li>
+        </ul>
+      </div>
+      <div class="card accent-bordeaux">
+        <h3>P3 · Rússia (Espelhados)</h3>
+        <p><strong>Destino das exportações russas pós-2022 segundo parceiros.</strong></p>
+        <ul>
+          <li>A Rússia <strong>não declara 2022–2024</strong>; 149/141 parceiros declaram comércio com ela.</li>
+          <li>Sentido <code>Import</code>, <code>partner_code = 185</code> (2017–2023).</li>
+          <li>Usa <code>flag</code> por medida (Veracidade: oficial <code>A</code> vs <code>E/I/X</code>).</li>
+          <li><em>Padrão:</em> altamente seletivo (<strong>0,5%</strong> = 15.628 docs).</li>
+        </ul>
+      </div>
+    </div>
+    <div class="callout amber">
+      <strong>Regra metodológica (D6) &amp; Fronteira Fase 1/2 (D9):</strong> o relatório constata apenas <strong>factos medidos</strong> (sem atribuir causas). Na Fase 1 validam-se o esquema, CRUD e consultas com índices; respostas completas e agregações analíticas de P1–P3 transitam para a Fase 2 (25%).
+    </div>
+  </div>
+  <div class="slide-footer"><span>Projeto Big Data — FAOSTAT Detailed Trade Matrix (MongoDB)</span><span>2 / 12</span></div>
+</section>
+
+<!-- ================= SLIDE 3: 5 Vs, VELOCIDADE (D2) E ARQUITETURA ================= -->
+<section class="slide" data-notes="Percorrer os 5 Vs com números medidos e destacar a resposta à condição da docente (Velocidade -> D2: ingestão incremental idempotente + loads + soft delete + Change Streams na F2). (1:45 — AlexandreAlface)">
+  <div class="slide-header">
+    <h2>Caracterização pelos 5 Vs, Velocidade (D2) e Arquitetura Big Data</h2>
+    <span class="badge crit">Condição da Docente · 30%</span>
+  </div>
+  <div class="content">
+    <div class="grid-5">
+      <div class="card accent-navy">
+        <h3>Volume</h3>
+        <div class="kpi">52,4 M</div>
+        <div class="kpi-sub">linhas · 8,5 GB CSV</div>
+        <p>Parquet 404 MB; B2 <code>2,20 GiB</code> BSON → <code>607,3 MiB</code> em disco. <strong>Relativo:</strong> DuckDB passa com 3 GB, falha com 2 GB.</p>
+      </div>
+      <div class="card accent-navy">
+        <h3>Variedade</h3>
+        <div class="kpi">Baixa*</div>
+        <div class="kpi-sub">CSV uniforme, mas...</div>
+        <p>4 unidades (<code>t</code>, <code>An</code>, <code>1000 An</code>, <code>No</code>), 7 combinações/ano, códigos FAO/M49/CPC (<code>F…</code>) e fluxos espelhados.</p>
+      </div>
+      <div class="card accent-bordeaux">
+        <h3>Velocidade</h3>
+        <div class="kpi bordeaux">Anual</div>
+        <div class="kpi-sub">full dez. + revisions</div>
+        <p>~1 ano de atraso na FAO. <strong>Mitigação (D2):</strong> carga incremental idempotente <code>F1</code> + <code>loads</code> + <em>soft delete</em> + Change Streams (F2).</p>
+      </div>
+      <div class="card accent-teal">
+        <h3>Veracidade</h3>
+        <div class="kpi teal">40,2%</div>
+        <div class="kpi-sub">com ambos os lados</div>
+        <p>Flags <code>A</code> 98,74%; CIF ≠ FOB; 39% quantidades não inteiras; <strong>2024 incompleto</strong> (117 vs 152 declarantes); zeros ≠ ausências.</p>
+      </div>
+      <div class="card accent-amber">
+        <h3>Valor</h3>
+        <div class="kpi">P1–P3</div>
+        <div class="kpi-sub">decisão baseada em factos</div>
+        <p>Choques comerciais (pandemia), especialização exportadora de Portugal e reconfiguração geopolítica via dados espelhados.</p>
+      </div>
+    </div>
+
+    <div class="card" style="flex:1; justify-content:center;">
+      <svg viewBox="0 0 920 115" width="100%" height="100%" style="max-height: 150px;">
+        <defs>
+          <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#224c7e"/>
+          </marker>
+        </defs>
+        <rect x="6" y="18" width="128" height="62" rx="7" fill="#fdf5e8" stroke="#b86b11" stroke-width="1.6"/>
+        <text x="70" y="42" text-anchor="middle" font-size="12.5" font-weight="700" fill="#7d4607">FAOSTAT Zips</text>
+        <text x="70" y="58" text-anchor="middle" font-size="10.5" fill="#444">8,5 GB CSV · sha256</text>
+        <text x="70" y="72" text-anchor="middle" font-size="10" fill="#666">Release 23/12/2025</text>
+
+        <line x1="134" y1="49" x2="164" y2="49" stroke="#224c7e" stroke-width="1.8" marker-end="url(#arr)"/>
+
+        <rect x="166" y="18" width="132" height="62" rx="7" fill="#eef4fb" stroke="#143258" stroke-width="1.6"/>
+        <text x="232" y="42" text-anchor="middle" font-size="12.5" font-weight="700" fill="#143258">01 · Parquet</text>
+        <text x="232" y="58" text-anchor="middle" font-size="10.5" fill="#444">404 MB colunar</text>
+        <text x="232" y="72" text-anchor="middle" font-size="10" fill="#666">52.410.630 linhas</text>
+
+        <line x1="298" y1="49" x2="328" y2="49" stroke="#224c7e" stroke-width="1.8" marker-end="url(#arr)"/>
+
+        <rect x="330" y="18" width="142" height="62" rx="7" fill="#eef4fb" stroke="#143258" stroke-width="1.6"/>
+        <text x="401" y="42" text-anchor="middle" font-size="12.5" font-weight="700" fill="#143258">22 · DuckDB (4 GB)</text>
+        <text x="401" y="58" text-anchor="middle" font-size="10.5" fill="#444">Limpeza + 1000 An</text>
+        <text x="401" y="72" text-anchor="middle" font-size="10" fill="#666">Agrupa B2 + manifesto</text>
+
+        <line x1="472" y1="49" x2="502" y2="49" stroke="#224c7e" stroke-width="1.8" marker-end="url(#arr)"/>
+
+        <rect x="504" y="18" width="146" height="62" rx="7" fill="#fbe9ec" stroke="#8c2332" stroke-width="1.8"/>
+        <text x="577" y="41" text-anchor="middle" font-size="12.5" font-weight="700" fill="#8c2332">23 · Carga Incr. (D2)</text>
+        <text x="577" y="57" text-anchor="middle" font-size="10.5" fill="#444">F1 atómica + soft del.</text>
+        <text x="577" y="72" text-anchor="middle" font-size="10" fill="#666">loads + verif. Parquet</text>
+
+        <line x1="650" y1="49" x2="680" y2="49" stroke="#224c7e" stroke-width="1.8" marker-end="url(#arr)"/>
+
+        <rect x="682" y="18" width="118" height="62" rx="7" fill="#e8f6f4" stroke="#176b63" stroke-width="1.8"/>
+        <text x="741" y="41" text-anchor="middle" font-size="12.5" font-weight="700" fill="#176b63">MongoDB 8.0</text>
+        <text x="741" y="57" text-anchor="middle" font-size="10.5" fill="#444">trade_flows (zstd)</text>
+        <text x="741" y="72" text-anchor="middle" font-size="10" fill="#666">4 índices · 607 MiB</text>
+
+        <line x1="800" y1="49" x2="826" y2="49" stroke="#224c7e" stroke-width="1.8" marker-end="url(#arr)"/>
+
+        <rect x="828" y="18" width="86" height="62" rx="7" fill="#eef4fb" stroke="#143258" stroke-width="1.6"/>
+        <text x="871" y="42" text-anchor="middle" font-size="12" font-weight="700" fill="#143258">27–30</text>
+        <text x="871" y="58" text-anchor="middle" font-size="10" fill="#444">CRUD · C1–C9</text>
+        <text x="871" y="72" text-anchor="middle" font-size="10" fill="#666">Backup / F2</text>
+
+        <text x="460" y="102" text-anchor="middle" font-size="10.5" fill="#546274">
+          D2 reduz o atraso de ingestão (sem recarga nem duplicados); na Fase 2, Change Streams (oplog) regeneram apenas os 3,8% alterados de mirror_flows.
+        </text>
+      </svg>
+    </div>
+  </div>
+  <div class="slide-footer"><span>Projeto Big Data — FAOSTAT Detailed Trade Matrix (MongoDB)</span><span>3 / 12</span></div>
+</section>
+
+<!-- ================= SLIDE 4: MODELO NOSQL (T2.1 / D13) ================= -->
+<section class="slide" data-notes="Explicar que a escolha vem dos padrões de acesso. Descartar K-V, Wide-Column e Grafo em 1 frase cada; ser honesto sobre PostgreSQL (Variedade neutra + persistência poliglota). (1:45 — mppc-dev)">
+  <div class="slide-header">
+    <h2>Seleção e Justificação do Modelo NoSQL (T2.1, D13)</h2>
+    <span class="badge mppc">Modelo NoSQL · 15% · mppc-dev</span>
+  </div>
+  <div class="content">
+    <table>
+      <thead>
+        <tr>
+          <th style="width:19%;">Critério (P1–P3 / D2)</th>
+          <th style="width:21%;">Documento (MongoDB, medido)</th>
+          <th style="width:15%;">Chave-Valor puro</th>
+          <th style="width:16%;">Wide-Column (Cassandra)</th>
+          <th style="width:14%;">Grafo (Neo4j)</th>
+          <th style="width:15%;">Relacional (PostgreSQL)</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr class="hl"><td>Filtros multi-atributo</td><td><strong>Forte:</strong> 4 índices (P1, P3, país, F1)</td><td>Fraco (valor opaco)</td><td>Limitado (duplica tabelas)</td><td>Moderado</td><td><strong>Forte</strong> (B-tree)</td></tr>
+        <tr><td>Agregações largas</td><td><strong>Bom:</strong> pipeline (P1 362 ms, P2 23 s)</td><td>Inadequado</td><td>Fraco (motor base)</td><td>Fraco</td><td><strong>Muito forte</strong> (SQL)</td></tr>
+        <tr><td>Carga incremental (D2)</td><td><strong>Bom:</strong> F1 atómica + Change Streams</td><td>Read-modify-write</td><td>Complexo (várias cópias)</td><td>Moderado</td><td><strong>Muito bom</strong> (ON CONFLICT)</td></tr>
+        <tr><td>Relações (0–1 salto)</td><td><strong>Muito bom:</strong> <code>$lookup</code> em ~15 KB</td><td>Fraco</td><td>Fraco (<em>No joins</em>)</td><td>Desajustado</td><td><strong>Muito forte</strong> (JOIN)</td></tr>
+        <tr><td>Validação &amp; Escala</td><td><code>$jsonSchema</code>; RS/sharding; 506 MiB/8 GB</td><td>Sem esquema</td><td>Sem FK; escrita dist.</td><td>Sharding denso</td><td>FK nativa; sharding ext.</td></tr>
+      </tbody>
+    </table>
+
+    <div class="grid-2">
+      <div class="card accent-bordeaux">
+        <h3>Porque preterimos K-V, Wide-Column e Grafo</h3>
+        <ul>
+          <li><strong>Chave-Valor puro:</strong> valor opaco impede índices secundários e agregações de P1–P3; <code>2,20 GiB</code> em RAM pressionariam 8 GB (dedução).</li>
+          <li><strong>Wide-Column (Cassandra ≠ Parquet OLAP):</strong> <em>No joins</em> obriga a duplicar dados por consulta, multiplicando escritas (941k) e risco no <em>soft delete</em>.</li>
+          <li><strong>Grafo:</strong> P1/P2 têm 0 saltos e P3 tem 1 salto (12 ms); multigrafo muito denso (221 países / 3,32 M séries).</li>
+        </ul>
+      </div>
+      <div class="card accent-teal">
+        <h3>Honestidade face a PostgreSQL &amp; Porquê MongoDB</h3>
+        <ul>
+          <li><strong>Variedade neutra:</strong> CSV tabular uniforme; PostgreSQL teria <code>FOREIGN KEY</code>, SQL forte e <code>ON CONFLICT</code>.</li>
+          <li><strong>3 pilares da escolha (além do âmbito NoSQL):</strong> (1) série 1–39 anos num só agregado (evita ~577 MiB de cabeçalhos 23 B/linha — dedução); (2) <em>replica set</em>, <em>sharding</em> e Change Streams nativos (Fase 2); (3) <strong>persistência poliglota</strong> (Parquet/DuckDB + MongoDB).</li>
+          <li><strong>Compromissos aceites:</strong> sem FK nativa (verificada no 23), P2 global ~23 s, teto 16 MiB (máx. medido 4.344 B).</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+  <div class="slide-footer"><span>Projeto Big Data — FAOSTAT Detailed Trade Matrix (MongoDB)</span><span>4 / 12</span></div>
+</section>
+
+<!-- ================= SLIDE 5: MODELAÇÃO DOCUMENTAL E ESQUEMA ================= -->
+<section class="slide" data-notes="Mostrar a evolução dos modelos A -> B1 -> B2 (+ C derivada), o documento real em B2, os validadores $jsonSchema + $expr $$NOW e o ganho do zstd (-44,5%). (1:30 — AlexandreAlface)">
+  <div class="slide-header">
+    <h2>Modelação Documental (B2 + C), Esquema e Validação (D5–D11)</h2>
+    <span class="badge">Implementação · 40%</span>
+  </div>
+  <div class="content">
+    <div class="grid-2-wide">
+      <div style="display:flex; flex-direction:column; gap:0.65em;">
+        <div class="card accent-navy">
+          <h3>Granularidade: B2 principal + C derivada (D5)</h3>
+          <ul>
+            <li><strong>A</strong> (52,4 M docs) e <strong>B1</strong> (6,64 M): separam quantidade e valor.</li>
+            <li><strong>B2 — <code>trade_flows</code> (escolhida):</strong> <strong>3.319.673 docs</strong> (1 por declarante + parceiro + produto + sentido); média 7,93, máx. 39 anos; maior doc <code>4.344 B</code> (&lt;&lt; 16 MiB).</li>
+            <li><strong>C — <code>mirror_flows</code> (Fase 2):</strong> 18,74 M docs bilaterais (40,2% com dois lados), regenerada após carga → <strong>soft state real (D4)</strong>.</li>
+            <li><strong>Referências normalizadas (D8):</strong> <code>countries</code> (221), <code>items</code> (572), <code>flags</code> (4), <code>loads</code> (~15 KB vs 2,4 GiB repetidos).</li>
+          </ul>
+        </div>
+        <div class="card accent-teal">
+          <h3>Validação, Tipos e Compressão (D11)</h3>
+          <ul>
+            <li><strong><code>$jsonSchema</code> + <code>$expr</code> (<code>$$NOW</code>):</strong> <code>strict/error</code>; <strong>0 rejeitados</strong> em 3,32 M docs reais e <strong>27/27</strong> erros bloqueados.</li>
+            <li><strong>Tipos &amp; Flags:</strong> <code>t</code> só <code>double</code>, valor/cabeças <code>int/long</code>; <code>quantity: {}</code> ≠ zero (sem <code>NaN</code>); <code>flag_*</code> só quando ≠ <code>A</code> (+9,6 vs +801,8 MiB).</li>
+            <li><strong>Compressor <code>zstd</code>:</strong> disco <code>−44,5%</code> vs <code>snappy</code> → base <strong>607,3 MiB</strong> (446,8 dados + 160,6 índices).</li>
+          </ul>
+        </div>
+      </div>
+      <div style="display:flex; flex-direction:column; gap:0.6em;">
+        <pre>{
+  <span class="jk">"_id"</span>: ObjectId(<span class="js">"..."</span>),
+  <span class="jk">"reporter_code"</span>: <span class="jn">2</span>,   <span class="jk">"partner_code"</span>: <span class="jn">9</span>,
+  <span class="jk">"item_code"</span>: <span class="jn">341</span>,     <span class="jk">"flow"</span>: <span class="js">"Import"</span>,
+  <span class="jk">"years"</span>: [
+    { <span class="jk">"year"</span>: <span class="jn">2017</span>,
+      <span class="jk">"quantity"</span>: { <span class="jk">"t"</span>: <span class="jn">463.11</span> },
+      <span class="jk">"value_1000usd"</span>: <span class="jn">85</span>,
+      <span class="jk">"load_id"</span>: <span class="jn">1</span> },
+    { <span class="jk">"year"</span>: <span class="jn">2019</span>,
+      <span class="jk">"quantity"</span>: { <span class="jk">"t"</span>: <span class="jn">1192.62</span> },
+      <span class="jk">"value_1000usd"</span>: <span class="jn">217</span>,
+      <span class="jk">"load_id"</span>: <span class="jn">1</span> }
+  ]
+}
+<span style="color:#8ea4be;">// flag_* omitida = "A" (oficial)
+// removed_in_load_id ausente = em vigor</span></pre>
+        <div class="callout">
+          <strong>Lição medida (script 16):</strong> rejeitámos <code>_id</code> composto porque um <em>upsert</em> com campos noutra ordem criou duplicado; mantivemos <code>ObjectId</code> + índice único <code>chave_unica</code>.
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="slide-footer"><span>Projeto Big Data — FAOSTAT Detailed Trade Matrix (MongoDB)</span><span>5 / 12</span></div>
+</section>
+
+<!-- ================= SLIDE 6: PREPARAÇÃO, CARGA E CRUD ================= -->
+<section class="slide" data-notes="Mostrar a regra da máquina mais fraca (4 GB DuckDB), os dois tempos de carga (1986–2023 + 2024), as retomas após SIGKILL, conferência de 52,4 M medidas e o CRUD com soft delete por entrada. (1:30 — AlexandreAlface)">
+  <div class="slide-header">
+    <h2>Preparação, Carga Incremental, Retomas e CRUD (T3.7–T3.9, T3.12)</h2>
+    <span class="badge">Implementação · 40%</span>
+  </div>
+  <div class="content">
+    <div class="grid-2">
+      <div class="card accent-navy">
+        <h3>Preparação (<code>22</code>) &amp; Carregador (<code>23</code>) — D12</h3>
+        <ul>
+          <li><strong>Regra da máquina mais fraca (8 GB):</strong> DuckDB limitado a <code>4 GB</code>; removemos <code>ORDER BY</code> dentro da lista (V3) que esgotava memória → B2 inteiro em <code>21,3 s</code> (31 GiB) / <code>317,8 s</code> (8 GB).</li>
+          <li><strong>Carga 1 (1986–2023, 3,26 M docs):</strong> <code>insert_many</code> em blocos de 5.000 → <code>336,5 s</code> (31 GiB) / <code>627,4 s</code> (8 GB).</li>
+          <li><strong>Carga 2 (2024, 996.310 docs):</strong> pipeline idempotente <strong><code>F1</code></strong> (<code>$filter</code> + <code>$concatArrays</code>, 94,5% alterações, 55.294 novos) → <code>277,0 s</code> (31 GiB) / <code>539,0 s</code> (8 GB).</li>
+          <li><strong>Verificação direta (e):</strong> <strong><code>52.410.630</code> medidas no MongoDB = linhas do Parquet</strong> (0 falhas nas duas máquinas).</li>
+          <li><strong>Retomas testadas (T3.9):</strong> falha cliente e <code>SIGKILL</code> ao servidor (voltou em 4 s) → retoma <code>F1</code> idempotente, <strong>0 docs confirmados perdidos</strong> (corrigido bug de <code>estimatedDocumentCount</code>).</li>
+        </ul>
+      </div>
+      <div class="card accent-teal">
+        <h3>CRUD &amp; <em>Soft Delete</em> (<code>27_crud.py</code>, T3.12)</h3>
+        <ul>
+          <li><strong>Código partilhado (<code>b2_operacoes.py</code>):</strong> mesma lógica <code>F1</code> e <em>soft delete</em> (passo 6c com <code>arrayFilters</code>) no carregador e no CRUD.</li>
+          <li><strong>Operações validadas no protótipo Portugal (33.860 docs) + leituras na <code>faostat_trade</code>:</strong>
+            <ul>
+              <li><strong>R1–R4:</strong> chave natural (1 doc), país, P1 cereais (27.484) e P3 Rússia (10.792 + flags).</li>
+              <li><strong>C1/U1/U2:</strong> <code>F1</code> idempotente (2.ª corrida: 0 modificados); <strong>C2/U3:</strong> recusas <code>11000</code> e <code>121</code>.</li>
+              <li><strong>D1/D2:</strong> delete físico (admin) vs <strong><em>soft delete</em></strong> demonstrado com ausência simulada de 2 fluxos (marcado <code>[SIMULAÇÃO]</code>).</li>
+            </ul>
+          </li>
+          <li><strong>Reposição integral:</strong> impressão digital idêntica antes e depois (também após falhas simuladas).</li>
+        </ul>
+      </div>
+    </div>
+    <div class="callout bordeaux">
+      <strong>Armadilha descoberta e corrigida na T3.12 (D11 revista):</strong> filtrar <code>{"years.removed_in_load_id": {$exists: false}}</code> no documento exclui o fluxo inteiro se um único ano estiver marcado (0 em vez de 1). Regra obrigatória: filtrar <strong>por entrada</strong> com <code>$elemMatch</code> (ou após <code>$unwind</code>).
+    </div>
+  </div>
+  <div class="slide-footer"><span>Projeto Big Data — FAOSTAT Detailed Trade Matrix (MongoDB)</span><span>6 / 12</span></div>
+</section>
+
+<!-- ================= SLIDE 7: ÍNDICES, CONSULTAS E DESEMPENHO ================= -->
+<section class="slide" data-notes="Apresentar os 4 índices (e os 2 rejeitados), as 71/71 conferências nas 9 consultas C1–C9, e o gráfico de desempenho com/sem índice nas duas máquinas: C4 147x/168,8x vs contra-exemplo C1! (1:30 — AlexandreAlface)">
+  <div class="slide-header">
+    <h2>Índices, Consultas (71/71) e Desempenho Com/Sem Índice (T3.11, T3.13, T5.3)</h2>
+    <span class="badge">Implementação &amp; Desempenho</span>
+  </div>
+  <div class="content">
+    <div class="grid-2-wide">
+      <div style="display:flex; flex-direction:column; gap:0.65em;">
+        <table>
+          <thead><tr><th>Índice em <code>trade_flows</code> (160,6 MiB)</th><th>Serve</th><th class="num">MiB</th></tr></thead>
+          <tbody>
+            <tr><td><code>_id_</code> (automático)</td><td>Identidade interna</td><td class="num">35,5</td></tr>
+            <tr><td><code>chave_unica</code> <code>{partner, flow, reporter, item}</code></td><td>Unicidade, F1, <strong>P3</strong> (0,5%)</td><td class="num">80,2</td></tr>
+            <tr><td><code>declarante_flow</code> <code>{reporter, flow}</code></td><td>País declarante (PT: 23 ms)</td><td class="num">23,7</td></tr>
+            <tr class="hl"><td><code>flow_item</code> <code>{flow, item_code}</code> (T3.11)</td><td><strong>P1 cereais (6,8×)</strong>, P2/prod.</td><td class="num">21,2</td></tr>
+          </tbody>
+        </table>
+        <div class="card accent-navy" style="flex:1;">
+          <h3>Rejeitados (T3.11) &amp; Consultas C1–C9 (T3.13)</h3>
+          <ul>
+            <li><strong>Rejeitados:</strong> <code>{years.year}</code> (127,4 MiB, <em>multikey</em>: deixou P1 <strong>3,3× mais lenta</strong> e P2 +45%); <code>{years.load_id}</code> (+15,2% na F1).</li>
+            <li><strong>9 consultas C1–C9 (<code>28_consultas.py</code>):</strong> só <code>find/distinct/countDocuments</code> (sem <code>aggregate()</code> analítico — D9), <strong>71/71 conferências iguais</strong> ao Parquet nas duas máquinas.</li>
+            <li><strong>Regra <code>$elemMatch</code>:</strong> sem ele, janela 2016–2023 devolve +354 documentos errados.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="card accent-teal">
+        <h3>Mesma Consulta Com vs Sem Índice (<code>29_desempenho.py</code>)</h3>
+        <svg viewBox="0 0 430 245" width="100%" style="flex:1;">
+          <!-- C4 -->
+          <text x="8" y="18" font-size="11.5" font-weight="700" fill="#176b63">C4 · P2 Azeite (2018–2023) — Índice ganha 147× / 169×</text>
+          <text x="8" y="37" font-size="9.5" fill="#444">31 GiB IXSCAN (16 ms)</text>
+          <rect x="135" y="28" width="3" height="12" rx="2" fill="#176b63"/>
+          <text x="143" y="38" font-size="9.5" font-weight="700" fill="#176b63">16 ms</text>
+          <text x="8" y="54" font-size="9.5" fill="#444">31 GiB COLLSCAN</text>
+          <rect x="135" y="45" width="90" height="12" rx="2" fill="#90a4bc"/>
+          <text x="230" y="55" font-size="9.5" fill="#333">2.280 ms (147,0×)</text>
+          <text x="8" y="72" font-size="9.5" fill="#444">8 GB IXSCAN (23 ms)</text>
+          <rect x="135" y="63" width="4" height="12" rx="2" fill="#176b63"/>
+          <text x="144" y="73" font-size="9.5" font-weight="700" fill="#176b63">23 ms</text>
+          <text x="8" y="89" font-size="9.5" fill="#444">8 GB COLLSCAN</text>
+          <rect x="135" y="80" width="154" height="12" rx="2" fill="#6f87a3"/>
+          <text x="294" y="90" font-size="9.5" font-weight="700" fill="#143258">3.891 ms (168,8×)</text>
+
+          <line x1="6" y1="106" x2="424" y2="106" stroke="#d5dfea" stroke-width="1"/>
+
+          <!-- C1 -->
+          <text x="8" y="124" font-size="11.5" font-weight="700" fill="#8c2332">C1 · P1 Import 2019 — Contra-exemplo (52,5% docs)</text>
+          <text x="8" y="143" font-size="9.5" fill="#444">31 GiB IXSCAN (flow)</text>
+          <rect x="135" y="134" width="160" height="12" rx="2" fill="#c94a59"/>
+          <text x="300" y="144" font-size="9.5" fill="#8c2332">4.055 ms (1,75× pior)</text>
+          <text x="8" y="160" font-size="9.5" fill="#444">31 GiB COLLSCAN</text>
+          <rect x="135" y="151" width="91" height="12" rx="2" fill="#176b63"/>
+          <text x="231" y="161" font-size="9.5" fill="#176b63">2.312 ms</text>
+          <text x="8" y="178" font-size="9.5" fill="#444">8 GB IXSCAN (flow)</text>
+          <rect x="135" y="169" width="272" height="12" rx="2" fill="#8c2332"/>
+          <text x="140" y="179" font-size="9" font-weight="700" fill="#fff">6.913 ms (1,60× pior · 0 planos rej.)</text>
+          <text x="8" y="195" font-size="9.5" fill="#444">8 GB COLLSCAN</text>
+          <rect x="135" y="186" width="170" height="12" rx="2" fill="#176b63"/>
+          <text x="310" y="196" font-size="9.5" font-weight="700" fill="#176b63">4.313 ms</text>
+
+          <line x1="6" y1="210" x2="424" y2="210" stroke="#d5dfea" stroke-width="1"/>
+          <text x="8" y="228" font-size="10" fill="#333"><tspan font-weight="700">C9 · 2024 (só COLLSCAN):</tspan> 2.625 ms (31 GiB) · 4.732 ms (8 GB) · 7/7 ok</text>
+        </svg>
+        <p style="font-size:0.88em; color:var(--muted);">Na C1, o planeador 8.0 escolhe <code>flow_item</code> só pelo prefixo <code>flow</code> sem testar <code>COLLSCAN</code> (<code>0</code> planos rejeitados).</p>
+      </div>
+    </div>
+  </div>
+  <div class="slide-footer"><span>Projeto Big Data — FAOSTAT Detailed Trade Matrix (MongoDB)</span><span>7 / 12</span></div>
+</section>
+
+<!-- ================= SLIDE 8: BASE (D4) E REPLICA SET P-S-S (D14) ================= -->
+<section class="slide" data-notes="Explicar D4 (leituras durante cargas + controlo por loads.finished_at + limitação de load_id numa revision + BASE concreto Fase 1 vs Fase 2) e D14 (P-S-S 3 nós votantes, quórum 2/3, rejeição de P-S-A). (1:30 — mppc-dev)">
+  <div class="slide-header">
+    <h2>Arquitetura Distribuída: BASE (D4) e <em>Replica Set</em> P-S-S (D14)</h2>
+    <span class="badge mppc">CAP &amp; BASE · 15% · mppc-dev</span>
+  </div>
+  <div class="content">
+    <div class="grid-2">
+      <div class="card accent-navy">
+        <h3>Leituras em Carga &amp; BASE Concreto (T4.1, D4)</h3>
+        <ul>
+          <li><strong>Sem bloqueios nem transação global:</strong> 996.310 docs excederiam o limite de 60 s e a cache WiredTiger; cada documento mantém-se íntegro pela <code>F1</code> atómica.</li>
+          <li><strong>Controlo de mistura:</strong> <code>loads</code> sem <code>finished_at</code> deteta carga em curso; <code>years.load_id</code> dá rastreabilidade mas <strong>não</strong> recupera a versão anterior numa <code>revision</code> (<code>F1</code> substitui no sítio).</li>
+          <li><strong>BA:</strong> <code>trade_flows</code> legível durante cargas (F1) e enquanto <code>mirror_flows</code> regenera (F2).</li>
+          <li><strong>Soft state:</strong> estado intermédio em lotes (F1) e <code>mirror_flows</code> (718.345 docs de 2024, 3,8%) desfasada face a B2 (D5, F2).</li>
+          <li><strong>Eventually consistent:</strong> convergência selada por <code>loads.finished_at</code> (F1) e <em>Change Streams</em> sobre o <code>oplog</code> com <em>resume tokens</em> (F2).</li>
+        </ul>
+      </div>
+
+      <div class="card accent-teal">
+        <h3><em>Replica Set</em> P-S-S de 3 Nós com Dados (T4.2, D14)</h3>
+        <svg viewBox="0 0 430 140" width="100%" style="max-height:165px;">
+          <defs>
+            <marker id="arr2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#143258"/>
+            </marker>
+          </defs>
+          <rect x="6" y="10" width="128" height="48" rx="6" fill="#fdf5e8" stroke="#b86b11" stroke-width="1.4"/>
+          <text x="70" y="29" text-anchor="middle" font-size="10.5" font-weight="700" fill="#7d4607">Escritas &amp; Verif.</text>
+          <text x="70" y="43" text-anchor="middle" font-size="9" fill="#444">23_carregar / CRUD</text>
+          <text x="70" y="54" text-anchor="middle" font-size="8.5" fill="#666">w:majority · primary</text>
+
+          <rect x="6" y="76" width="128" height="54" rx="6" fill="#e8f6f4" stroke="#176b63" stroke-width="1.4"/>
+          <text x="70" y="94" text-anchor="middle" font-size="10.5" font-weight="700" fill="#176b63">Leituras &amp; Serviços</text>
+          <text x="70" y="107" text-anchor="middle" font-size="9" fill="#444">P1–P3 / mongodump</text>
+          <text x="70" y="119" text-anchor="middle" font-size="8.5" fill="#444">Change Streams (F2)</text>
+          <text x="70" y="128" text-anchor="middle" font-size="8.2" fill="#176b63">secondaryPreferred</text>
+
+          <rect x="190" y="8" width="215" height="36" rx="6" fill="#e6eef9" stroke="#143258" stroke-width="1.6"/>
+          <text x="297" y="24" text-anchor="middle" font-size="10.5" font-weight="700" fill="#143258">Primary (votante · dados + oplog)</text>
+          <text x="297" y="37" text-anchor="middle" font-size="8.8" fill="#444">Único ponto de escrita · quórum 2/3</text>
+
+          <rect x="190" y="54" width="215" height="34" rx="6" fill="#f0f7fb" stroke="#356699" stroke-width="1.3"/>
+          <text x="297" y="70" text-anchor="middle" font-size="10" font-weight="700" fill="#1b436e">Secondary 1 (votante · dados + oplog)</text>
+          <text x="297" y="82" text-anchor="middle" font-size="8.5" fill="#444">Isola agregações P2 (~23 s) e backups</text>
+
+          <rect x="190" y="98" width="215" height="34" rx="6" fill="#f0f7fb" stroke="#356699" stroke-width="1.3"/>
+          <text x="297" y="114" text-anchor="middle" font-size="10" font-weight="700" fill="#1b436e">Secondary 2 (votante · dados + oplog)</text>
+          <text x="297" y="126" text-anchor="middle" font-size="8.5" fill="#444">Change Streams (F2) / failover automático</text>
+
+          <line x1="134" y1="28" x2="188" y2="26" stroke="#b86b11" stroke-width="1.5" marker-end="url(#arr2)"/>
+          <line x1="134" y1="96" x2="188" y2="74" stroke="#176b63" stroke-width="1.4" marker-end="url(#arr2)"/>
+          <line x1="134" y1="112" x2="188" y2="115" stroke="#176b63" stroke-width="1.3" stroke-dasharray="4 2" marker-end="url(#arr2)"/>
+          <line x1="297" y1="44" x2="297" y2="54" stroke="#143258" stroke-width="1.3" marker-end="url(#arr2)"/>
+          <path d="M 405 26 L 418 26 L 418 115 L 407 115" fill="none" stroke="#143258" stroke-width="1.3" marker-end="url(#arr2)"/>
+        </svg>
+        <ul>
+          <li><strong>Quórum ⌊3/2⌋ + 1 = 2:</strong> tolera <strong>1 falha</strong> (mesmo do Primary) e habilita <em>Change Streams</em> (D2).</li>
+          <li><strong>Rejeitadas:</strong> 2 nós (0 falhas), 4 nós (+33% para 1 falha), 5 nós (excessivo) e <strong><code>P-S-A</code></strong> (com 2 nós de dados, a queda do Secondary bloqueia <code>w:"majority"</code>).</li>
+          <li><strong>Dedução recursos F2:</strong> ~1,8 GiB dados+índices + <code>oplog</code>; limitar cache em Docker nos 8 GB.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+  <div class="slide-footer"><span>Projeto Big Data — FAOSTAT Detailed Trade Matrix (MongoDB)</span><span>8 / 12</span></div>
+</section>
+
+<!-- ================= SLIDE 9: SHARDING E SHARD KEY (T4.3 / D15) ================= -->
+<section class="slide" data-notes="Começar pela honestidade crítica (607 MiB cabem em 1 nó; sharding para crescimento e Fase 2). Apresentar os números reais medidos pelo script 31_perfil_sharding.py e explicar porque {partner_code, flow, reporter_code} vence! (1:30 — mppc-dev)">
+  <div class="slide-header">
+    <h2>Proposta de <em>Sharding</em> e <em>Shard Key</em> Medida (T4.3, D15)</h2>
+    <span class="badge mppc">CAP &amp; BASE · 15% · mppc-dev</span>
+  </div>
+  <div class="content">
+    <div class="callout amber">
+      <strong>Honestidade crítica:</strong> hoje <code>607,3 MiB</code> em disco (+1,7% docs/ano em 2024) <strong>não exigem <em>sharding</em> por volume</strong>. Desenha-se para a <strong>Fase 2</strong> e escala futura (outros domínios FAOSTAT/UN Comtrade mensal, <code>mirror_flows</code> com 18,7 M docs, paralelização de P2). <code>countries</code>, <code>items</code>, <code>flags</code> e <code>loads</code> (&lt; 0,2 MiB) ficam <strong>não-sharded</strong>.
+    </div>
+
+    <table>
+      <thead>
+        <tr>
+          <th>Candidata (<code>31_perfil_sharding.txt</code>, DuckDB 4 GB)</th>
+          <th class="num">Card.</th>
+          <th class="num">Mediana</th>
+          <th class="num">Máx. docs</th>
+          <th class="num">Top-1%</th>
+          <th class="num">Card. 2024</th>
+          <th>Prefixo <code>chave_unica</code>?</th>
+          <th>Veredicto</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr class="warn"><td><code>{flow}</code> (B2)</td><td class="num">2</td><td class="num">1.659.837</td><td class="num">1.742.699</td><td class="num">52,50%</td><td class="num">2</td><td>Não</td><td>Rejeitada (<em>jumbo chunks</em>)</td></tr>
+        <tr><td><code>{reporter_code}</code> (B2; Parquet 833×)</td><td class="num">195</td><td class="num">11.240</td><td class="num">80.024</td><td class="num">2,41%</td><td class="num">117</td><td>Não</td><td>Rejeitada (quebra unicidade)</td></tr>
+        <tr><td><code>{partner_code, flow}</code> (B2)</td><td class="num">439</td><td class="num">4.816</td><td class="num">49.244</td><td class="num">1,48%</td><td class="num">396</td><td>Sim</td><td>Preterida (card. moderada)</td></tr>
+        <tr><td><code>{flow, item_code}</code> (B2)</td><td class="num">1.107</td><td class="num">2.453</td><td class="num">19.899</td><td class="num">0,60%</td><td class="num">1.031</td><td>Não</td><td>Rejeitada (quebra unicidade)</td></tr>
+        <tr class="hl"><td><strong><code>{partner_code, flow, reporter_code}</code></strong></td><td class="num"><strong>58.215</strong></td><td class="num"><strong>17</strong></td><td class="num"><strong>458</strong></td><td class="num"><strong>0,01%</strong></td><td class="num"><strong>27.956</strong></td><td><strong>Sim</strong></td><td><strong>Escolhida (trade_flows)</strong></td></tr>
+        <tr class="warn"><td><code>{year}</code> (C — <code>mirror_flows</code>, Fase 2)</td><td class="num">39</td><td class="num">499.354</td><td class="num">788.138</td><td class="num">4,21%</td><td class="num"><strong>1</strong></td><td>Não</td><td>Rejeitada (<em>write hotspot</em>)</td></tr>
+        <tr class="hl"><td><strong><code>{exporter_code, importer_code}</code> (C)</strong></td><td class="num"><strong>34.495</strong></td><td class="num"><strong>51</strong></td><td class="num"><strong>15.490</strong></td><td class="num"><strong>0,08%</strong></td><td class="num"><strong>19.295</strong></td><td><strong>Sim</strong></td><td><strong>Escolhida (mirror_flows)</strong></td></tr>
+      </tbody>
+    </table>
+
+    <div class="grid-2">
+      <div class="card accent-teal">
+        <h3>Porque vence <code>{partner_code, flow, reporter_code}</code></h3>
+        <ul>
+          <li><strong>Zero <em>jumbo chunks</em>:</strong> máx. 458 docs (0,0138%) ≈ 1,2 MiB BSON (dedução) vs <em>chunk</em> de 128 MB.</li>
+          <li><strong>Sem monotonicidade:</strong> 2024 espalha-se por <strong>27.956 chaves</strong>.</li>
+          <li><strong>Unicidade global + 0 índice extra:</strong> prefixo exato de <code>chave_unica</code> (rejeita <code>_id:"hashed"</code> e <em>hashed</em> composto porque índices <em>hashed</em> não admitem <code>unique</code>).</li>
+        </ul>
+      </div>
+      <div class="card accent-navy">
+        <h3><em>Targeted</em> vs <em>Scatter-gather</em> (compromisso aceite)</h3>
+        <ul>
+          <li><strong>Targeted:</strong> <strong>P3</strong> (<code>partner=185, Import</code>), <strong>CRUD R1</strong> e <strong>100% dos 996k upserts <code>F1</code></strong>.</li>
+          <li><strong>Scatter-gather:</strong> <strong>P1</strong> (cada <em>shard</em> usa o seu <code>flow_item</code> local) e <strong>P2</strong> (47,5% dos docs — <strong>paraleliza a agregação de ~23 s</strong> entre os <em>shards</em>!).</li>
+          <li><strong><code>mirror_flows</code> (F2):</strong> <code>{year}</code> concentraria 100% dos 718k docs de 2024 num só <em>shard</em>; <code>{exporter_code, importer_code}</code> distribui e mantém localidade bilateral.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+  <div class="slide-footer"><span>Projeto Big Data — FAOSTAT Detailed Trade Matrix (MongoDB)</span><span>9 / 12</span></div>
+</section>
+
+<!-- ================= SLIDE 10: CONCERNS, CAP/PACELC E SÍNTESE 2 CAMADAS ================= -->
+<section class="slide" data-notes="Apresentar a matriz de write/read concern, o posicionamento CP + PACELC e encerrar a Secção 4 com a síntese em 2 camadas (CP replicação + BASE aplicacional) — chave para a defesa oral! (1:15 — mppc-dev)">
+  <div class="slide-header">
+    <h2><em>Write/Read Concern</em>, CAP / PACELC e Síntese em 2 Camadas (T4.4, D16)</h2>
+    <span class="badge mppc">CAP &amp; BASE · 15% · mppc-dev</span>
+  </div>
+  <div class="content">
+    <table>
+      <thead>
+        <tr><th>Perfil de operação</th><th><code>writeConcern</code></th><th><code>readConcern</code></th><th><code>readPreference</code></th><th>Justificação CAP / Domínio</th></tr>
+      </thead>
+      <tbody>
+        <tr class="hl"><td><code>loads</code> &amp; referências</td><td><code>w:"majority", j:true</code></td><td>—</td><td><code>primary</code></td><td>Protege <code>finished_at</code> contra perda/<em>rollback</em></td></tr>
+        <tr class="hl"><td>Lotes <code>23_carregar.py</code></td><td><code>w:"majority", j:true</code></td><td>—</td><td><code>primary</code></td><td>1–2 cargas/ano: latência irrelevante; evita <em>rollback</em></td></tr>
+        <tr><td>Verificações pós-carga</td><td>—</td><td><code>"majority"</code></td><td><code>primary</code></td><td>Valida apenas estado durável (sem <em>lag</em>)</td></tr>
+        <tr><td>Consultas P1–P3 / dump</td><td>—</td><td><code>"majority"</code></td><td><code>secondaryPref.</code></td><td>Lê <em>majority-commit point</em>; poupa o Primary</td></tr>
+        <tr><td>Agregação em carga (opc.)</td><td>—</td><td><code>"snapshot"</code></td><td><code>secondaryPref.</code></td><td>Retrato pontual sem mistura entre lotes</td></tr>
+      </tbody>
+    </table>
+
+    <div class="grid-2">
+      <div class="card accent-navy">
+        <h3>CAP, Nuance de Configuração e PACELC</h3>
+        <ul>
+          <li><strong>Sob partição (P) → CP:</strong> só a maioria (&ge; 2/3) elege Primary e escreve; nó isolado recusa escritas (evita <em>split-brain</em>).</li>
+          <li><strong>Nuance crítica:</strong> <code>w:1</code> + <code>local</code> + <code>secondaryPreferred</code> degradaria para leituras <em>stale</em> e <em>rollbacks</em>.</li>
+          <li><strong>Rejeitados:</strong> <code>w:1</code> (risco de <em>rollback</em>; medido vs <code>majority</code> na F2) e <code>"linearizable"</code> (quórum em cada leitura, excessivo para dados anuais).</li>
+          <li><strong>PACELC:</strong> <strong>PC</strong> em partição; sem partição, <strong>EC</strong> nas cargas/verificações e <strong>EL</strong> em leituras analíticas nos <em>Secondaries</em>.</li>
+        </ul>
+      </div>
+      <div class="card accent-teal" style="justify-content:space-between;">
+        <h3>Síntese Sem Contradição: Duas Camadas</h3>
+        <div style="background:#e6eef9; border:1.5px solid #143258; border-radius:6px; padding:0.55em 0.75em;">
+          <strong style="color:#143258;">Camada 1 — Armazenamento &amp; Replicação (CAP → CP)</strong>
+          <p style="font-size:0.9em; margin-top:0.2em;"><code>P-S-S</code> + <code>w:"majority", j:true</code> + <code>readConcern:"majority"</code> + atomicidade por documento (<code>F1</code>) → durabilidade e 0 <em>split-brain</em>.</p>
+        </div>
+        <div style="text-align:center; font-weight:700; color:#546274; font-size:0.9em;">↕ camadas complementares, sem conflito ↕</div>
+        <div style="background:#e8f6f4; border:1.5px solid #176b63; border-radius:6px; padding:0.55em 0.75em;">
+          <strong style="color:#176b63;">Camada 2 — Aplicacional &amp; Derivada (BASE)</strong>
+          <p style="font-size:0.9em; margin-top:0.2em;">Cargas anuais em blocos de 5.000 + regeneração assíncrona de <code>mirror_flows</code> via <em>Change Streams</em> → disponibilidade contínua e convergência auditada por <code>loads.finished_at</code>.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="slide-footer"><span>Projeto Big Data — FAOSTAT Detailed Trade Matrix (MongoDB)</span><span>10 / 12</span></div>
+</section>
+
+<!-- ================= SLIDE 11: ADMINISTRAÇÃO E PORTABILIDADE 8 GB ================= -->
+<section class="slide" data-notes="Fechar a demonstração técnica com T5.2 (backup/restore conferido por dbHash, +45% resolvido via freeStorageSize, docker-compose) e o resumo comparativo entre as duas máquinas da equipa. (0:30 — AlexandreAlface)">
+  <div class="slide-header">
+    <h2>Administração, Backup e Validação nas Duas Máquinas (T5.2, T3.9, T5.3)</h2>
+    <span class="badge">Administração &amp; Escalabilidade</span>
+  </div>
+  <div class="content">
+    <div class="grid-2">
+      <div class="card accent-navy">
+        <h3>Administração &amp; Backup (<code>30_administracao.py</code>, 28/28 ok)</h3>
+        <ul>
+          <li><strong><code>mongodump --gzip</code>:</strong> <strong><code>287,7 MiB</code></strong> (12,8% do BSON) em <strong><code>17,7 s</code></strong> (sem gzip: 2.249,9 MiB em 8,9 s).</li>
+          <li><strong>2 caminhos de recuperação:</strong> <code>mongorestore</code> <strong><code>~95 s</code></strong> (<code>dbHash</code>, índices e validadores iguais) vs recarregar do Parquet em <strong><code>613,4 s</code></strong> (~6,5× mais lento).</li>
+          <li><strong>Mistério dos +45% resolvido:</strong> <code>446,8 MiB</code> em disco = <code>300,9</code> em uso + <strong><code>145,9 MiB</code> livres para reuso</strong> (<code>freeStorageSize</code>); cópia restaurada = <code>308,0 MiB</code> (<code>1,451×</code>).</li>
+          <li><strong>Monitorização &amp; Compose:</strong> <code>serverStatus</code>, <code>$currentOp</code>, profiler só na cópia; <code>mongodb/docker-compose.yml</code> testado em contentor/porta isolados (mesmo <code>dbHash</code>).</li>
+        </ul>
+      </div>
+      <div class="card accent-teal">
+        <h3>Portabilidade Validada: 31 GiB vs 8 GB (Regra D12)</h3>
+        <table>
+          <thead><tr><th>Métrica medida</th><th class="num">31 GiB (Linux)</th><th class="num">8 GB (Windows)</th></tr></thead>
+          <tbody>
+            <tr><td>MongoDB / Cache WT</td><td class="num">8.0.38 · 15.380 MiB</td><td class="num">8.0.23 · 3.543 MiB</td></tr>
+            <tr><td>Prep. B2 inteiro (<code>4 GB</code>)</td><td class="num">21,3 s</td><td class="num">317,8 s</td></tr>
+            <tr><td>Carga 1 (1986–2023)</td><td class="num">336,5 s</td><td class="num">627,4 s</td></tr>
+            <tr><td>Carga 2 (2024, F1)</td><td class="num">277,0 s</td><td class="num">539,0 s</td></tr>
+            <tr class="hl"><td>C4 azeite (índice vs scan)</td><td class="num">16 / 2.280 ms (147×)</td><td class="num">23 / 3.891 ms (169×)</td></tr>
+            <tr><td>Contagens &amp; Conferências</td><td class="num">52,4 M · 0 falhas</td><td class="num">52,4 M · 0 falhas</td></tr>
+          </tbody>
+        </table>
+        <div class="callout teal" style="margin-top:0.3em;">
+          <strong>Política de backup (D12):</strong> <code>mongodump --gzip</code> após cada carga terminada, guardado fora da máquina, mantendo o release FAO como 2.º caminho.
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="slide-footer"><span>Projeto Big Data — FAOSTAT Detailed Trade Matrix (MongoDB)</span><span>11 / 12</span></div>
+</section>
+
+<!-- ================= SLIDE 12: CONCLUSÕES, USO DE IA E FASE 2 ================= -->
+<section class="slide" data-notes="Fechar de forma limpa: o que a Fase 1 entrega e valida, cumprimento transparente das 6 regras de IA e plano objetivo para a Fase 2. Abrir espaço para os 5 min de discussão. (0:30 — mppc-dev)">
+  <div class="slide-header">
+    <h2>Conclusões, Uso Transparente de IA e Roteiro da Fase 2</h2>
+    <span class="badge mppc">Fecho · mppc-dev</span>
+  </div>
+  <div class="content">
+    <div class="grid-3" style="flex:1;">
+      <div class="card accent-navy">
+        <h3>Entregue e Validado (Fase 1)</h3>
+        <ul>
+          <li>Base real <code>faostat_trade</code> carregada e conferida (<strong>52.410.630 medidas</strong> = Parquet, 0 falhas em 31 GiB e 8 GB).</li>
+          <li><strong>Velocidade (condição):</strong> ingestão incremental idempotente <code>F1</code> + <code>loads</code> + <em>soft delete</em>.</li>
+          <li><strong>CRUD &amp; Consultas:</strong> 4 índices, <code>71/71</code> conferências, C4 <code>147×/169×</code> + contra-exemplo C1.</li>
+          <li><strong>Arquitetura distribuída:</strong> D4 fechada, <code>P-S-S</code>, <em>shard key</em> medida (<code>31</code>), CAP/PACELC e <code>docker-compose</code>.</li>
+        </ul>
+      </div>
+      <div class="card accent-bordeaux">
+        <h3>Uso Transparente de IA (Regras 1–6)</h3>
+        <ul>
+          <li><strong>Papel de tutor (Regra 3):</strong> perguntas passo a passo, fichas em <code>modelacao/</code> e correções técnicas registadas.</li>
+          <li><strong>Rastreabilidade (Regras 1 e 6):</strong> todas as propostas do tutor confirmadas pelo grupo identificadas em <code>DECISOES.md</code>, <code>ia/REGISTO_USO_IA.md</code> e conversas exportadas em <code>ia/conversas/</code>.</li>
+          <li><strong>Rigor (Regras 4 e 5):</strong> 0 números fabricados (scripts <code>00–31</code> → <code>resultados/</code>); fontes verificadas em <code>REFERENCIAS.md</code>.</li>
+        </ul>
+      </div>
+      <div class="card accent-teal">
+        <h3>Roteiro Experimental (Fase 2 — 60%)</h3>
+        <ul>
+          <li><strong>Replicação (20%):</strong> implementar <code>P-S-S</code>, ensaios de <em>failover</em> e medir <code>w:1</code> vs <code>w:"majority"</code>.</li>
+          <li><strong>Sharding (20%):</strong> cluster com <code>{partner_code, flow, reporter_code}</code> e medição de P2 paralela.</li>
+          <li><strong>Change Streams + C:</strong> regeneração automática de <code>mirror_flows</code> (Veracidade).</li>
+          <li><strong>Aggregation (25%), Segurança (10%) &amp; Visualizações (25%):</strong> respostas completas a P1–P3, RBAC e ≥ 3 gráficos.</li>
+        </ul>
+      </div>
+    </div>
+    <div class="callout" style="text-align:center;">
+      <strong>Obrigado!</strong> Disponíveis para os <strong>5 minutos de discussão</strong> · Repositório completo (decisões, scripts, resultados e registos de IA) referenciado no relatório.
+    </div>
+  </div>
+  <div class="slide-footer"><span>Projeto Big Data — FAOSTAT Detailed Trade Matrix (MongoDB)</span><span>12 / 12</span></div>
+</section>
+
+</div>
+
+<div class="notes-panel" id="notesPanel"></div>
+<div class="controls">
+  <button onclick="go(-1)" title="Anterior (←)">◀</button>
+  <span id="counter">1 / 12</span>
+  <button onclick="go(1)" title="Seguinte (→)">▶</button>
+  <button onclick="toggleNotes()" title="Notas de orador (N)">Notas</button>
+  <button onclick="toggleTimer()" id="timerBtn" title="Cronómetro 15 min (T)">15:00</button>
+</div>
+
+<script>
+  const slides = Array.from(document.querySelectorAll('.slide'));
+  const counter = document.getElementById('counter');
+  const notesPanel = document.getElementById('notesPanel');
+  const timerBtn = document.getElementById('timerBtn');
+  let idx = 0, secLeft = 15 * 60, timerId = null;
+
+  function render() {
+    slides.forEach((s, i) => s.classList.toggle('active', i === idx));
+    counter.textContent = `${idx + 1} / ${slides.length}`;
+    notesPanel.innerHTML = `<strong>Notas (Slide ${idx + 1}):</strong> ${slides[idx].dataset.notes || ''}`;
+  }
+  function go(d) { idx = Math.max(0, Math.min(slides.length - 1, idx + d)); render(); }
+  function toggleNotes() { notesPanel.classList.toggle('open'); }
+  function toggleTimer() {
+    if (timerId) { clearInterval(timerId); timerId = null; return; }
+    timerId = setInterval(() => {
+      secLeft = Math.max(0, secLeft - 1);
+      const m = String(Math.floor(secLeft / 60)).padStart(2, '0');
+      const s = String(secLeft % 60).padStart(2, '0');
+      timerBtn.textContent = `${m}:${s}`;
+      if (secLeft === 0) { clearInterval(timerId); timerId = null; }
+    }, 1000);
+  }
+  document.addEventListener('keydown', e => {
+    if (['ArrowRight', ' ', 'PageDown'].includes(e.key)) { e.preventDefault(); go(1); }
+    else if (['ArrowLeft', 'PageUp'].includes(e.key)) { e.preventDefault(); go(-1); }
+    else if (e.key.toLowerCase() === 'n') toggleNotes();
+    else if (e.key.toLowerCase() === 't') toggleTimer();
+  });
+  render();
+</script>
+</body>
+</html>
