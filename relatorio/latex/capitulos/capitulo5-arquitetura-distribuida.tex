@@ -1,84 +1,73 @@
 \chapter{Arquitetura distribuída, CAP e BASE}
 \label{cap:cap}
 
-% Orçamento: 2,5 pág. (cenário B: só da Introdução às Conclusões conta para as 20 — relatorio/00_mapa.md)
+% Orçamento: 2,5 pág. (alvo compactado <= 2,0 págs. físicas para o relatório caber nas 20 págs. — relatorio/00_mapa.md)
 % Quem: mppc-dev (T4.1--T4.4, #26--#29; condensado de relatorio/04_arquitetura_distribuida.md, D4 e D14--D16)
 % ATENÇÃO (Regra 4): as fontes A1--A12 citadas abaixo estão marcadas "a ler" em docs/fontes/REFERENCIAS.md
 % e devem ser lidas e passadas a "verificada" pelo grupo antes da versão final do relatório.
+\providecommand{\deducao}{\textit{Dedução:}\ }
+\setlength{\emergencystretch}{3em}
 
-\section{Perfil de carga, leituras em carga incremental e BASE}
-\label{sec:cap-base}
+\textbf{Leituras em carga incremental e BASE (T4.1, D4).} Base \ing{read-heavy} (607,3~MiB; 1--2 cargas/ano; Capítulos~\ref{cap:vs} e~\ref{cap:impl}), hoje \ing{standalone}; define-se a arquitetura da Fase~2 (D9). A D4 permite \textbf{leituras durante a carga sem bloqueios nem transações multi-documento}: quase 1~M docs excederia o limite de 60~s (\texttt{transactionLifetimeLimitSeconds}), pressionando cache e \texttt{oplog} \parencite{mongodb_tx_prod}, enquanto a \texttt{F1} é atómica por série. Retratos fechados verificam \texttt{loads.finished\_at} (em revisões, \texttt{load\_id} não substitui, pois a \texttt{F1} sobrescreve o ano). Concretiza-se \textbf{BASE} \parencite{pritchett2008_base}: leitura contínua (\ing{Basically Available}), \ing{Soft state} (entre lotes e em \texttt{mirror\_flows}: 718.345 docs em 2024, 3,8\% de 18,7~M, D5) e convergência (\texttt{finished\_at} e \ing{Change Streams} com \ing{resume tokens}, Fase~2 \parencite{mongodb_changestreams}). Ao contrário de BASE (aplicacional), o \textbf{C} do CAP \parencite{gilbert2002_cap} refere-se à consistência entre nós sob partição (P).
 
-A arquitetura distribuída do projeto parte do perfil medido na Fase~1 sobre a base \texttt{faostat\_trade}: um sistema \textbf{predominantemente de leitura analítica (\ing{read-heavy})}, com 3.319.673 documentos em \texttt{trade\_flows} (2.249,8~MiB BSON; 607,3~MiB em disco com \texttt{zstd} e 4 índices; coleções auxiliares abaixo de 0,2~MiB) e escritas raras concentradas em 1--2 cargas anuais (\ing{full} em dezembro e revisões pontuais, com ${\approx}1$ ano de atraso na fonte \parencite{faostat_update_history}). Na carga incremental de 2024 (\texttt{23\_carregar.py}), 996.310 documentos são escritos em lotes de 5.000 via pipeline atómica por documento \texttt{F1} (136,1~s em 31~GiB; 296,7~s em 8~GB). Nesta fase, a base executa em \ing{standalone}; esta secção especifica a arquitetura distribuída a implementar e validar experimentalmente na Fase~2 (D9).
-
-\textbf{Leituras durante cargas incrementais e controlo de mistura (T4.1, D4).} Decidiu-se \textbf{permitir leituras em \texttt{trade\_flows} durante a carga sem bloqueios globais nem transações multi-documento}. Envolver quase um milhão de documentos numa única transação violaria o limite por omissão de 60~s (\texttt{transactionLifetimeLimitSeconds}), pressionando a cache WiredTiger e o \texttt{oplog} \parencite{mongodb_tx_prod}; por outro lado, bloquear um repositório histórico anual durante 2--5 minutos por ano seria desproporcionado, mantendo-se a integridade individual pela atomicidade por documento da \texttt{F1} \parencite{mongodb_atomicity}. Para consultas definitivas que exijam um retrato fechado, uma leitura simples a \texttt{loads} (\texttt{\{finished\_at: \{\$exists: false\}\}}) deteta imediatamente qualquer carga em curso ou interrompida. O campo \texttt{years.load\_id} garante rastreabilidade do \ing{release}, mas \textbf{não substitui \texttt{finished\_at} numa revisão de anos antigos}: como a \texttt{F1} substitui o ano no sítio, excluir o \texttt{load\_id} em curso omitiria anos já revistos em vez de recuperar a versão anterior.
-
-\textbf{Propriedades BASE concretas e fronteira face ao CAP.} As propriedades BASE \parencite{pritchett2008_base} materializam-se diretamente no desenho do sistema: (1)~\textbf{\ing{Basically Available}}: \texttt{trade\_flows} permanece legível durante os lotes da carga (Fase~1) e serve P1--P3 enquanto \texttt{mirror\_flows} regenera (Fase~2); (2)~\textbf{\ing{Soft state}}: estado intermédio entre lotes e antes do \ing{soft delete} (passo~6c) na Fase~1, e desfasamento temporário da coleção derivada \texttt{mirror\_flows} (718.345 docs em 2024, 3,8\% de 18,7~M) decidido na D5; e (3)~\textbf{\ing{Eventually consistent}}: convergência selada por \texttt{loads.finished\_at} após verificações iguais ao Parquet (52.410.630 medidas) na Fase~1, e sincronização via \ing{Change Streams} sobre o \texttt{oplog} com \ing{resume tokens} na Fase~2 \parencite{mongodb_changestreams}. Importa distinguir \textbf{BASE de CAP}: o \textbf{C} do teorema CAP \parencite{gilbert2002_cap} refere-se à consistência/linearizabilidade entre \textbf{nós distribuídos sob partição de rede (P)}, e não à validação de domínio (\texttt{\$jsonSchema}); a mistura entre lotes e o atraso de \texttt{mirror\_flows} ocorrem mesmo num único nó sem partição, sendo escolhas BASE ao nível aplicacional.
-
-\section{Replicação (\ing{Replica Set}) e particionamento (\ing{Sharding})}
-\label{sec:cap-rep-shard}
-
-\textbf{Topologia de \ing{Replica Set} (T4.2, D14).} Em \ing{standalone}, um \texttt{SIGKILL} (T3.9) deixou o servidor indisponível 4~s e invalidou \texttt{estimatedDocumentCount()} até \texttt{validate} \parencite{mongodb_estimated_count}, além de inviabilizar os \ing{Change Streams} da D2 \parencite{mongodb_changestreams}. Propõe-se um \textbf{\ing{replica set} \texttt{P-S-S} de 3 nós com dados votantes} (1~\ing{Primary} + 2~\ing{Secondaries}; Figura~\ref{fig:arq-distribuida}a) \parencite{mongodb_replication,mongodb_elections_psa}. Com quórum de maioria $\lfloor 3/2 \rfloor + 1 = 2$, tolera a falha simultânea de \textbf{1 nó} (inclusive o \ing{Primary}) com \ing{failover} automático. Rejeitaram-se: 2~nós (quórum 2/2, 0 falhas toleradas), 4~nós (mesma tolerância de 1 falha pagando $+33\%$), 5~nós (desproporcionado para 607,3~MiB) e \texttt{P-S-A} (2 dados + 1 \ing{Arbiter}), pois com apenas dois nós com dados a queda do único \ing{Secondary} bloqueia escritas \texttt{w:"majority"} e pressiona a cache \parencite{mongodb_elections_psa,mongodb_writeconcern}. As escritas (\texttt{23\_carregar.py}, CRUD) vão sempre ao \ing{Primary}; consultas pesadas (P2 ${\approx}23$~s), \texttt{mongodump} e \ing{Change Streams} usam \texttt{readPreference:"secondaryPreferred"} (atraso de replicação aceitável num \ing{dataset} anual), com exceção obrigatória das verificações pós-carga em \texttt{readPreference:"primary"} \parencite{mongodb_readpref_oplog}. \textit{Dedução de recursos (Fase~2):} 3 réplicas requerem ${\approx}1{,}8$~GiB de dados+índices mais o \texttt{oplog} por nó (omissão MongoDB~8.0: 5\% do disco livre, 990~MiB--50~GiB \parencite{mongodb_readpref_oplog}), exigindo limitar \texttt{--wiredTigerCacheSizeGB} em Docker na máquina de 8~GB (com folga em 31~GiB ou MongoDB Atlas).
+\textbf{Replicação: \ing{Replica Set} (T4.2, D14).} Em \ing{standalone}, o \texttt{SIGKILL} (T3.9) parou o serviço 4~s, invalidou \texttt{estimatedDocumentCount()} até \texttt{validate} \parencite{mongodb_estimated_count} e impede \ing{Change Streams}. Adota-se \textbf{\texttt{P-S-S} de 3 nós votantes} (quórum 2/3, tolera 1 falha, \ing{failover} automático; Figura~\ref{fig:arq-distribuida}a) \parencite{mongodb_replication,mongodb_elections_psa}, rejeitando 2~nós (0 falhas), 4/5~nós (excesso) e \texttt{P-S-A} (falha do \ing{Secondary} bloqueia \texttt{w:"majority"}). Escritas/verificações usam o \ing{Primary}; P1--P3 (P2 ${\approx}23$~s), \texttt{mongodump} e \ing{Change Streams} usam \texttt{secondaryPreferred} \parencite{mongodb_readpref_oplog}. \deducao 3 réplicas (${\approx}1{,}8$~GiB + \texttt{oplog} 5\% disco, 990~MiB--50~GiB) exigem limitar \texttt{--wiredTigerCacheSizeGB} nos 8~GB.
 
 \begin{figure}[!htb]
 \centering
-\caption{Arquitetura distribuída alvo: (a) \ing{Replica Set} \texttt{P-S-S} com encaminhamento de leituras/escritas e (b) \ing{Sharded Cluster} preparado para crescimento (Fase~2).}
+\SingleSpacing
+\captionsetup{aboveskip=3pt,belowskip=3pt}
+\caption{Arquitetura alvo (Fase~2): (a)~\ing{Replica Set} \texttt{P-S-S} e (b)~\ing{Sharded Cluster}}
 \includegraphics[width=\textwidth]{arquitetura_distribuida_cap5}
 \label{fig:arq-distribuida}
 \end{figure}
 
-\textbf{Estratégia de \ing{Sharding} e escolha da \ing{shard key} (T4.3, D15).} Com 607,3~MiB em disco+índices e crescimento de $+1{,}7\%$ docs/ano em 2024, \texttt{trade\_flows} \textbf{não precisa de \ing{sharding} hoje por volume} (cabe na cache de 3.543~MiB da máquina de 8~GB). A arquitetura (Figura~\ref{fig:arq-distribuida}b) destina-se à implementação experimental da Fase~2 e a cenários futuros (multi-domínio FAOSTAT/UN Comtrade mensal, histórico multi-release, \texttt{mirror\_flows} com 18,7~M docs e paralelização da P2). As coleções auxiliares (\texttt{countries}, \texttt{items}, \texttt{flags}, \texttt{loads}, $<0{,}2$~MiB) permanecem \textbf{não-\ing{sharded}}. Para avaliar candidatas sem extrapolar apenas das linhas do Parquet (\texttt{02\_por\_declarante.csv}, rácio $833\times$), o script \texttt{31\_perfil\_sharding.py} mediu a distribuição real dos 3.319.673 docs B2 e dos 18.740.781 docs C (Tabela~\ref{tab:shard-keys}).
+\textbf{Particionamento: \ing{Sharding} (T4.3, D15).} Com 607,3~MiB ($+1{,}7\%$ em 2024), \texttt{trade\_flows} cabe na cache de 3.543~MiB (8~GB); o \ing{sharding} destina-se à Fase~2 (Figura~\ref{fig:arq-distribuida}b), com auxiliares ($<0{,}2$~MiB) não-\ing{sharded}. O script 31 mediu B2 e C (Tabela~\ref{tab:shard-keys}, evitando extrapolar do Parquet $833\times$). Adota-se \textbf{\texttt{\{partner\_code, flow, reporter\_code\}}} em intervalo: sem \ing{jumbo chunks} (\deducao ${\approx}1{,}2$~MiB vs 128~MB \parencite{mongodb_sharding_choose}) nem monotonia, prefixo de \texttt{chave\_unica} (exigido p/ unicidade global, excluindo \ing{hashed} \parencite{mongodb_shardkey_hashed}), \ing{targeted} em P3/R1/\texttt{F1}; o \ing{scatter-gather} paraleliza P2 (23~s) e é mitigado na P1 por \texttt{flow\_item}. Em \texttt{mirror\_flows} escolhe-se \texttt{\{exporter\_code, importer\_code\}} (rejeitando \texttt{\{year\}}, \ing{hotspot} 2024).
 
 \begin{table}[!htb]
 \centering
-\caption{Perfil medido de candidatas a \ing{shard key} em \texttt{trade\_flows} (B2) e \texttt{mirror\_flows} (C) (\texttt{31\_perfil\_sharding.txt}).}
+\SingleSpacing
+\captionsetup{aboveskip=3pt,belowskip=3pt}
+\caption{Candidatas a \ing{shard key} medidas em \texttt{trade\_flows} (B2) e \texttt{mirror\_flows} (C) (script 31)}
 \label{tab:shard-keys}
 \scriptsize
-\renewcommand{\arraystretch}{1.12}
-\setlength{\tabcolsep}{3.5pt}
-\begin{tabular}{p{3.9cm} r r r r r c p{2.7cm}}
+\renewcommand{\arraystretch}{1.04}
+\setlength{\tabcolsep}{2.5pt}
+\begin{tabular}{@{} >{\raggedright\arraybackslash}p{5.55cm} r r r r r c >{\raggedright\arraybackslash}p{2.35cm} @{}}
 \hline\hline
-\textbf{Candidata} & \textbf{Card.} & \textbf{Med.} & \textbf{Máx. docs} & \textbf{Top-1} & \textbf{Card. 2024} & \textbf{Pref. ún.?} & \textbf{Decisão} \\
+\textbf{Candidata} & \textbf{Card.} & \textbf{Med.} & \textbf{Máx.} & \textbf{Top-1} & \textbf{C.~2024} & \textbf{Ún.?} & \textbf{Decisão} \\
 \hline
-\texttt{\{flow\}} (B2) & 2 & 1.659.837 & 1.742.699 & 52,50\% & 2 & Não & Rejeitada (\ing{jumbo}) \\
-\texttt{\{reporter\_code\}} (B2) & 195 & 11.240 & 80.024 & 2,41\% & 117 & Não & Rejeitada (unicidade) \\
-\texttt{\{partner\_code, flow\}} (B2) & 439 & 4.816 & 49.244 & 1,48\% & 396 & Sim & Preterida (card. baixa) \\
-\texttt{\{flow, item\_code\}} (B2) & 1.107 & 2.453 & 19.899 & 0,60\% & 1.031 & Não & Rejeitada (unicidade) \\
+\texttt{\{flow\}} (B2) & 2 & 1.659.837 & 1.742.699 & 52,50\% & 2 & Não & Rejeit. (\ing{jumbo}) \\
+\texttt{\{reporter\_code\}} (B2) & 195 & 11.240 & 80.024 & 2,41\% & 117 & Não & Rejeit. (unicid.) \\
+\texttt{\{partner\_code, flow\}} (B2) & 439 & 4.816 & 49.244 & 1,48\% & 396 & Sim & Preter. (card.) \\
+\texttt{\{flow, item\_code\}} (B2) & 1.107 & 2.453 & 19.899 & 0,60\% & 1.031 & Não & Rejeit. (unicid.) \\
 \textbf{\texttt{\{partner\_code, flow, reporter\_code\}}} & \textbf{58.215} & \textbf{17} & \textbf{458} & \textbf{0,01\%} & \textbf{27.956} & \textbf{Sim} & \textbf{Escolhida (D15)} \\
 \hline
-\texttt{\{year\}} (C, Fase~2) & 39 & 499.354 & 788.138 & 4,21\% & \textbf{1} & Não & Rejeitada (\ing{hotspot}) \\
-\textbf{\texttt{\{exporter\_code, importer\_code\}}} (C) & \textbf{34.495} & \textbf{51} & \textbf{15.490} & \textbf{0,08\%} & \textbf{19.295} & \textbf{Sim} & \textbf{Escolhida (Fase~2)} \\
+\texttt{\{year\}} (C, Fase~2) & 39 & 499.354 & 788.138 & 4,21\% & \textbf{1} & Não & Rejeit. (\ing{hotspot}) \\
+\textbf{\texttt{\{exporter\_code, importer\_code\}}} (C) & \textbf{34.495} & \textbf{51} & \textbf{15.490} & \textbf{0,08\%} & \textbf{19.295} & \textbf{Sim} & \textbf{Escolhida (F2)} \\
 \hline
 \end{tabular}
 \end{table}
 
-Em \texttt{trade\_flows}, escolhe-se a chave composta em intervalo \textbf{\texttt{\{partner\_code: 1, flow: 1, reporter\_code: 1\}}}: (1)~elimina \ing{jumbo chunks} (58.215 chaves; máx. 458 docs = 0,0138\% e 14.717 anos, dedução ${\approx}1{,}2$~MiB BSON face ao \ing{chunk} de 128~MB \parencite{mongodb_sharding_choose}); (2)~não é monotónica (2024 distribui-se por 27.956 chaves); (3)~é \textbf{prefixo exato de \texttt{chave\_unica}}, requisito obrigatório no MongoDB para unicidade global em coleções \ing{sharded} sem criar índices extras (rejeitando \texttt{\_id:\,"hashed"} e variantes \ing{hashed} compostas, pois índices \ing{hashed} não admitem restrição \texttt{unique} \parencite{mongodb_shardkey_hashed}); e (4)~torna \ing{targeted} a P3 (\texttt{partner\_code=185, flow="Import"}), o CRUD R1 e 100\% dos \ing{upserts} \texttt{F1}, preservando localidade bilateral de produtos face à chave de 4 campos. O compromisso aceite é o \ing{scatter-gather} em P1 e P2 — favorável na P2 (paraleliza a agregação de 23~s entre \ing{shards}) e mitigado na P1 pelo índice local \texttt{flow\_item}. Em \texttt{mirror\_flows} (Fase~2), rejeita-se \texttt{\{year\}} (100\% dos 718.345 docs de 2024 num único \ing{shard}: \texttt{Card. 2024 = 1}) em favor de \texttt{\{exporter\_code: 1, importer\_code: 1\}}.
-
-\section{Consistência: \ing{Write/Read Concern} e síntese CAP / PACELC}
-\label{sec:cap-concerns}
-
-Sob partição de rede (P), o \ing{replica set} \texttt{P-S-S} posiciona-se como \textbf{CP} no teorema CAP \parencite{gilbert2002_cap,mongodb_elections_psa,mongodb_read_isolation}: apenas o lado maioritário ($\ge 2$ votos) elege \ing{Primary} e aceita escritas, evitando \ing{split-brain}. Contudo, a garantia efetiva depende das opções do cliente: \texttt{w:1} com \texttt{readConcern:"local"} e \texttt{secondaryPreferred} degradaria para leituras \ing{stale} e \ing{rollbacks}. No modelo \textbf{PACELC} \parencite{abadi2012_pacelc}, adotamos \textbf{PC} em partição e, em operação normal (\textbf{E}), \textbf{EC} nas cargas/verificações e \textbf{EL} em leituras analíticas descarregadas nos \ing{Secondaries} (Tabela~\ref{tab:rw-concerns}).
+\textbf{Consistência, CAP/PACELC e síntese (T4.4, D16).} Sob partição (P), \texttt{P-S-S} é \textbf{CP}: só a maioria ($\ge 2$) elege \ing{Primary} e escreve, sem \ing{split-brain} \parencite{mongodb_read_isolation}. Em \textbf{PACELC} \parencite{abadi2012_pacelc}, aplica-se \textbf{PC/EC} em cargas/verificações e \textbf{PC/EL} em secundários (Tabela~\ref{tab:rw-concerns}), rejeitando \texttt{w:1} (\ing{rollback} \parencite{mongodb_writeconcern}), \texttt{linearizable} e \texttt{"local"} \parencite{mongodb_readconcern}. \textbf{Síntese:} CP e BASE operam em camadas distintas — \textbf{CP na replicação} (\texttt{P-S-S} + \texttt{majority}) e \textbf{BASE aplicacional/derivada} (lotes \texttt{F1}, \ing{Change Streams} e \texttt{loads.finished\_at}).
 
 \begin{table}[!htb]
 \centering
-\caption{Configuração de \ing{writeConcern}, \ing{readConcern} e \ing{readPreference} por perfil de operação (T4.4, D16).}
+\SingleSpacing
+\captionsetup{aboveskip=3pt,belowskip=3pt}
+\caption{Perfis de \ing{writeConcern}, \ing{readConcern} e \ing{readPreference} (T4.4, D16)}
 \label{tab:rw-concerns}
 \scriptsize
-\renewcommand{\arraystretch}{1.12}
-\setlength{\tabcolsep}{3.5pt}
-\begin{tabular}{p{3.6cm} p{2.7cm} p{1.9cm} p{2.3cm} p{3.5cm}}
+\renewcommand{\arraystretch}{1.04}
+\setlength{\tabcolsep}{2.5pt}
+\begin{tabular}{@{} >{\raggedright\arraybackslash}p{2.95cm} >{\raggedright\arraybackslash}p{3.05cm} >{\raggedright\arraybackslash}p{1.65cm} >{\raggedright\arraybackslash}p{2.15cm} >{\raggedright\arraybackslash}p{4.30cm} @{}}
 \hline\hline
 \textbf{Perfil de operação} & \texttt{writeConcern} & \texttt{readConcern} & \texttt{readPreference} & \textbf{Justificação (CAP / domínio)} \\
 \hline
-\texttt{loads} e referências & \texttt{w:"majority", j:true} & --- & \texttt{primary} & Impede perda/rollback de \texttt{finished\_at} \\
+\texttt{loads} e referências & \texttt{w:"majority", j:true} & --- & \texttt{primary} & Impede perda/\ing{rollback} de \texttt{finished\_at} \\
 Lotes \texttt{23\_carregar.py} & \texttt{w:"majority", j:true} & --- & \texttt{primary} & Carga anual; evita \ing{rollback} pós-\ing{failover} \\
 Verificações pós-carga & --- & \texttt{"majority"} & \texttt{primary} & Valida apenas estado durável (sem \ing{lag}) \\
-Consultas P1--P3 / dump & --- & \texttt{"majority"} & \texttt{secondaryPref.} & Lê \ing{majority-commit point}; poupa \ing{Primary} \\
+Consultas P1--P3 / dump & --- & \texttt{"majority"} & \texttt{secondaryPref.} & Lê \ing{majority-commit}; poupa \ing{Primary} \\
 Agregação em carga (opc.) & --- & \texttt{"snapshot"} & \texttt{secondaryPref.} & Retrato pontual sem mistura entre lotes \\
 \hline
 \end{tabular}
 \end{table}
-
-Rejeitou-se \texttt{w:1} (risco de \ing{rollback} após \ing{failover}; na Fase~2 mede-se \texttt{w:1} vs \texttt{w:"majority"} no \ing{replay} da D2 \parencite{mongodb_writeconcern}), \texttt{readConcern:"linearizable"} (quórum no \ing{Primary} a cada leitura, latência injustificada para análise anual) e preteriu-se \texttt{"local"} (suscetível a \ing{rollback}) \parencite{mongodb_readconcern}.
-
-\textbf{Síntese CAP + BASE em duas camadas.} Não existe contradição entre classificar a arquitetura como CP e BASE porque operam em níveis distintos: na \textbf{camada de replicação} (\texttt{P-S-S} + \texttt{majority} + atomicidade por documento), prioriza-se \textbf{CP} para garantir durabilidade e ausência de \ing{split-brain}; na \textbf{camada aplicacional e derivada} (lotes anuais em \texttt{trade\_flows} e regeneração assíncrona de \texttt{mirror\_flows} via \ing{Change Streams}), aceita-se deliberadamente \textbf{BASE}, trocando frescura momentânea por disponibilidade e desempenho analítico com convergência auditável em \texttt{loads.finished\_at}.
