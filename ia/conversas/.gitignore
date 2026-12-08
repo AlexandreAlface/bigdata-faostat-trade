@@ -1,0 +1,4 @@
+# Conversas exportadas com /export: ficam só no disco de cada membro, fora do Git
+# (AlexandreAlface, 2026-12-08: "retira do main ia/conversas"). O resumo de cada sessão está em ia/REGISTO_USO_IA.md.
+*
+!.gitignore

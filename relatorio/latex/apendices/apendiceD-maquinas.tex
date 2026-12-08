@@ -1,0 +1,40 @@
+\chapter{Máquinas usadas nas medições}
+\label{ap:maquinas}
+
+% Não conta para as 20 páginas. T6.1 (#31), AlexandreAlface, 2026-12-08: "introduzir as máquinas, RAM e CPU, o
+% hardware principal que faz diferença, em apêndice"; o texto diz sempre "portátil com N GB de RAM" e remete para aqui.
+% Fontes: resultados/34_maquinas.txt (script 34, portátil com 32 GB de RAM); cabeçalhos de
+% 23_carregar_faostat_trade_mppc-dev.txt e 29_desempenho_faostat_trade_mppc-dev.txt (portátil com 8 GB de RAM).
+% O processador do portátil com 8 GB de RAM foi indicado pelo grupo (AlexandreAlface, 2026-12-08), não medido;
+% para o medir: .venv/bin/python analises/34_maquinas.py --sufixo _mppc-dev (corre em Windows).
+
+Todos os tempos do relatório foram medidos em dois portáteis, um de cada membro do grupo
+(Tabela~\ref{tab:maquinas}). Nos dois, a cache do WiredTiger, onde o MongoDB mantém os dados em uso, ficou no valor
+por omissão: metade da RAM depois de descontar 1~GB \parencite{mongodb_wiredtiger}. Os resultados do portátil com
+8~GB de RAM estão nos ficheiros de \texttt{resultados/} que acabam em \texttt{\_mppc-dev}.
+\deducao a RAM e o processador são o que mais distingue as duas máquinas; com estas medições não se consegue separar o
+efeito de um e do outro nos tempos.
+
+\begin{table}[!htb]
+\centering
+\caption{As duas máquinas usadas nas medições}
+\label{tab:maquinas}
+{\small
+\begin{tabular}{@{}l >{\raggedright\arraybackslash}p{4.6cm} >{\raggedright\arraybackslash}p{4.6cm}@{}}
+\hline\hline
+ & \textbf{Portátil com 32~GB de RAM} & \textbf{Portátil com 8~GB de RAM} \\
+\hline
+Processador (CPU) & Intel Core i7-13650HX & Intel Core i7-9750H \\
+Threads (CPUs lógicos) & 20 & 12 \\
+RAM visível ao sistema & 31.784~MiB (31,04~GiB) & 8.111~MiB (7,92~GiB) \\
+Cache do WiredTiger & 15.380~MiB & 3.543~MiB \\
+Sistema operativo & Linux (Fedora) & Windows 11 \\
+MongoDB & 8.0.38, num contentor & 8.0.23, no Windows \\
+Python & 3.15.2 & 3.12.10 \\
+\hline
+\end{tabular}}
+
+\smallskip
+{\footnotesize Fonte: script 34 (\texttt{34\_maquinas.txt}); para o portátil com 8~GB de RAM, o cabeçalho dos
+scripts 23 e 29 (\texttt{23\_carregar\_faostat\_trade\_mppc-dev.txt}, \texttt{29\_desempenho\_faostat\_trade\_mppc-dev.txt}).}
+\end{table}

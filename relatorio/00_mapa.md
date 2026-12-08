@@ -77,6 +77,13 @@ cap. 1 = 12, cap. 2 = 13–17, cap. 3 = 18–19, cap. 4 = 20–25, cap. 5 = 26�
 listagem das consultas C2/C4/C8 foi para o Apêndice A e a dedução sobre a C1/C9 ficou só no cap. 6. Folga medida na
 última página: cap. 4 ~9 linhas, cap. 6 ~8, cap. 5 ~3; os caps. 1, 2, 3 e 7 estão cheios (uma linha a mais passa para 21).
 
+**Revisão do PDF (2026-12-08, AlexandreAlface):** RAM dita em cada menção a uma máquina; Apêndice D novo (as duas máquinas);
+Tabela 1 fixa depois do parágrafo "Porque não os outros modelos". Corpo continua em **20 páginas** (12–31; mesmas páginas por
+capítulo), mas a última página do cap. 4 (pág. 25) ficou **cheia**: dois cortes de palavras para a última linha não passar
+para a pág. 26.
+
+Apêndice D (não conta; AlexandreAlface 2026-12-08): as duas máquinas usadas nas medições, com processador, threads, RAM,
+cache do WiredTiger, SO e versões (`apendices/apendiceD-maquinas.tex`; script 34).
 Apêndice C (não conta; T6.2, AlexandreAlface 2026-12-07): tabelas das decisões D0–D16 e das tarefas Tx.y com a Issue, quem
 e o estado (`apendices/apendiceC-decisoes-tarefas.tex`); o cap. 1 tem um parágrafo de convenções (Dn, Tx.y, #n, script NN)
 que remete para ele. Estado das tarefas a 2026-12-07: atualizar antes da entrega.

@@ -36,7 +36,7 @@ gh pr create --fill                         # usa o modelo .github/pull_request_
 - [ ] Fontes novas em `docs/fontes/REFERENCIAS.md` (URL, data de acesso, estado)
 - [ ] Linha da sessão em `ia/REGISTO_USO_IA.md` com **quem** (coluna "Quem")
 - [ ] `CONTEXTO.md` atualizado se há um facto medido novo ou algo posto de parte (o estado da tarefa fica na Issue)
-- [ ] Conversa exportada (`/export`) para `ia/conversas/` se a sessão terminou
+- [ ] Conversa exportada (`/export`) para `ia/conversas/` se a sessão terminou (fica só no disco: `ia/conversas/` está fora do Git desde 2026-12-08; não entra no commit)
 
 ## Ficheiros partilhados (onde os conflitos acontecem)
 
@@ -53,3 +53,6 @@ gh pr create --fill                         # usa o modelo .github/pull_request_
 ## Conversas exportadas
 
 `ia/conversas/AAAA-MM-DD_<ID-tarefa>_<github-user>_<tema>.md` — ex.: `2026-12-02_T3.1_mppc-dev_fichas.md`.
+Desde 2026-12-08 (AlexandreAlface) a pasta está fora do Git (`ia/conversas/.gitignore`): cada membro guarda as suas no
+disco; as que já tinham entrado continuam no histórico (último commit com elas: `8dbeedc`). O resumo de cada sessão
+continua em `ia/REGISTO_USO_IA.md`.

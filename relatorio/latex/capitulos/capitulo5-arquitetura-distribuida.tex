@@ -33,7 +33,7 @@ o único secundário falhar, as escritas com \texttt{w:"majority"} ficam bloquea
 carga vão ao Primary; as consultas P1--P3 (a P2 demora cerca de 23~s), o \texttt{mongodump} e os Change Streams vão de
 preferência aos secundários (\texttt{secondaryPreferred}) \parencite{mongodb_readpref_oplog}. Dedução: três réplicas
 ocupam cerca de 1,8~GiB, mais o \texttt{oplog} de cada servidor (por omissão, 5\% do disco livre, entre 990~MB e
-50~GB), por isso na máquina de 8~GB é preciso limitar a cache de cada servidor (\texttt{--wiredTigerCacheSizeGB}).
+50~GB), por isso no portátil com 8~GB de RAM é preciso limitar a cache de cada servidor (\texttt{--wiredTigerCacheSizeGB}).
 
 \begin{figure}[!htb]
 \centering
@@ -45,7 +45,7 @@ ocupam cerca de 1,8~GiB, mais o \texttt{oplog} de cada servidor (por omissão, 5
 \end{figure}
 
 \textbf{Particionamento: sharding (T4.3, D15).} Com 607,3~MiB (mais 1,7\% em 2024), a \texttt{trade\_flows} cabe na
-cache de 3.543~MiB da máquina de 8~GB, por isso o sharding fica preparado para a Fase~2
+cache de 3.543~MiB do portátil com 8~GB de RAM, por isso o sharding fica preparado para a Fase~2
 (Figura~\ref{fig:arq-distribuida}b); as coleções de referência, com menos de 0,2~MiB, não se dividem. O script 31
 mediu as chaves candidatas nos próprios documentos (Tabela~\ref{tab:shard-keys}), em vez de as estimar pelas linhas do
 Parquet, onde o declarante com mais linhas tem 833 vezes mais do que o com menos. Escolhemos a chave

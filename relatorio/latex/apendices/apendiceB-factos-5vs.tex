@@ -31,10 +31,10 @@ CSV $\rightarrow$ Parquet (zstd) & 7,91 GiB $\rightarrow$ 404,0 MiB (20,0$\times
 Linhas (declarantes) em 1986 e em 2023 & 424.770 (87) e 2.202.832 (152) & \path{02_por_ano.csv} \\
 B2: documentos; BSON; disco (zstd) + índices & 3.319.673; 2.249,8 MiB; 446,8 + 160,6 MiB & \path{26_indices_faostat_trade_inventario.txt} \\
 B2 depois de chegar 2024 (ano incompleto) & +78,5 MiB de BSON (+3,6\%) & \path{23_carregar_faostat_trade.txt}, \path{32_factos_5vs.txt} \\
-Máquina de 8 GB: RAM; cache do WiredTiger & 7,92 GiB (8.111 MiB); 3.543 MiB & \path{23_carregar_faostat_trade_mppc-dev.txt} \\
+Portátil com 8 GB de RAM: RAM; cache do WiredTiger & 7,92 GiB (8.111 MiB); 3.543 MiB & \path{23_carregar_faostat_trade_mppc-dev.txt} \\
 Dados (BSON) + índices face a essa cache & 2.410,4 MiB = 68,0\% & \path{32_factos_5vs.txt} \\
-CSV face à RAM da máquina de 8 GB & 7,91 de 7,92 GiB & \path{32_factos_5vs.txt} \\
-Preparação do B2 (DuckDB a 4 GB): aqui; 8 GB & 21,3 s; 317,8 s & \path{22_preparar_b2_todos.txt}, \path{22_preparar_b2_todos_mppc-dev.txt} \\
+CSV face à RAM do portátil com 8 GB de RAM & 7,91 de 7,92 GiB & \path{32_factos_5vs.txt} \\
+Preparação do B2 (DuckDB a 4 GB): portátil com 32 GB de RAM; com 8 GB de RAM & 21,3 s; 317,8 s & \path{22_preparar_b2_todos.txt}, \path{22_preparar_b2_todos_mppc-dev.txt} \\
 Preparação com o DuckDB a 3 GB / 2 GB & passa / falha por falta de memória & \path{22_margem_memoria.txt} \\
 Agrupar as linhas em Python (alternativa) & pico de 5.333 MiB & \path{21_preparacao_memoria.txt} \\
 \multicolumn{3}{@{}l}{\textbf{Variedade}} \\
@@ -47,7 +47,7 @@ Fluxos (exportador, importador, produto, ano) com os dois lados declarados & 40,
 \multicolumn{3}{@{}l}{\textbf{Velocidade}} \\
 Declarantes em 2023 / 2024 & 152 / 117 & \path{02_por_ano.csv} \\
 Chegada de 2024 sobre 1986--2023: documentos tocados; criados; alterados & 996.310 (30,0\% da base); 55.294; 941.016 & \path{15_ingestao_incremental.txt}, \path{23_carregar_faostat_trade.txt}, \path{32_factos_5vs.txt} \\
-Carga de 2024 (zstd): aqui / 8 GB & 277,0 / 539,0 s & \path{23_carregar_faostat_trade.txt}, \path{23_carregar_faostat_trade_mppc-dev.txt} \\
+Carga de 2024 (zstd): portátil com 32 / 8 GB de RAM & 277,0 / 539,0 s & \path{23_carregar_faostat_trade.txt}, \path{23_carregar_faostat_trade_mppc-dev.txt} \\
 Medidas escritas em 2024 = linhas de 2024 do Parquet & 1.980.956 = 1.980.956 & \path{23_carregar_faostat_trade.txt} \\
 Escrita F1 de 2024 (mediana de 3) vs inserir a base inteira numa coleção vazia (snappy) & 140,6 vs 116,7 s; total 283,7 vs 358,6 s & \path{23_carregar_t39_medicao_*.txt}, \path{23_carregar_faostat_trade_snappy.txt}, \path{23_carregar_t39_todos.txt}, \path{32_factos_5vs.txt} \\
 Mesma carga duas vezes (amostra de 1\%): F1 / \texttt{\$push} & 0 modificados / 9.973 documentos com 2024 repetido & \path{20_factos_preparacao.txt} \\
@@ -69,5 +69,5 @@ Exportadores de azeite, 2000--2005 e 2018--2023 & 112 e 147 & \path{28_consultas
 Declarantes de Import da Rússia em 2021 / 2022 / 2023 & 150 / 145 / 138 & \path{28_consultas_faostat_trade.txt} \\
 \end{longtable}
 }
-Nota: MiB e GiB são potências de 2. ``Aqui'': máquina com 32 GB de RAM e 20 CPUs; ``8 GB'': máquina do
-outro membro do grupo (Windows; valores reportados por ele). Tempos indicativos (uma corrida, salvo indicação).
+Nota: MiB e GiB são potências de 2. As duas máquinas (portáteis com 32 e com 8 GB de RAM) estão descritas no
+Apêndice~\ref{ap:maquinas}; os valores do portátil com 8 GB de RAM foram medidos pelo outro membro do grupo. Tempos indicativos (uma corrida, salvo indicação).

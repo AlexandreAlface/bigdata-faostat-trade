@@ -23,12 +23,13 @@ declarar (87 contra 152) e cada um declara mais fluxos. Na base MongoDB, as linh
 documentos (Capítulo~\ref{cap:impl}), que ocupam 2.249,8~MiB em BSON, 446,8~MiB no disco e mais 160,6~MiB de
 índices. O ano de 2024, ainda incompleto, acrescentou 78,5~MiB.
 
-Para os padrões de hoje, este volume cabe num portátil. O que o torna exigente é a máquina mais fraca do grupo, com
-8~GB de RAM, e foi para ela que se desenhou cada passo pesado. O CSV é quase tão grande como a memória dessa máquina
+Para os padrões de hoje, este volume cabe num portátil. O que o torna exigente é a máquina mais fraca do grupo, um
+portátil com 8~GB de RAM, e foi para ela que se desenhou cada passo pesado (as duas máquinas usadas nas medições
+estão no Apêndice~\ref{ap:maquinas}). O CSV é quase tão grande como a memória dessa máquina
 (7,91~GiB, para 7,92~GiB de RAM), e agrupar as linhas em Python chega a usar 5.333~MiB. O DuckDB faz o mesmo trabalho
-com um limite de memória: falha com 2~GB, passa com 3~GB e, com 4~GB, demora 317,8~s nessa máquina, contra 21,3~s numa
-de 32~GB. Na base, os dados (descomprimidos, como ficam em memória \parencite{mongodb_wiredtiger}) e os índices ocupam
-68\% da cache do WiredTiger, o motor de armazenamento do MongoDB, nessa máquina.
+com um limite de memória: falha com 2~GB, passa com 3~GB e, com 4~GB, demora 317,8~s nesse portátil, contra 21,3~s no
+portátil com 32~GB de RAM. Na base, os dados (descomprimidos, como ficam em memória \parencite{mongodb_wiredtiger}) e os índices ocupam
+68\% da cache do WiredTiger, o motor de armazenamento do MongoDB, no portátil com 8~GB de RAM.
 \deducao o Volume obriga a nunca carregar os dados todos de uma vez para a memória, mas ainda não obriga a
 distribuí-los por várias máquinas.
 
@@ -67,13 +68,13 @@ carga correr outra vez, só verifica e não escreve nada; se for interrompida, c
 de vir num release completo, é marcado como retirado, mas não é apagado (soft delete).
 
 \textbf{O que foi medido.} A chegada de 2024 mexeu em 996.310 documentos (30,0\% da base): criou 55.294 e alterou
-941.016, em 277,0~s (539,0~s na máquina de 8~GB), e as medidas escritas são iguais às linhas de 2024 do Parquet. Numa
+941.016, em 277,0~s no portátil com 32~GB de RAM (539,0~s no de 8~GB de RAM), e as medidas escritas são iguais às linhas de 2024 do Parquet. Numa
 amostra de 1\%, correr a F1 duas vezes não mudou nada na segunda vez; com um simples \texttt{\$push}, 9.973 documentos
 ficaram com 2024 em duplicado. Com o cliente parado ou o servidor desligado a meio da carga, a nova corrida criou só
 o que faltava, e as verificações bateram certo. O soft delete não tem nenhum caso real, porque só há um release, e
 foi demonstrado com uma ausência simulada (Capítulo~\ref{cap:impl}).
 
-\textbf{O que a medida não faz.} A escrita não é mais rápida: na mesma máquina, a F1 escreveu os 996.310 documentos de
+\textbf{O que a medida não faz.} A escrita não é mais rápida: no portátil com 32~GB de RAM, a F1 escreveu os 996.310 documentos de
 2024 em 140,6~s, mais do que inserir a base inteira numa coleção vazia (116,7~s), apesar de tratar só 30,0\% dos
 documentos. Contando as verificações, a carga de 2024 demorou menos do que recarregar tudo (283,7~s contra 358,6~s).
 A medida também não reduz o atraso da FAO, só o da ingestão. E a demonstração (primeiro 1986--2023, depois 2024) não
@@ -115,12 +116,12 @@ importações da Rússia em 2021, 145 em 2022 e 138 em 2023.
 Rússia. A Fase 1 entrega a base e as consultas que encontram os documentos de cada pergunta; as respostas, com
 agregações, ficam para a Fase 2.
 
-\section{Porque uma arquitetura Big Data}
+\section{Porquê uma arquitetura Big Data}
 \label{sec:arquitetura}
 
 A arquitetura implementada processa os dados em lote e tem cinco camadas (Figura~\ref{fig:arquitetura}): aquisição
 (os ficheiros da FAO e o seu sha256), armazenamento colunar (Parquet), preparação (DuckDB), serviço (MongoDB) e
-consumo (CRUD e consultas). Cada camada responde a um dos Vs. O \textbf{Volume}, medido na máquina de 8~GB, impede
+consumo (CRUD e consultas). Cada camada responde a um dos Vs. O \textbf{Volume}, medido no portátil com 8~GB de RAM, impede
 ler o CSV para a memória, por isso o trabalho pesado é feito pelo DuckDB com um limite de memória fixo (4~GB; passa
 com 3) e o Python só coordena os passos. A \textbf{Velocidade} pede a carga incremental e repetível da
 Secção~\ref{sec:velocidade}. A \textbf{Veracidade} pede que a origem de cada número se mantenha (sha256 dos ficheiros,

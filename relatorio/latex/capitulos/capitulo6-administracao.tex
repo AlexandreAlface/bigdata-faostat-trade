@@ -14,7 +14,7 @@ coleção usa o zstd (D11). A base real ocupa mais do que isto: 446,8~MiB de dad
 contra 308,0 e 113,7~MiB numa cópia restaurada de um \texttt{mongodump} (script 30). A diferença é espaço livre dentro
 do ficheiro, que o MongoDB volta a usar (145,9~MiB livres; em uso estão 300,9), e índices criados antes dos dados
 (script 26). \deducao a carga de 2024 reescreveu 941.016 documentos, agora maiores, e o espaço que ocupavam ficou
-livre sem o ficheiro encolher. Não compactamos a base agora (proposta do tutor, confirmada pelo grupo): o disco tem
+livre sem o ficheiro encolher. Não compactamos a base agora: o disco tem
 folga, e um restauro já a deixa compacta.
 
 \textbf{A mesma consulta com e sem índice} (script 29; Tabela~\ref{tab:comsem}). Para ver se um índice ajuda, cada
@@ -31,12 +31,12 @@ sempre a coleção inteira, porque não há índice nos anos (Secção~\ref{sec:
 
 \begin{table}[!htb]
 \centering
-\caption{A mesma consulta com o plano escolhido e com o \texttt{COLLSCAN} forçado (ms, mediana de 5, cache quente)}
+\caption{A mesma consulta com o plano escolhido e com o \texttt{COLLSCAN} forçado, nos dois portáteis (ms, mediana de 5, cache quente)}
 \label{tab:comsem}
 {\small
 \begin{tabular}{@{}l l r r r r r@{}}
 \hline\hline
- & Plano escolhido & Examinados & \multicolumn{2}{c}{Esta máquina} & \multicolumn{2}{c}{8~GB} \\
+ & Plano escolhido & Examinados & \multicolumn{2}{c}{32~GB de RAM} & \multicolumn{2}{c}{8~GB de RAM} \\
  & & & escolhido & \texttt{COLLSCAN} & escolhido & \texttt{COLLSCAN} \\
 \hline
 C4 & \texttt{IXSCAN(flow\_item)} & 6.074 & 16 & 2.280 & 23 & 3.891 \\
@@ -55,12 +55,12 @@ para outra base do mesmo servidor e 95,6~s para um contentor novo, criado pelo \
 nos dois casos, a impressão digital de cada coleção (\texttt{dbHash}) saiu igual à da origem. Há, portanto, dois
 caminhos medidos para recuperar a base: restaurar a cópia (cerca de 95~s) ou recarregar a partir do Parquet
 (613,4~s). A política proposta é fazer um \texttt{mongodump --gzip} depois de cada carga terminada e guardá-lo fora
-desta máquina, ficando o release da FAO como segundo caminho (proposta do tutor, confirmada pelo grupo). Para
+da máquina onde corre o MongoDB, ficando o release da FAO como segundo caminho. Para
 acompanhar o servidor usámos o \texttt{serverStatus}, o \texttt{\$currentOp}, o \texttt{\$collStats} e o
 \texttt{dbStats}; o registo das consultas (profiler) estava desligado e só foi ligado numa cópia.
 
 \textbf{Escalabilidade.} A preparação, as cargas, o CRUD, as consultas e a Tabela~\ref{tab:comsem} repetiram-se na
-máquina mais fraca do grupo, com 8~GB de RAM, onde os dados e os índices ocupam 68\% da cache do motor de
+máquina mais fraca do grupo, o portátil com 8~GB de RAM (Apêndice~\ref{ap:maquinas}), onde os dados e os índices ocupam 68\% da cache do motor de
 armazenamento (WiredTiger, 3.543~MiB). Lá, as cargas demoram entre 1,86 e 1,95 vezes mais (Tabela~\ref{tab:cargas})
 e as consultas entre 1,4 e 1,9 vezes mais, sem mudarem de plano. A replicação e o sharding, para quando os dados
 deixarem de caber numa só máquina, estão no Capítulo~\ref{cap:cap}.

@@ -11,7 +11,7 @@
 | `COLABORACAO.md` | Como os dois membros trabalham: Issues, uma branch por tarefa, PRs revistos pelo outro, checklist |
 | `docs/enunciado/` | Enunciado da UC |
 | `docs/fontes/` | Documentação e fontes citáveis (FAO, MongoDB, artigos) |
-| `ia/` | Prompts e exportações das conversas com IA (Declaração de Uso de IA, regras 1 e 6) |
+| `ia/` | Prompt e registo do uso de IA (Declaração de Uso de IA, regras 1 e 6); as conversas exportadas ficam só no disco (`ia/conversas/` fora do Git desde 2026-12-08) |
 | `dados/brutos/` | Ficheiros originais da FAO — **não alterar** |
 | `dados/brutos/zips-originais/` | Zips descarregados da FAOSTAT (release de 23/12/2025; ficheiros com data de 18/12/2025) |
 | `dados/processados/` | Dados derivados (ex.: `tm_long.parquet`), sempre regeneráveis por um script de `analises/` |
@@ -71,7 +71,7 @@ Todos os comandos correm a partir da raiz do projeto. Os dados não estão no Gi
 - Só se reportam números que saíram de um script em `analises/`; deduções marcadas como "dedução:".
 - Cada decisão (com alternativas e porquê) vai para `DECISOES.md`; nunca se apaga, acrescenta-se a revisão.
 - Cada fonte consultada (incluindo web, com data de acesso) vai para `docs/fontes/REFERENCIAS.md`; só se cita no relatório com estado "verificada".
-- Uso de IA: `ia/REGISTO_USO_IA.md`; no fim de cada sessão exportar a conversa (`/export`) para `ia/conversas/`.
+- Uso de IA: `ia/REGISTO_USO_IA.md`; no fim de cada sessão exportar a conversa (`/export`) para `ia/conversas/` (fica só no disco: `ia/conversas/` está fora do Git desde 2026-12-08).
 - Correr os scripts com o Python da venv: `.venv/bin/python analises/NN_nome.py`
 
 ## Ordem de execução
@@ -110,3 +110,4 @@ Todos os comandos correm a partir da raiz do projeto. Os dados não estão no Gi
 32. `analises/31_perfil_sharding.py` — **T4.3, perfil de candidatas a *shard key* (D15)**: mede a partir de `dados/processados/tm_long.parquet` (DuckDB, `DUCKDB_MEMORY_LIMIT`, omissão `4GB`, só leitura) a cardinalidade, o enviesamento (mín., mediana, p95, máx., quota top-1/top-5) e a dispersão na carga anual de `2024` para 9 candidatas em `trade_flows` (B2) e 7 candidatas em `mirror_flows` (C), conferindo todos os totais contra os scripts 12, 13, 15, 18, 22, 23, 26 e 28 → `resultados/31_perfil_sharding.txt` (~20 s).
 33. `analises/32_factos_5vs.py` — **T1.1–T1.6, capítulo 2 (5 Vs)**: não mede nada de novo; junta os números que o capítulo 2 cita a partir das saídas gravadas (01, 02, 03, 12, 15, 16, 21, 22, 23, 26) e faz as contas derivadas (MiB/GiB, rácios entre as duas máquinas, medianas das cargas repetidas, carga incremental de 2024 vs recarga de tudo, percentagens); confere os números que aparecem em mais de um ficheiro e reconta no Parquet as linhas e os declarantes por ano → `resultados/32_factos_5vs.txt` (< 1 s; código 1 se uma conferência falhar). `DUCKDB_MEMORY_LIMIT` (omissão 4GB). Os números 30 e 31 são dos PRs #56 (T5.2) e #58 (mppc-dev).
 34. `analises/33_exemplo_apresentacao.py` — **T6.4, apresentação**: não mede nada de novo sobre a base; tira do `tm_long.parquet` (DuckDB, `DUCKDB_MEMORY_LIMIT`, omissão `4GB`) as linhas reais de um fluxo (Portugal → Espanha, azeite, Export: as 16 colunas de 2023 e 2024 e o fluxo inteiro, 78 linhas em 39 anos) e as linhas por unidade e por flag de todo o conjunto, para os slides "Os dados", "Unidades e flags" e "Das linhas da FAO aos documentos"; confere com os scripts 01, 02, 10 e 27 → `resultados/33_exemplo_apresentacao.txt` (~5 s; código 1 se uma conferência falhar).
+35. `analises/34_maquinas.py` — **T6.1, Apêndice D do relatório**: não mede nada sobre a base; grava a ficha da máquina onde corre (processador, núcleos e threads, RAM, tipo de máquina pelo chassis SMBIOS, sistema operativo, Python) e, se o MongoDB responder, o `hostInfo` e a cache do WiredTiger; só lê. Corre em Linux e em Windows (`--sufixo _mppc-dev` na máquina do mppc-dev) → `resultados/34_maquinas<sufixo>.txt` (< 1 s).

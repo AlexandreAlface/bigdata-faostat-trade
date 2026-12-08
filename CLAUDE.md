@@ -38,7 +38,7 @@ Responde sempre em **português de Portugal**.
 
 - Atualizar `DECISOES.md`, `ia/REGISTO_USO_IA.md` e, se houver um facto medido novo ou algo posto de parte,
   `CONTEXTO.md`. Cada informação vive num só ficheiro: nos outros, apontar para lá em vez de copiar.
-- Lembrar o utilizador de fazer `/export` da conversa para `ia/conversas/`
+- Lembrar o utilizador de fazer `/export` da conversa para `ia/conversas/` (fica só no disco: a pasta está fora do Git)
   (só no fim da sessão, não a cada resposta);
   nome: `AAAA-MM-DD_<ID-tarefa>_<github-user>_<tema>.md`.
 

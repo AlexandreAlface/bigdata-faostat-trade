@@ -1,0 +1,17 @@
+T6.1 — ficha da máquina · 2026-12-08T17:07:19+00:00
+
+Máquina (sistema operativo)
+  Processador:           13th Gen Intel(R) Core(TM) i7-13650HX
+  Núcleos físicos:       14
+  CPUs lógicos (threads): 20
+  RAM total:             33.328.406.528 bytes = 31.784 MiB = 31,04 GiB
+  Tipo (chassis SMBIOS): 10 (Notebook) -> portátil
+  Sistema operativo:     Linux 7.3.4-300.fc45.x86_64 (Linux-7.3.4-300.fc45.x86_64-x86_64-with-glibc2.44)
+  Python:                3.15.2
+
+Servidor MongoDB (hostInfo e serverStatus)
+  Versão:                8.0.38
+  SO do servidor:        Ubuntu 24.04
+  RAM vista pelo servidor: 31.784 MiB
+  CPUs vistos pelo servidor: 20
+  Cache do WiredTiger:   15.380 MiB
