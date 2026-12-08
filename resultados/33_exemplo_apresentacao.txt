@@ -1,0 +1,111 @@
+# 33 — Exemplo real para a apresentação (T6.4)
+Parquet: dados/processados/tm_long.parquet · DuckDB memory_limit=4GB
+Fluxo: declarante 174, parceiro 203, produto 261, sentido Export
+
+== A. Linhas da FAO de 2023 e 2024 (16 colunas do CSV; Value = texto original)
+-- linha 1
+  Reporter Country Code        174
+  Reporter Country Code (M49)  '620
+  Reporter Countries           Portugal
+  Partner Country Code         203
+  Partner Country Code (M49)   '724
+  Partner Countries            Spain
+  Item Code                    261
+  Item Code (CPC)              '2167
+  Item                         Olive oil
+  Element Code                 5910
+  Element                      Export quantity
+  Year Code                    2023
+  Year                         2023
+  Unit                         t
+  Value                        94853.630000
+  Flag                         A
+-- linha 2
+  Reporter Country Code        174
+  Reporter Country Code (M49)  '620
+  Reporter Countries           Portugal
+  Partner Country Code         203
+  Partner Country Code (M49)   '724
+  Partner Countries            Spain
+  Item Code                    261
+  Item Code (CPC)              '2167
+  Item                         Olive oil
+  Element Code                 5922
+  Element                      Export value
+  Year Code                    2023
+  Year                         2023
+  Unit                         1000 USD
+  Value                        570335.000000
+  Flag                         A
+-- linha 3
+  Reporter Country Code        174
+  Reporter Country Code (M49)  '620
+  Reporter Countries           Portugal
+  Partner Country Code         203
+  Partner Country Code (M49)   '724
+  Partner Countries            Spain
+  Item Code                    261
+  Item Code (CPC)              '2167
+  Item                         Olive oil
+  Element Code                 5910
+  Element                      Export quantity
+  Year Code                    2024
+  Year                         2024
+  Unit                         t
+  Value                        128105.700000
+  Flag                         A
+-- linha 4
+  Reporter Country Code        174
+  Reporter Country Code (M49)  '620
+  Reporter Countries           Portugal
+  Partner Country Code         203
+  Partner Country Code (M49)   '724
+  Partner Countries            Spain
+  Item Code                    261
+  Item Code (CPC)              '2167
+  Item                         Olive oil
+  Element Code                 5922
+  Element                      Export value
+  Year Code                    2024
+  Year                         2024
+  Unit                         1000 USD
+  Value                        819843.000000
+  Flag                         A
+
+== B. O fluxo inteiro: quantas linhas da FAO viram 1 documento
+  linhas: 78 · anos distintos: 39 (1986–2024)
+  Export quantity  t         39 linhas
+  Export value     1000 USD  39 linhas
+  flag A: 78 linhas
+
+== C. Conferências (script 27, caso R1, e documento do relatório)
+  [ok] anos do fluxo (R1 do script 27): 39 (esperado 39)
+  [ok] 2024 Export value (mil USD): 819843.0 (esperado 819843.0)
+  [ok] 2024 Export quantity (t): 128105.7 (esperado 128105.7)
+  [ok] 2023 Export value (mil USD): 570335.0 (esperado 570335.0)
+  [ok] 2023 Export quantity (t): 94853.63 (esperado 94853.63)
+
+== D. Unidades e flags em todas as linhas (conferido com resultados/02_perfil.txt e 10_dicionario_dados.md)
+  linhas: 52410630
+  unidade 1000 USD     26313458 linhas   50.21%
+  unidade t            25792582 linhas   49.21%
+  unidade An             200590 linhas    0.38%
+  unidade 1000 An         97634 linhas    0.19%
+  unidade No               6366 linhas    0.01%
+  flag A     51748350 linhas   98.74%
+  flag E       336136 linhas    0.64%
+  flag I       185994 linhas    0.35%
+  flag X       140150 linhas    0.27%
+  [ok] linhas do Parquet (script 01): 52410630 (esperado 52410630)
+  [ok] soma das unidades = linhas: 52410630 (esperado 52410630)
+  [ok] flag A (02_perfil): 51748350 (esperado 51748350)
+  [ok] flag E (02_perfil): 336136 (esperado 336136)
+  [ok] flag I (02_perfil): 185994 (esperado 185994)
+  [ok] flag X (02_perfil): 140150 (esperado 140150)
+  [ok] 1000 USD (10: 13.255.349 + 13.058.109): 26313458 (esperado 26313458)
+  [ok] t (10: 12.992.700 + 12.799.882): 25792582 (esperado 25792582)
+  [ok] An (10: 96.543 + 104.047): 200590 (esperado 200590)
+  [ok] 1000 An (10: 43.776 + 53.858): 97634 (esperado 97634)
+  [ok] No (10: 3.357 + 3.009): 6366 (esperado 6366)
+
+Resultado: todas as conferências ok

@@ -4,12 +4,40 @@
 - **Duração obrigatória (Enunciado, Secção 1):** **15 minutos** de apresentação + **5 minutos** de discussão conduzida pelos colegas e pela docente (Prof.ª Isabel Sofia Sousa Brito).
 - **Slides autónomos (16:9, prontos para projetor e exportação PDF):** `relatorio/apresentacao/slides_fase1.html`
   - Abrir em qualquer navegador (Edge/Chrome/Firefox): setas `←`/`→` ou Espaço navegam; tecla **`N`** mostra/esconde as notas de orador; tecla **`T`** inicia/pausa o cronómetro de 15 min; **`Ctrl+P` → Guardar como PDF** (paisagem, margens = Nenhuma, gráficos de fundo ativos) gera o PDF de 12 diapositivos 16:9.
-- **Versão PowerPoint (AlexandreAlface com a IA, 2026-12-08):** `relatorio/apresentacao/apresentacao_fase1.pptx` — os mesmos 12 slides, tempos e oradores desta tabela; texto mais curto e em linguagem simples, números iguais aos do relatório e notas de orador em cada slide (o que dizer e quanto tempo).
+- **Versão PowerPoint (AlexandreAlface com a IA, 2026-12-08):** `relatorio/apresentacao/apresentacao_fase1.pptx` — **revista no mesmo dia** (branch `t6.4-apresentacao-revista-AlexandreAlface`): 20 slides com princípio, meio e fim (agenda, o trabalho e o que está feito, os dados com os campos, as unidades e as flags, os documentos a que chegámos, CRUD, conclusões e um slide de dúvidas comuns já respondidas); capa e fecho no estilo escuro com o logótipo da ESTIG (`relatorio/Imagens/estig_branco-01.png`); tempos e oradores na tabela 1 abaixo; notas de orador em cada slide (o que dizer e quanto tempo). A tabela e as notas da secção 2 são da versão HTML de 12 slides.
 - **Estado:** proposta elaborada por `mppc-dev` na branch `t6.4-apresentacao-mppc-dev`, para revisão e ajuste final com `AlexandreAlface` (incluindo confirmação da divisão de oradores e dos nomes completos na capa).
 
 ---
 
-## 1. Alinhamento de tempos e divisão sugerida (15 min = 7,5 min + 7,5 min)
+## 1. Tempos e oradores do PowerPoint (20 slides, 2026-12-08)
+
+Proposta da IA para AlexandreAlface confirmar com mppc-dev: quatro blocos (Alexandre 1–4 · Miguel 5–7 · Alexandre 8–13 ·
+Miguel 14–20), 7:10 + 7:00. O slide 18 (o que está feito) é de apoio: só se mostra se houver dúvidas (AlexandreAlface, 2026-12-08). As notas de cada slide têm ~2.170 palavras (≈ 14,5 min a 150 palavras por minuto).
+
+| # | Slide | Parte | Orador | Duração | Acumulado |
+|---:|---|---|---|---:|---:|
+| 1 | Capa | 1 Contexto e dados | Alexandre | 0:15 | 0:15 |
+| 2 | O que vamos apresentar | 1 Contexto e dados | Alexandre | 0:20 | 0:35 |
+| 3 | Os dados: o que diz cada linha da FAO | 1 Contexto e dados | Alexandre | 0:55 | 1:30 |
+| 4 | Unidades e flags: como ler cada número | 1 Contexto e dados | Alexandre | 0:40 | 2:10 |
+| 5 | As três perguntas que guiam o trabalho | 1 Contexto e dados | Miguel | 0:45 | 2:55 |
+| 6 | Os 5 Vs, medidos nos nossos dados | 1 Contexto e dados | Miguel | 1:05 | 4:00 |
+| 7 | Porque escolhemos uma base de documentos | 2 Modelo e implementação | Miguel | 1:00 | 5:00 |
+| 8 | Das linhas da FAO aos documentos | 2 Modelo e implementação | Alexandre | 0:50 | 5:50 |
+| 9 | Os documentos: o que guarda cada campo | 2 Modelo e implementação | Alexandre | 0:50 | 6:40 |
+| 10 | A medida para a Velocidade: carga anual incremental | 2 Modelo e implementação | Alexandre | 1:05 | 7:45 |
+| 11 | CRUD: criar, ler, atualizar e apagar | 2 Modelo e implementação | Alexandre | 0:50 | 8:35 |
+| 12 | Índices: quando ajudam e quando atrapalham | 2 Modelo e implementação | Alexandre | 0:55 | 9:30 |
+| 13 | Cópias de segurança e o portátil de 8 GB de RAM | 2 Modelo e implementação | Alexandre | 0:30 | 10:00 |
+| 14 | Ler durante a carga: BASE e replica set | 3 Arquitetura distribuída | Miguel | 1:05 | 11:05 |
+| 15 | Sharding: escolher a chave com dados medidos | 3 Arquitetura distribuída | Miguel | 1:05 | 12:10 |
+| 16 | CAP e BASE não se contradizem | 3 Arquitetura distribuída | Miguel | 0:50 | 13:00 |
+| 17 | Conclusões | 4 Conclusões | Miguel | 0:45 | 13:45 |
+| 18 | O trabalho: o que a Fase 1 pede e o que está feito (**apoio**: só se houver dúvidas) | 4 Conclusões | Alexandre | 0:00 | 13:45 |
+| 19 | Dúvidas comuns, já respondidas (não se lê: aponta-se; volta-se a ele na discussão) | 4 Conclusões | Miguel | 0:20 | 14:05 |
+| 20 | Obrigado. Perguntas? (fica no ecrã na discussão) | 4 Conclusões | Miguel | 0:05 | **14:10** |
+
+## 1A. Versão HTML (12 slides): alinhamento de tempos e divisão sugerida (15 min = 7,5 min + 7,5 min)
 
 | # | Diapositivo | Critério / Peso | Orador sugerido | Duração | Acumulado |
 |---:|---|---|---|---:|---:|
@@ -30,7 +58,7 @@
 
 ---
 
-## 2. Notas de orador diapositivo a diapositivo
+## 2. Notas de orador diapositivo a diapositivo (versão HTML de 12 slides; as do PowerPoint estão no próprio ficheiro)
 
 - **Slide 1 (Capa — 0:30):** Apresentar o tema (comércio agrícola bilateral mundial FAOSTAT Detailed Trade Matrix em MongoDB), os autores, a UC e sublinhar que todo o trabalho assenta em **dados reais** (zero dados sintéticos) e em **evidências medidas reproduzíveis** no repositório GitHub.
 - **Slide 2 (Problema e P1–P3 — 1:15):** Explicar que o dataset (`52,4 M` linhas, 1986–2024, release 23/12/2025) foi escolhido pela riqueza de Veracidade. Apresentar P1 (pandemia, Import, painel constante de 130 declarantes), P2 (nichos de Portugal: top 5 em unidade própria + RCA de Balassa em 4 blocos de 6 anos) e P3 (exportações russas pós-2022 via declarações espelhadas dos parceiros + flags). Reforçar D6: *constatamos factos medidos, não atribuímos causas*.

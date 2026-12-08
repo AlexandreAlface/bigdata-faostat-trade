@@ -13,6 +13,7 @@ __pycache__/
 .vscode/
 .idea/
 *.swp
+.~lock.*#
 
 # Definições pessoais do Claude Code (as partilhadas ficam em .claude/settings.json)
 .claude/settings.local.json
