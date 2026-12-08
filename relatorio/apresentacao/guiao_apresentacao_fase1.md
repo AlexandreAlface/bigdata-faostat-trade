@@ -4,6 +4,7 @@
 - **Duração obrigatória (Enunciado, Secção 1):** **15 minutos** de apresentação + **5 minutos** de discussão conduzida pelos colegas e pela docente (Prof.ª Isabel Sofia Sousa Brito).
 - **Slides autónomos (16:9, prontos para projetor e exportação PDF):** `relatorio/apresentacao/slides_fase1.html`
   - Abrir em qualquer navegador (Edge/Chrome/Firefox): setas `←`/`→` ou Espaço navegam; tecla **`N`** mostra/esconde as notas de orador; tecla **`T`** inicia/pausa o cronómetro de 15 min; **`Ctrl+P` → Guardar como PDF** (paisagem, margens = Nenhuma, gráficos de fundo ativos) gera o PDF de 12 diapositivos 16:9.
+- **Versão PowerPoint (AlexandreAlface com a IA, 2026-12-08):** `relatorio/apresentacao/apresentacao_fase1.pptx` — os mesmos 12 slides, tempos e oradores desta tabela; texto mais curto e em linguagem simples, números iguais aos do relatório e notas de orador em cada slide (o que dizer e quanto tempo).
 - **Estado:** proposta elaborada por `mppc-dev` na branch `t6.4-apresentacao-mppc-dev`, para revisão e ajuste final com `AlexandreAlface` (incluindo confirmação da divisão de oradores e dos nomes completos na capa).
 
 ---

@@ -2,26 +2,28 @@
 \label{cap:intro}
 
 % Orçamento: 1 pág. (cenário B: só da Introdução às Conclusões conta para as 20 — relatorio/00_mapa.md)
-% Quem: AlexandreAlface (fecho), escrito com a IA a 2026-12-07 (T6.1, #31)
+% Quem: AlexandreAlface (fecho), escrito com a IA a 2026-12-07 (T6.1, #31); reescrito em linguagem simples a
+% 2026-12-08 (AlexandreAlface: "temos de alterar o texto para qualquer pessoa entender de forma natural").
 % Fontes: D0, D1 (v4–v8), D2, D6, D9 em DECISOES.md; 52.410.630 linhas = resultados/01_csv_para_parquet.txt
 
-O projeto usa o domínio \ing{Detailed Trade Matrix} da FAOSTAT \parencite{faostat_tm_2025}: o comércio bilateral de
-produtos agrícolas que cada país declara com cada parceiro, por produto e por ano, de 1986 a 2024 (release de
-23/12/2025; 52.410.630 linhas). A docente aprovou o \ing{dataset} com a condição de o grupo propor uma medida para uma
-das suas limitações; escolheu-se a Velocidade (D0, D2). Três perguntas orientam o trabalho (D1). A P1 mede o impacto da
-pandemia de 2020 no comércio alimentar e o tempo de recuperação. A P2 procura os produtos em que Portugal entrou ou saiu
-do top 5 mundial de exportadores entre 2000 e 2023, com especialização medida pelo RCA maior do que 1
-\parencite{wits_rca}. A P3 segue as exportações agrícolas russas depois de 2022 pelas declarações dos parceiros. O
-relatório só constata factos medidos e não atribui causas (D6).
+Este trabalho usa a \ing{Detailed Trade Matrix} da FAOSTAT \parencite{faostat_tm_2025}, a base da FAO com o comércio
+de produtos agrícolas entre países. Para cada par de países, produto e ano, de 1986 a 2024, diz quanto um país declarou
+ter exportado para o outro ou importado dele, em valor e em quantidade. A versão usada, de 23/12/2025, tem 52.410.630
+linhas.
 
-Esta Fase 1 caracteriza os dados segundo os 5 Vs e justifica uma arquitetura Big Data (Capítulo~\ref{cap:vs}), escolhe
-o modelo NoSQL (Capítulo~\ref{cap:nosql}), modela e implementa a base em MongoDB, com CRUD e consultas
-(Capítulo~\ref{cap:impl}), propõe a arquitetura distribuída com CAP e BASE (Capítulo~\ref{cap:cap}) e mede a
-administração e o desempenho (Capítulo~\ref{cap:admin}). As respostas completas a P1--P3, que precisam de agregações,
-ficam para a Fase 2 (D9).
+A docente aprovou este conjunto de dados com uma condição: o grupo tinha de propor uma medida para uma das suas
+limitações. Escolhemos a Velocidade, porque a FAO só publica os dados uma vez por ano (D0, D2). O trabalho é guiado
+por três perguntas (D1). A \textbf{P1} mede o impacto da pandemia de 2020 no comércio alimentar e quanto tempo demorou
+a recuperação. A \textbf{P2} procura os produtos em que Portugal entrou ou saiu do grupo dos cinco maiores
+exportadores mundiais, entre 2000 e 2023, contando só aqueles em que é especializado (vantagem comparativa
+revelada, RCA, maior do que 1) \parencite{wits_rca}. A \textbf{P3} segue as exportações agrícolas da
+Rússia depois de 2022 através do que os outros países declaram ter-lhe comprado. O relatório descreve factos medidos,
+sem lhes atribuir causas (D6).
 
+O Capítulo~\ref{cap:vs} descreve os dados segundo os cinco Vs e justifica a arquitetura Big Data; o
+Capítulo~\ref{cap:nosql} escolhe o tipo de base NoSQL; o Capítulo~\ref{cap:impl} mostra como a base foi construída em
+MongoDB, com operações CRUD e consultas; o Capítulo~\ref{cap:cap} propõe como a distribuir por várias máquinas (CAP e
+BASE); e o Capítulo~\ref{cap:admin} mede o espaço, o desempenho e as cópias de segurança. As respostas completas às
+perguntas precisam de agregações e ficam para a Fase 2 (D9).
 % Convenções (T6.2, AlexandreAlface 2026-12-07).
-Ao longo do relatório, D$n$ remete para a decisão $n$ do registo de decisões do grupo e T$x.y$ para a tarefa $x.y$
-do plano da Fase 1, que corresponde a uma \ing{Issue} (\#$n$) no repositório do projeto; o
-Apêndice~\ref{ap:decisoes} resume as duas listas. ``Script NN'' é o ficheiro \texttt{analises/NN\_*.py}, que grava
-a saída em \texttt{resultados/NN\_*}.
+Os identificadores (D0 a D16, T$x.y$, etc.) estão na Lista de Siglas.

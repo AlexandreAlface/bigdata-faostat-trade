@@ -71,6 +71,12 @@ entradas marcadas do D2, conferência com o Parquet da C2, 2.ª corrida da carga
 final mais curtas, e as listagens 1 e 3 sem linhas partidas. A última página do cap. 4 (pág. 25) tem 34 linhas: sobram
 ~3 linhas antes de passar outra vez para 21.
 
+**Linguagem simples (2026-12-08, AlexandreAlface):** os sete capítulos foram reescritos em português corrente, com os
+mesmos números (conferidos com um script que compara os números antes e depois). Corpo: **20 páginas** (págs. 12–31):
+cap. 1 = 12, cap. 2 = 13–17, cap. 3 = 18–19, cap. 4 = 20–25, cap. 5 = 26–28, cap. 6 = 29–30, cap. 7 = 31. Para caber, a
+listagem das consultas C2/C4/C8 foi para o Apêndice A e a dedução sobre a C1/C9 ficou só no cap. 6. Folga medida na
+última página: cap. 4 ~9 linhas, cap. 6 ~8, cap. 5 ~3; os caps. 1, 2, 3 e 7 estão cheios (uma linha a mais passa para 21).
+
 Apêndice C (não conta; T6.2, AlexandreAlface 2026-12-07): tabelas das decisões D0–D16 e das tarefas Tx.y com a Issue, quem
 e o estado (`apendices/apendiceC-decisoes-tarefas.tex`); o cap. 1 tem um parágrafo de convenções (Dn, Tx.y, #n, script NN)
 que remete para ele. Estado das tarefas a 2026-12-07: atualizar antes da entrega.
