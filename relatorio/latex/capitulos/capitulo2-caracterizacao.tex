@@ -2,125 +2,133 @@
 \label{cap:vs}
 
 % Orçamento: 4,5 pág. (cenário B: só da Introdução às Conclusões conta para as 20 — relatorio/00_mapa.md)
-% Quem: AlexandreAlface (T1.1–T1.6, T1.8; #4–#9, #35)
+% Quem: AlexandreAlface (T1.1–T1.6, T1.8; #4–#9, #35); reescrito em linguagem simples a 2026-12-08.
 % Números: cada um vem de um ficheiro de resultados/ (Tabela tab:factos, no apêndice B — não conta para as
 % 20 páginas: AlexandreAlface, 2026-12-07); contas derivadas no script 32
 % (analises/32_factos_5vs.py -> resultados/32_factos_5vs.txt). O que não é medição vai marcado com \deducao.
-\providecommand{\deducao}{\textit{Dedução:}\ }
 
-O conjunto de dados é a \ing{Detailed Trade Matrix} da FAOSTAT \parencite{faostat_tm_2025}: o comércio agrícola
-bilateral declarado por cada país (declarante) com cada parceiro, por produto, sentido, medida (valor ou
-quantidade) e ano, de 1986 a 2024, no \ing{release} de 23/12/2025. Caracteriza-se segundo os cinco Vs do enunciado
-\parencite{brito2026_enunciado}, que justificam a arquitetura (Secção~\ref{sec:arquitetura}). Cada número foi medido
-com os scripts do repositório e a Tabela~\ref{tab:factos} (Apêndice~\ref{ap:factos}) liga-o ao ficheiro onde
-foi gravado; o que é raciocínio nosso vem marcado com \textit{Dedução}.
-
+Este capítulo descreve os dados segundo os cinco Vs do enunciado \parencite{brito2026_enunciado} e mostra como cada
+um pesou na arquitetura (Secção~\ref{sec:arquitetura}). Cada linha da FAO diz quanto um país (o declarante) declarou
+ter trocado com outro (o parceiro), num produto, num sentido (exportação ou importação), numa medida (valor ou
+quantidade) e num ano. Todos os números foram medidos com os scripts do repositório, e a Tabela~\ref{tab:factos}
+(Apêndice~\ref{ap:factos}) liga cada um ao ficheiro onde ficou gravado. O que é raciocínio nosso, e não medição,
+começa por ``Dedução:''.
 
 \section{Volume}
 \label{sec:volume}
 
-O CSV da FAO tem 52.410.630 linhas e 7,91 GiB; em Parquet (colunar, com zstd) fica com 404,0 MiB. O volume cresce:
-424.770 linhas em 1986 e 2.202.832 em 2023, com mais países a declarar (87 e 152) e mais fluxos por país. Na base,
-as linhas agrupam-se em 3.319.673 documentos (Capítulo~\ref{cap:impl}): 2.249,8~MiB em BSON, 446,8~MiB no disco e
-160,6~MiB de índices; 2024, um ano incompleto, acrescentou 78,5~MiB.
+O ficheiro CSV da FAO tem 52.410.630 linhas e ocupa 7,91~GiB; convertido para Parquet, um formato colunar comprimido,
+fica com 404,0~MiB. O volume cresce com o tempo: 1986 tem 424.770 linhas e 2023 tem 2.202.832, porque há mais países a
+declarar (87 contra 152) e cada um declara mais fluxos. Na base MongoDB, as linhas ficam agrupadas em 3.319.673
+documentos (Capítulo~\ref{cap:impl}), que ocupam 2.249,8~MiB em BSON, 446,8~MiB no disco e mais 160,6~MiB de
+índices. O ano de 2024, ainda incompleto, acrescentou 78,5~MiB.
 
-Em absoluto, este volume cabe num portátil; o que o torna exigente é a máquina mais fraca do grupo (8 GB de RAM),
-pela qual se escolheu cada passo pesado. O CSV ocupa quase toda a sua memória (7,91 de 7,92 GiB); agrupar as linhas
-em Python chega a 5.333 MiB; o DuckDB faz o mesmo com um limite de 3 GB (falha com 2 GB); com 4 GB leva 317,8 s nessa
-máquina, contra 21,3 s numa de 32 GB. Os dados, descomprimidos como ficam na cache \parencite{mongodb_wiredtiger}, e os
-índices somam 68\% da cache do WiredTiger dessa máquina.
-\deducao o Volume obriga a nunca ler os dados de uma vez para a memória, mas ainda não obriga a distribuir.
+Para os padrões de hoje, este volume cabe num portátil. O que o torna exigente é a máquina mais fraca do grupo, com
+8~GB de RAM, e foi para ela que se desenhou cada passo pesado. O CSV é quase tão grande como a memória dessa máquina
+(7,91~GiB, para 7,92~GiB de RAM), e agrupar as linhas em Python chega a usar 5.333~MiB. O DuckDB faz o mesmo trabalho
+com um limite de memória: falha com 2~GB, passa com 3~GB e, com 4~GB, demora 317,8~s nessa máquina, contra 21,3~s numa
+de 32~GB. Na base, os dados (descomprimidos, como ficam em memória \parencite{mongodb_wiredtiger}) e os índices ocupam
+68\% da cache do WiredTiger, o motor de armazenamento do MongoDB, nessa máquina.
+\deducao o Volume obriga a nunca carregar os dados todos de uma vez para a memória, mas ainda não obriga a
+distribuí-los por várias máquinas.
 
 \section{Variedade}
 \label{sec:variedade}
 
-O esquema é uniforme (16 colunas, iguais em todos os anos); a variedade está no conteúdo. A quantidade vem em quatro
-unidades (toneladas, cabeças, milhares de cabeças e número, só para abelhas): 101.842 fluxos-ano têm toneladas e
-cabeças, e 318.128 valores não têm quantidade. Países e produtos têm dois códigos (FAO e M49; FAO e CPC), com zeros
-iniciais e códigos \texttt{F…} da FAO em vez do CPC; os nomes só diferem das listas de códigos na pontuação.
-39,6\% das toneladas têm casas decimais e o máximo passa o int32. O mesmo fluxo pode vir dos dois países: só 40,2\%
-dos 18.740.781 fluxos (exportador, importador, produto, ano) têm os dois lados.
-\deducao a Variedade é baixa na estrutura e alta no significado; resolve-se no modelo (Capítulo~\ref{cap:impl}):
-uma chave por unidade, códigos nos documentos e nomes em coleções de referência.
+Todas as linhas têm as mesmas 16 colunas, em todos os anos: a variedade não está na estrutura, está no conteúdo.
+A quantidade vem em quatro unidades (toneladas, cabeças de animais, milhares de cabeças e número, este só para as
+abelhas); há 101.842 combinações de fluxo e ano com toneladas e cabeças ao mesmo tempo, e 318.128 valores sem
+quantidade. Os países e os produtos têm dois códigos cada (FAO e M49 nos países, FAO e CPC nos produtos), alguns com
+zeros à esquerda, e há produtos com códigos próprios da FAO, começados por F. Os nomes só diferem das listas oficiais
+na pontuação. 39,6\% das quantidades em toneladas têm casas decimais, e a maior não cabe num inteiro de 32 bits. Por
+fim, o mesmo fluxo pode ser declarado pelos dois países: dos 18.740.781 fluxos (exportador, importador, produto e
+ano), só 40,2\% têm as duas declarações.
+\deducao a estrutura varia pouco, mas o significado varia muito. Isto resolve-se no modelo
+(Capítulo~\ref{cap:impl}): cada unidade tem o seu campo, os documentos guardam só os códigos e os nomes ficam em
+coleções de referência.
 
 \section{Velocidade e medida proposta}
 \label{sec:velocidade}
 
-\textbf{Limitação.} A FAO publica por lotes: um \ing{release} completo em dezembro de cada ano desde 2020 (mais um
-em agosto de 2020 e dois em dezembro de 2023) e revisões ou atualizações parciais em 2018, 2019, 2022 e 2023, algumas sobre anos antigos
-\parencite{faostat_update_history}. O release de 23/12/2025 traz dados até 2024 (cerca de um ano de atraso), e o
-último ano chega incompleto: 117 declarantes, contra 152 em 2023.
+\textbf{A limitação.} A FAO publica os dados por lotes, a que chama releases. Desde 2020 sai um release completo em
+dezembro de cada ano (houve mais um em agosto de 2020 e dois em dezembro de 2023), e em 2018, 2019, 2022 e 2023 houve
+também revisões ou atualizações parciais, algumas de anos antigos \parencite{faostat_update_history}. O release de
+23/12/2025 traz dados até 2024, ou seja, com cerca de um ano de atraso, e o último ano chega incompleto: em 2024
+declararam 117 países, contra 152 em 2023.
 
-\textbf{Medida proposta e implementada: ingestão incremental idempotente por release} (registo de decisões, D2 e
-D12). Cada release prepara-se só para os anos que traz. O carregador escreve cada documento com uma atualização em
-\ing{pipeline} (F1) que retira da lista os anos que chegam e junta os novos (\texttt{\$filter} +
-\texttt{\$concatArrays}), com \ing{upsert} pela chave única \parencite{mongodb_update_pipeline,mongodb_updateone}:
-o mesmo passo serve um ano novo e a revisão de um antigo, e é atómico por documento \parencite{mongodb_atomicity}.
-Cada ano guarda a carga que o escreveu (\texttt{load\_id}); a coleção \texttt{loads} guarda o release, os anos e o
-sha256 dos ficheiros. Uma carga já terminada (mesmo release e anos) só verifica, sem escrever; uma interrompida
-corre outra vez. Um valor que deixe de vir
-num release completo é marcado, não apagado (\ing{soft delete}).
+\textbf{A medida proposta e implementada: carregar cada release de forma incremental e repetível} (D2, D12). Em vez de
+apagar e recarregar a base, cada release novo só traz os anos que mudaram. O carregador atualiza cada documento numa
+só operação, a que chamamos F1: tira da lista os anos que chegam, junta as versões novas e, se o documento ainda não
+existir, cria-o (upsert pela chave única) \parencite{mongodb_update_pipeline,mongodb_updateone}. O mesmo passo serve
+para um ano novo e para a revisão de um ano antigo, e o MongoDB garante que cada documento é atualizado por inteiro ou
+não é atualizado \parencite{mongodb_atomicity}. Cada ano guarda a carga que o escreveu (\texttt{load\_id}), e a
+coleção \texttt{loads} regista o release, os anos e a impressão digital (sha256) dos ficheiros. Assim, se a mesma
+carga correr outra vez, só verifica e não escreve nada; se for interrompida, corre-se de novo. Quando um valor deixa
+de vir num release completo, é marcado como retirado, mas não é apagado (soft delete).
 
-\textbf{O que foi medido.} A chegada de 2024 tocou 996.310 documentos (30,0\% da base): criou 55.294 e alterou
-941.016, em 277,0 s (539,0 s na máquina de 8 GB), com as medidas escritas iguais às linhas de 2024 do Parquet.
-Corrida duas vezes numa amostra de 1\%, a F1 não modificou nada na segunda; com \texttt{\$push}, 9.973 documentos
-ficaram com 2024 repetido. Com o
-cliente parado ou o servidor morto a meio da carga, a nova corrida criou só o que faltava e as verificações bateram.
-O \ing{soft delete} não tem nenhum caso real (há um só release) e demonstra-se com uma ausência simulada
-(Capítulo~\ref{cap:impl}).
+\textbf{O que foi medido.} A chegada de 2024 mexeu em 996.310 documentos (30,0\% da base): criou 55.294 e alterou
+941.016, em 277,0~s (539,0~s na máquina de 8~GB), e as medidas escritas são iguais às linhas de 2024 do Parquet. Numa
+amostra de 1\%, correr a F1 duas vezes não mudou nada na segunda vez; com um simples \texttt{\$push}, 9.973 documentos
+ficaram com 2024 em duplicado. Com o cliente parado ou o servidor desligado a meio da carga, a nova corrida criou só
+o que faltava, e as verificações bateram certo. O soft delete não tem nenhum caso real, porque só há um release, e
+foi demonstrado com uma ausência simulada (Capítulo~\ref{cap:impl}).
 
-\textbf{O que a medida não faz.} Não é mais rápida: na mesma máquina, a F1 escreveu os 996.310 documentos de 2024 em
-140,6 s, mais do que inserir a base inteira numa coleção vazia (116,7 s); no total, 283,7 s contra 358,6 s. Não
-reduz o atraso da FAO, só o da ingestão; e a demonstração (1986--2023, depois 2024) não reproduz a história das
-publicações, porque os anos antigos já vêm revistos.
-\deducao o ganho é a correção: repetir ou retomar não duplica, cada valor sabe de que release veio e a base não é
-apagada para recarregar. Na Fase 2, com um \ing{replica set}, os \ing{Change Streams}
-\parencite{mongodb_changestreams} podem regenerar a coleção derivada dos dados espelhados durante a carga.
+\textbf{O que a medida não faz.} A escrita não é mais rápida: na mesma máquina, a F1 escreveu os 996.310 documentos de
+2024 em 140,6~s, mais do que inserir a base inteira numa coleção vazia (116,7~s), apesar de tratar só 30,0\% dos
+documentos. Contando as verificações, a carga de 2024 demorou menos do que recarregar tudo (283,7~s contra 358,6~s).
+A medida também não reduz o atraso da FAO, só o da ingestão. E a demonstração (primeiro 1986--2023, depois 2024) não
+reproduz a história real das publicações, porque os anos antigos já vêm revistos.
+\deducao o ganho está na correção: repetir ou retomar uma carga não duplica nada, cada valor sabe de que release veio
+e nunca é preciso apagar a base para a recarregar. Na Fase 2, com um replica set, os Change Streams
+\parencite{mongodb_changestreams} podem atualizar a coleção derivada dos dados espelhados durante a carga.
 
 \section{Veracidade}
 \label{sec:veracidade}
 
-98,74\% dos valores são oficiais (flag A); os outros são estimados (E), imputados pela agência que recebe os dados
-(I) ou de uma organização externa (X), e nenhum dos 195 declarantes tem só flags A. A flag é de cada medida: em
-309.328 anos o valor e a quantidade têm flags diferentes, e a imputação quase só atinge as quantidades (0,709\% das
-toneladas, 0,0014\% dos valores). A FAO diz que as quantidades estão arredondadas à tonelada
-\parencite{fao_tm_notes_2015}, mas cerca de 39\% têm casas decimais. Entre 11\% e 14\% das linhas valem zero, e a
-falta de uma linha não é um zero. Os dois lados de um fluxo não estão reconciliados: exportações FOB, importações
-CIF, com 10\% a 35\% de diferença \parencite{fao_tm_notes_2015}. Há países que deixam de declarar (a Rússia, desde
-2022) e quantidades implausíveis (a Colômbia exporta 3.570,5 Mt de \ing{crude organic material n.e.c.} em 2004,
-contra 0,2 Mt em 2003).
-\deducao a base não corrige valores: guarda a flag de cada medida, nunca soma importações com exportações nem
-unidades diferentes, e as conclusões constatam factos, sem causas.
+98,74\% dos valores são oficiais (flag A). Os restantes são estimados (E), imputados pela agência que recebe os dados
+(I) ou vêm de uma organização externa (X), e nenhum dos 195 países declarantes tem só valores oficiais. Cada medida
+tem a sua flag: em 309.328 anos, o valor e a quantidade do mesmo fluxo têm flags diferentes, e a imputação quase só
+atinge as quantidades (0,709\% das toneladas, contra 0,0014\% dos valores). Há mais problemas. A FAO diz que as
+quantidades estão arredondadas à tonelada \parencite{fao_tm_notes_2015}, mas cerca de 39\% têm casas decimais. Entre
+11\% e 14\% das linhas valem zero, e uma linha que falta não quer dizer zero. Os dois lados de um fluxo não batem
+certo: as exportações são registadas FOB (sem seguro nem frete) e as importações CIF (com seguro e frete), com 10\% a
+35\% de diferença \parencite{fao_tm_notes_2015}. E há países que deixam de declarar (a Rússia, desde 2022) e
+quantidades pouco credíveis: a Colômbia exporta 3.570,5~Mt de crude organic material n.e.c. em 2004, contra 0,2~Mt
+em 2003.
+\deducao a base não corrige os valores. Guarda a flag de cada medida, nunca soma importações com exportações nem
+unidades diferentes, e as conclusões descrevem factos, sem lhes atribuir causas.
 
 \section{Valor}
 \label{sec:valor}
 
-O valor está nas três perguntas que guiam o modelo. \textbf{P1 (pandemia):} impacto de 2020 no comércio alimentar e
-tempo de recuperação. Só 130 países declaram importações em todos os anos de 2016 a 2023 (152 a 162 em cada ano),
-o que obriga a um painel constante; e, com todos os produtos e o painel de 97 países de 2010--2023, as importações
-de 2020 não caíram (+4,2\% em valor, +3,7\% em toneladas): a resposta depende do subconjunto alimentar. \textbf{P2 (nichos de Portugal):} produtos em que
-Portugal entrou ou saiu do top 5 mundial de exportadores com vantagem comparativa revelada (RCA $>$ 1)
-\parencite{balassa1965}, em blocos de seis anos de 2000 a 2023; no azeite, os exportadores passaram de 112 para
-147. \textbf{P3 (Rússia):} para onde foram as exportações agrícolas russas depois de 2022? Sem declarações russas,
-respondem os parceiros: 150 declararam importações da Rússia em 2021, 145 em 2022 e 138 em 2023.
-\deducao o Valor nasce também da Veracidade: a P3 só existe graças aos dados espelhados. A Fase 1 entrega a base e
-as consultas que encontram os documentos de cada pergunta; as respostas, com agregações, são da Fase 2.
+O valor dos dados está nas três perguntas que guiam o modelo.
+\textbf{P1 (pandemia).} Só 130 países declaram importações em todos os anos de 2016 a 2023 (em cada ano declaram
+entre 152 e 162), por isso a comparação tem de usar sempre o mesmo grupo de países. E, com todos os produtos e o grupo
+constante de 97 países de 2010 a 2023, as importações de 2020 não caíram (+4,2\% em valor, +3,7\% em toneladas): a
+resposta depende de que produtos se contam como alimentares.
+\textbf{P2 (nichos de Portugal).} Procuram-se os produtos em que Portugal entrou ou saiu dos cinco maiores
+exportadores mundiais, com RCA maior do que 1 \parencite{wits_rca}, em blocos de seis anos de 2000 a 2023. No azeite,
+por exemplo, o número de países exportadores passou de 112 para 147.
+\textbf{P3 (Rússia).} Como a Rússia deixou de declarar, a resposta vem dos parceiros: 150 países declararam
+importações da Rússia em 2021, 145 em 2022 e 138 em 2023.
+\deducao o Valor também depende da Veracidade: a P3 só é possível porque os outros países declaram o que compraram à
+Rússia. A Fase 1 entrega a base e as consultas que encontram os documentos de cada pergunta; as respostas, com
+agregações, ficam para a Fase 2.
 
 \section{Porque uma arquitetura Big Data}
 \label{sec:arquitetura}
 
-A arquitetura implementada é em lote, com cinco camadas (Figura~\ref{fig:arquitetura}): aquisição (ficheiros da
-FAO e o seu sha256), armazenamento colunar (Parquet), preparação (DuckDB), serviço (MongoDB) e consumo (CRUD e
-consultas). Cada camada responde a um V. O \textbf{Volume}, medido contra a máquina de 8 GB, impede ler o CSV para a
-memória: o trabalho pesado faz-se no DuckDB com um limite de memória fixo (4 GB; passa com 3), e o Python só
-orquestra. A \textbf{Velocidade} pede a ingestão incremental e
-idempotente da Secção~\ref{sec:velocidade}. A \textbf{Veracidade} pede que a origem de cada número se mantenha
-(sha256, flag de cada medida, carga de cada ano) e que cada carga seja verificada contra o Parquet. A
-\textbf{Variedade} e o \textbf{Valor} pedem um modelo de documentos desenhado para as perguntas, com índices para os
-seus filtros.
-\deducao nenhum V, sozinho, faria deste conjunto um caso de Big Data; juntos, justificam a arquitetura. Não é
-preciso processar em fluxo contínuo (\ing{streaming}), porque os dados mudam uma vez por ano; a
-distribuição (replicação e particionamento) discute-se no Capítulo~\ref{cap:cap}.
+A arquitetura implementada processa os dados em lote e tem cinco camadas (Figura~\ref{fig:arquitetura}): aquisição
+(os ficheiros da FAO e o seu sha256), armazenamento colunar (Parquet), preparação (DuckDB), serviço (MongoDB) e
+consumo (CRUD e consultas). Cada camada responde a um dos Vs. O \textbf{Volume}, medido na máquina de 8~GB, impede
+ler o CSV para a memória, por isso o trabalho pesado é feito pelo DuckDB com um limite de memória fixo (4~GB; passa
+com 3) e o Python só coordena os passos. A \textbf{Velocidade} pede a carga incremental e repetível da
+Secção~\ref{sec:velocidade}. A \textbf{Veracidade} pede que a origem de cada número se mantenha (sha256 dos ficheiros,
+flag de cada medida, carga de cada ano) e que cada carga seja verificada contra o Parquet. A \textbf{Variedade} e o
+\textbf{Valor} pedem documentos desenhados para as três perguntas, com índices para os seus filtros.
+\deducao nenhum V, sozinho, faria deste conjunto um caso de Big Data, mas juntos justificam esta arquitetura. Não é
+preciso processar em contínuo (streaming), porque os dados só mudam uma vez por ano; a distribuição por várias
+máquinas discute-se no Capítulo~\ref{cap:cap}.
 
 \begin{figure}[!htb]
 \centering

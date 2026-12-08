@@ -3,25 +3,24 @@
 
 % Orçamento: 1 pág. (cenário B: só da Introdução às Conclusões conta para as 20 — relatorio/00_mapa.md); a declaração
 % de uso de IA é um capítulo sem número a seguir (capitulos/declaracao-uso-ia.tex).
-% Quem: AlexandreAlface (fecho), escrito com a IA a 2026-12-07 (T6.1, #31). Números: os dos Capítulos 2, 4 e 6.
-\providecommand{\deducao}{\textit{Dedução:}\ }
+% Quem: AlexandreAlface (fecho), escrito com a IA a 2026-12-07 (T6.1, #31); reescrito em linguagem simples a
+% 2026-12-08, com a correção da frase sobre a rapidez da carga (igual à da Secção 2.3). Números: os dos Caps. 2, 4 e 6.
 
 A Fase 1 entrega uma base MongoDB carregada e conferida: 3.319.673 documentos com 26.313.458 anos, quatro índices e
 validação na escrita. As 50.429.674 medidas da 1.ª carga e as 1.980.956 da carga de 2024 somam as 52.410.630 linhas da
-FAO, e cada carga só fica terminada depois de as verificações baterem com o Parquet (Capítulo~\ref{cap:impl}). A
-medida proposta para a Velocidade está implementada e medida: a carga anual substitui ou acrescenta cada ano numa só
-operação, pode correr duas vezes sem duplicar, guarda a origem de cada valor e marca, sem apagar, o que um release
-deixa de trazer. Não é mais rápida do que recarregar tudo; o ganho é a correção (Secção~\ref{sec:velocidade}). Os
-casos CRUD e as nove consultas mostram as três perguntas a usar os índices, com 71 conferências contra o Parquet, e a
-medição com e sem índice mostra quando um índice ajuda e quando atrapalha (Capítulo~\ref{cap:admin}), também na
-máquina de 8~GB.
+FAO, e cada carga só termina depois de as verificações baterem certo com o Parquet (Capítulo~\ref{cap:impl}).
 
-Há limites. Só existe um release, por isso as revisões da FAO citam-se da fonte e o \ing{soft delete} foi
-demonstrado com uma ausência simulada. Os tempos são de uma corrida, num servidor isolado. O
-subconjunto alimentar da P1 e a definição de ``recuperação'' ainda estão por fixar (T3.2).
+A medida proposta para a Velocidade está implementada e medida. A carga anual substitui ou acrescenta cada ano numa
+só operação, pode repetir-se sem duplicar, guarda a carga de onde veio cada valor e marca, sem apagar, o
+que um release deixa de trazer. A escrita não é mais rápida, mas, com as verificações, a carga de
+2024 demorou menos do que recarregar tudo; o ganho principal é a correção (Secção~\ref{sec:velocidade}). As nove consultas usam os índices e as 71 conferências
+contra o Parquet deram todas iguais. A medição com e sem índice, repetida na máquina de
+8~GB, mostra quando um índice ajuda e quando atrapalha (Capítulo~\ref{cap:admin}).
 
-A Fase 2 (D9) responde a P1--P3 com agregações (\#38), gera a coleção derivada C com \texttt{\$merge} (T3.10) e
-implementa a replicação e o \ing{sharding} do Capítulo~\ref{cap:cap}, os \ing{Change Streams}, a segurança e as
-visualizações. \deducao o maior risco para essas respostas é a
-Veracidade, não o Volume (a Rússia deixa de declarar em 2022 e 2024 chega incompleto; Secção~\ref{sec:veracidade}):
-cada resposta terá de dizer que declarantes e que flags estão por trás dos seus números.
+Limites: só existe um release, por isso as revisões da FAO citam-se da fonte, e o soft delete foi demonstrado com
+uma ausência simulada. Os tempos são de um só servidor, sem réplicas, e os das cargas de uma corrida. Falta fixar, na P1, que produtos são alimentares e o que é ``recuperação''.
+
+A Fase 2 (D9) responde às três perguntas com agregações, gera a coleção derivada C e põe em prática a replicação e o sharding do Capítulo~\ref{cap:cap}, os Change Streams, a segurança e as
+visualizações. \deducao o maior risco é a Veracidade (a Rússia deixa de declarar
+em 2022 e 2024 chega incompleto; Secção~\ref{sec:veracidade}): cada resposta terá de dizer quem declarou os números
+e que parte é oficial.

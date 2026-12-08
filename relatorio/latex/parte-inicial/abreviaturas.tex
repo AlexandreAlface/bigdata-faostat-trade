@@ -1,9 +1,91 @@
+% Lista de Abreviaturas e Siglas (T6.1, #31; AlexandreAlface, 2026-12-07).
+% Levantamento: siglas e abreviaturas que aparecem nos capítulos 1-7, na declaração de uso de IA e nos apêndices
+% (nomes de produtos como MongoDB, DuckDB ou PostgreSQL não são siglas e ficam de fora). Ao acrescentar uma sigla
+% ao texto, acrescentá-la aqui por ordem alfabética.
 \tituloPretextual{Lista de Abreviaturas e Siglas}
 
-\begin{longtable}{p{.15\textwidth}p{.85\textwidth}} 
-
-IPBeja & Instituto Politécnico de Beja\\
-UML & Unified Modelling Language\\
-... & ...
-
+{\SingleSpacing
+\begin{longtable}{@{}p{.15\textwidth}p{.81\textwidth}@{}}
+BASE & Basically Available, Soft state, Eventually consistent (disponibilidade básica, estado transitório,
+  consistência eventual)\\
+BSON & Binary JSON (formato binário em que o MongoDB guarda os documentos)\\
+CAP & Consistency, Availability, Partition tolerance (teorema CAP)\\
+CIF & Cost, Insurance and Freight (valor das importações, com seguro e frete)\\
+COLLSCAN & Collection Scan (plano de consulta que lê a coleção inteira)\\
+CP & Consistência e tolerância a partições (classificação no teorema CAP)\\
+CPC & Central Product Classification (classificação de produtos das Nações Unidas)\\
+CPU & Central Processing Unit (processador)\\
+CRUD & Create, Read, Update, Delete (criar, ler, atualizar, apagar)\\
+CSV & Comma-Separated Values (texto com valores separados por vírgulas)\\
+FAO & Food and Agriculture Organization of the United Nations (Organização das Nações Unidas para a
+  Alimentação e a Agricultura)\\
+FAOSTAT & Base de dados estatística da FAO\\
+FK & Foreign Key (chave estrangeira)\\
+FOB & Free On Board (valor das exportações, sem seguro nem frete)\\
+IA & Inteligência Artificial\\
+ID & Identificador\\
+IXSCAN & Index Scan (plano de consulta que percorre um índice)\\
+M49 & Norma de códigos de países e áreas para uso estatístico da Divisão de Estatística das Nações Unidas\\
+NaN & Not a Number (valor em falta no pandas)\\
+NoSQL & Not only SQL (bases de dados não relacionais)\\
+OLAP & Online Analytical Processing (processamento analítico)\\
+P-S-A & Primary--Secondary--Arbiter (replica set com dois nós de dados e um árbitro)\\
+P-S-S & Primary--Secondary--Secondary (replica set com três nós de dados)\\
+PACELC & Extensão do CAP: com partição (P), escolher entre disponibilidade (A) e consistência (C); senão (E),
+  entre latência (L) e consistência (C)\\
+PC/EC & Consistência com partição e, sem partição, consistência em vez de latência\\
+PC/EL & Consistência com partição e, sem partição, latência em vez de consistência\\
+RAM & Random Access Memory (memória principal)\\
+RCA & Revealed Comparative Advantage (vantagem comparativa revelada)\\
+RS & Replica Set (conjunto de réplicas do MongoDB)\\
+SIGKILL & Sinal do sistema operativo que termina um processo de imediato, sem lhe dar tempo para fechar\\
+SQL & Structured Query Language\\
+UC & Unidade Curricular\\
+USD & Dólar dos Estados Unidos\\
+WAL & Write-Ahead Log (registo de escrita antecipada do PostgreSQL)\\
 \end{longtable}
+
+\noindent\textbf{Abreviaturas das tabelas e unidades}
+
+\begin{longtable}{@{}p{.15\textwidth}p{.81\textwidth}@{}}
+atrib. & atributo\\
+ded. & dedução (raciocínio do grupo, não medição)\\
+doc. & documento\\
+ext. & via extensões\\
+inc. & incremental\\
+k & milhares (941k = 941 mil)\\
+limit. & limitadas\\
+lit. & avaliação segundo a literatura (não medida)\\
+med. & medido nos scripts do projeto\\
+n.e.c. & not elsewhere classified (não especificado noutra posição, nos nomes de produtos da FAO)\\
+p/ & para\\
+B, KB & byte, kilobyte\\
+MB, GB & megabyte ($10^6$ bytes), gigabyte ($10^9$ bytes)\\
+MiB, GiB & mebibyte ($2^{20}$ bytes), gibibyte ($2^{30}$ bytes)\\
+Mt & megatonelada (milhão de toneladas)\\
+\end{longtable}
+
+\noindent\textbf{Identificadores do projeto}
+
+\begin{longtable}{@{}p{.15\textwidth}p{.81\textwidth}@{}}
+D0--D16 & Decisões do grupo, numeradas pela ordem em que foram registadas (resumo no Apêndice~\ref{ap:decisoes};
+  ex.: D9, o que fica para a Fase~2)\\
+T$x.y$ & Tarefa $y$ da secção $x$ do plano da Fase~1 (ex.: T3.12, o CRUD; lista no Apêndice~\ref{ap:decisoes})\\
+\#$n$ & Issue $n$ do repositório do projeto, uma por tarefa\\
+P1--P3 & As três perguntas a que a base responde (Capítulo~\ref{cap:intro})\\
+C1--C9 & Consultas de demonstração (Tabela~\ref{tab:consultas}, script 28)\\
+R1--R4, C1--C2, U1--U3, D1--D2 & Casos CRUD (Tabela~\ref{tab:crud}, script 27): R = Read (ler), C = Create (criar),
+  U = Update (atualizar), D = Delete (apagar). No texto aparecem como ``caso C2'', para não se confundirem com a
+  consulta C2 nem com a decisão D2\\
+A, B1, B2, C & Formas de agrupar as linhas da FAO em documentos (Secção~\ref{sec:impl-documento}): A, um por linha;
+  B1, um por série; B2, um por fluxo com os anos dentro (a adotada); C, um por exportador, importador, produto e ano\\
+F1 & Forma de escrever as cargas incrementais: upsert pela chave única com uma pipeline que substitui os anos que
+  chegam (Listagem~\ref{lst:f1})\\
+A, E, I, X & Flags da FAO em cada valor: A, oficial (Official figure); E, estimado (Estimated value); I, imputado por
+  uma agência recetora (Value imputed by a receiving agency); X, de uma organização externa (Figure from external
+  organization)\\
+Script NN & Ficheiro \texttt{analises/NN\_*.py} do repositório, que grava a saída em \texttt{resultados/NN\_*}\\
+\end{longtable}
+}
+% As longtable sem legenda também avançam o contador das tabelas: repô-lo, para a 1.ª tabela do relatório ser a 1.
+\setcounter{table}{0}

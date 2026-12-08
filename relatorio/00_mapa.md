@@ -56,6 +56,27 @@ o excesso vem dos caps. 3 e 5 (~4,6 e ~4,9 págs. para 2,5 cada: −4,5), das me
 capítulo começa numa página nova, como no modelo do IPBeja) e da declaração (1,35 para 0,5). Por decidir pelo grupo:
 cortar os caps. 3 e 5; e se a declaração conta para as 20.
 
+**Medido de novo (2026-12-07, noite, depois do PR #66, da auditoria de fontes e da Lista de Abreviaturas e Siglas):**
+da Introdução às Conclusões vão **21 páginas físicas** (págs. 12–32; a lista de siglas, que não conta, ocupa as págs.
+10–11): cap. 1 = 1 (12), cap. 2 = 5 (13–17), cap. 3 = 2 (18–19), cap. 4 = 7 (20–26), cap. 5 = 3 (27–29), cap. 6 = 2
+(30–31), cap. 7 = 1 (32). Falta **1 página**: a última do cap. 4 (pág. 26) tem 17 linhas de texto e a última do cap. 5
+(pág. 29) tem 15 (contagem do `pdftotext`; uma página cheia tem ~37). *Dedução:* cortar ~17 linhas ao cap. 4, ou ~15 ao
+cap. 5, põe o corpo nas 20 páginas. Itálicos (AlexandreAlface, 2026-12-07): os termos em inglês (`\ing{}`) ficam em texto
+direito (`\renewcommand{\ing}` no `01-main-document.tex`) e as siglas vão na lista (`parte-inicial/abreviaturas.tex`).
+
+**Cortado (2026-12-07, noite; AlexandreAlface escolheu o cap. 4):** o corpo tem agora **20 páginas físicas** (págs.
+12–31): cap. 4 = 6 (20–25), cap. 5 = 3 (26–28), cap. 6 = 2 (29–30), cap. 7 = 1 (31). Cortes no cap. 4, sem tirar números:
+o parágrafo de abertura (a convenção "script NN" já está no cap. 1), frases repetidas (impressão digital do protótipo,
+entradas marcadas do D2, conferência com o Parquet da C2, 2.ª corrida da carga de 2024), as interrupções e a dedução
+final mais curtas, e as listagens 1 e 3 sem linhas partidas. A última página do cap. 4 (pág. 25) tem 34 linhas: sobram
+~3 linhas antes de passar outra vez para 21.
+
+**Linguagem simples (2026-12-08, AlexandreAlface):** os sete capítulos foram reescritos em português corrente, com os
+mesmos números (conferidos com um script que compara os números antes e depois). Corpo: **20 páginas** (págs. 12–31):
+cap. 1 = 12, cap. 2 = 13–17, cap. 3 = 18–19, cap. 4 = 20–25, cap. 5 = 26–28, cap. 6 = 29–30, cap. 7 = 31. Para caber, a
+listagem das consultas C2/C4/C8 foi para o Apêndice A e a dedução sobre a C1/C9 ficou só no cap. 6. Folga medida na
+última página: cap. 4 ~9 linhas, cap. 6 ~8, cap. 5 ~3; os caps. 1, 2, 3 e 7 estão cheios (uma linha a mais passa para 21).
+
 Apêndice C (não conta; T6.2, AlexandreAlface 2026-12-07): tabelas das decisões D0–D16 e das tarefas Tx.y com a Issue, quem
 e o estado (`apendices/apendiceC-decisoes-tarefas.tex`); o cap. 1 tem um parágrafo de convenções (Dn, Tx.y, #n, script NN)
 que remete para ele. Estado das tarefas a 2026-12-07: atualizar antes da entrega.

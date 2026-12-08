@@ -1,66 +1,68 @@
 \chapter{Modelação e implementação em MongoDB, CRUD e consultas}
 \label{cap:impl}
 
-% Orçamento: 6,5 pág. (cenário B: só da Introdução às Conclusões conta para as 20 — relatorio/00_mapa.md)
-% Quem: AlexandreAlface (texto das T3.1–T3.13), escrito com a IA a 2026-12-07 (T6.1, #31)
+% Orçamento: 6 págs. medidas (20–25) depois dos cortes de 2026-12-07 — relatorio/00_mapa.md
+% Quem: AlexandreAlface (texto das T3.1–T3.13), escrito com a IA a 2026-12-07 (T6.1, #31); reescrito em linguagem
+% simples a 2026-12-08 (mesmos números).
 % Números: só de resultados/ (o script de cada um está entre parênteses: "script NN" = analises/NN_*.py); conferidos
 % contra as saídas gravadas antes do PR. Código e tabela C1–C9: Apêndice A.
-\providecommand{\deducao}{\textit{Dedução:}\ }
 \setlength{\emergencystretch}{3em} % nomes em \texttt sem hifenização (ex.: faostat_trade) não saem da margem
-
-Este capítulo descreve a base MongoDB 8.0 \texttt{faostat\_trade}, do documento às consultas. Entre parênteses
-está o script que produziu cada número; o código e a lista das consultas estão no Apêndice~\ref{ap:codigo}.
 
 \section{Do padrão de acesso ao documento}
 \label{sec:impl-documento}
 
-Mediram-se quatro formas de agrupar as linhas da FAO em documentos: (A) uma por linha, 52.410.630 documentos; (B1)
-uma por série de declarante, parceiro, produto e elemento, 6.640.547 (script 02); (B2) uma por declarante, parceiro,
-produto e sentido, com os anos dentro, 3.319.673; e (C) uma por exportador, importador, produto e ano, com as duas
-declarações, 18.740.781 (script 12). As três perguntas usam a quantidade e o valor do mesmo fluxo, que o A e o B1
-separam; no C, só 40,2\% dos fluxos têm os dois lados. A coleção principal ficou com o B2 (D5, confirmado pelos padrões de acesso na D10): 7,93 anos por documento em
-média, 39 no máximo. A P1 lê 52,5\% dos documentos (\ing{Import}), a P2 47,5\% (\ing{Export}) e a P3 0,5\%
-(importações declaradas da Rússia; script 13). O C fica como coleção derivada, gerada a partir do B2 depois de cada
-carga, na Fase 2 (D9); entre a carga e a regeneração está desatualizado (\ing{soft state},
-Capítulo~\ref{cap:cap}).
+O primeiro passo foi decidir o que é um documento. Medimos quatro formas de agrupar as linhas da FAO: (A) um
+documento por linha, 52.410.630 documentos; (B1) um por série, isto é, por declarante, parceiro, produto e elemento
+(por exemplo, a quantidade exportada), 6.640.547 (script 02); (B2) um por fluxo (declarante, parceiro, produto e
+sentido), com os anos lá dentro, 3.319.673; e (C) um por exportador, importador, produto e ano, com as declarações dos
+dois lados, 18.740.781 (script 12). As três perguntas usam a quantidade e o valor do mesmo fluxo, que o A e o B1
+guardam em documentos separados, e no C só 40,2\% dos fluxos têm os dois lados. Por isso a coleção principal ficou
+com o B2 (D5 e D10): cada documento tem em média 7,93 anos, e no máximo 39. A P1 lê 52,5\% dos documentos (as
+importações), a P2 47,5\% (as exportações) e a P3 só 0,5\% (as importações vindas da Rússia; script 13). O C fica
+como coleção derivada, gerada a partir do B2 depois de cada carga, na Fase 2 (D9); entre a carga e a nova geração
+fica desatualizada (soft state, Capítulo~\ref{cap:cap}).
 
 \section{Esquema e validação}
 \label{sec:impl-esquema}
 
-A Listagem~\ref{lst:b2} mostra um documento da coleção principal, \texttt{trade\_flows}. Guarda só códigos (D8): os
-nomes, o M49 e o CPC ficam nas coleções de referência \texttt{countries} (221), \texttt{items} (572) e \texttt{flags}
-(4). A quantidade fica na unidade da FAO (D7): toneladas em \texttt{t}, animais vivos em \texttt{head} (as linhas em
-milhares de cabeças multiplicadas por 1000) e abelhas em \texttt{number}; unidades diferentes nunca se somam. A flag
-só se guarda quando não é A (oficial). Cada ano tem o \texttt{load\_id} da carga que o escreveu, que liga à coleção
-\texttt{loads} (release, anos, \texttt{sha256} dos ficheiros, início e fim); \texttt{removed\_in\_load\_id} marca um
-valor que um release posterior deixou de trazer (Secção~\ref{sec:impl-crud}).
+A Listagem~\ref{lst:b2} mostra um documento da coleção principal, \texttt{trade\_flows}, na base MongoDB 8.0
+\texttt{faostat\_trade}. O documento guarda só códigos (D8), porque repetir os nomes em cada
+linha ocuparia 2.467~MiB (script 11); os nomes dos países e dos produtos, e os seus códigos M49
+e CPC, ficam nas coleções de referência \texttt{countries} (221 países), \texttt{items} (572 produtos) e
+\texttt{flags} (4). A quantidade fica na unidade da FAO (D7): toneladas no campo \texttt{t}, animais vivos em
+\texttt{head} (as linhas em milhares de cabeças foram multiplicadas por 1000) e abelhas em \texttt{number}, para que
+unidades diferentes nunca se somem. A flag só se guarda quando o valor não é oficial (A). Cada ano tem o
+\texttt{load\_id} da carga que o escreveu, que remete para a coleção \texttt{loads} (release, anos, sha256 dos
+ficheiros, início e fim). O campo \texttt{removed\_in\_load\_id} marca um valor que um release posterior deixou de
+trazer (Secção~\ref{sec:impl-crud}).
 
-\begin{lstlisting}[basicstyle=\ttfamily\scriptsize,caption={Um documento da \texttt{trade\_flows}: Portugal (174) exporta azeite (261) para Espanha (203); dos 39 anos, os dois últimos (protótipo, script 27)},label=lst:b2]
+\begin{lstlisting}[basicstyle=\ttfamily\scriptsize,caption={Documento da \texttt{trade\_flows}: azeite de Portugal para Espanha, 2 dos 39 anos (script 27)},label=lst:b2]
 { "_id": ObjectId("..."), "reporter_code": 174, "partner_code": 203,
   "item_code": 261, "flow": "Export",
   "years": [ ...,
-    { "year": 2023, "quantity": { "t": 94853.63 }, "value_1000usd": 570335, "load_id": 1 },
-    { "year": 2024, "quantity": { "t": 128105.7 }, "value_1000usd": 819843, "load_id": 2 } ] }
+  {"year":2023,"quantity":{"t":94853.63},"value_1000usd":570335,"load_id":1},
+  {"year":2024,"quantity":{"t":128105.7},"value_1000usd":819843,"load_id":2}]}
 \end{lstlisting}
 
-O validador de cada coleção (D11; Listagem~\ref{lst:validador}, no apêndice) corre em modo \texttt{strict} com
-\texttt{validationAction: "error"}: um documento errado é recusado na escrita. Fixa o tipo de cada campo (\texttt{t}
-só \texttt{double}; o valor e as cabeças só inteiros, \texttt{int} ou \texttt{long}), os códigos de flag, o ano
-mínimo (1986) e recusa campos desconhecidos; o ano máximo acompanha a data atual (\texttt{\$expr} com
-\texttt{\$\$NOW}). Numa amostra real (34.870 documentos e as 797 referências), nenhum documento foi recusado, e 27
-alterações de teste tiveram todas o resultado esperado (script 17): recusa, por exemplo, um valor \texttt{double}, um
-\texttt{NaN} vindo do pandas, a flag A escrita e o nome do país embebido; aceita o zero explícito e um ano novo. A
-coleção usa o compressor zstd: os 2.249,8~MiB de BSON ocupam 446,8~MiB no disco (script 26; a comparação com o snappy
-está no Capítulo~\ref{cap:admin}).
+Cada coleção tem um validador (D11; Listagem~\ref{lst:validador}, no apêndice) que recusa na escrita qualquer
+documento errado (\texttt{validationAction: "error"}). O validador fixa o tipo de cada campo
+(\texttt{t} só aceita \texttt{double}; o valor e as cabeças só aceitam inteiros), os códigos de flag e o ano mínimo
+(1986), e recusa campos desconhecidos; o ano máximo acompanha a data atual (\texttt{\$expr} com \texttt{\$\$NOW}). Com este esquema, um documento ocupa em média 711~bytes, e o maior
+4.344 (script 16).
+Numa amostra real (34.870 documentos e as 797 referências) não recusou nenhum documento, e 27 alterações de teste
+deram todas o resultado esperado (script 17): recusou, por exemplo, um valor \texttt{double} e um \texttt{NaN} vindo
+do pandas, e aceitou o zero explícito e um ano novo. A coleção usa o compressor zstd: os 2.249,8~MiB de BSON ocupam 446,8~MiB no disco (script 26; a
+comparação com o snappy está no Capítulo~\ref{cap:admin}).
 
 \section{Índices}
 \label{sec:impl-indices}
 
-Os índices saíram dos filtros das três perguntas (T3.1, D10) e foram medidos com a base inteira (script 26;
-Tabela~\ref{tab:indices}). A P3 encontra os seus 15.628 documentos pelo prefixo \texttt{\{partner\_code, flow\}} do
-índice único. O \texttt{flow\_item} faz a P1 de cereais ler 42.587 documentos em vez de 3.319.673 (362~ms contra
-2.460~ms, numa cópia da coleção). A P2 com todos os produtos lê quase metade da coleção e demora o mesmo com ou sem
-esse índice (cerca de 23~s); a P2 de um só produto é seletiva (Secção~\ref{sec:impl-consultas}).
+Os índices foram escolhidos a partir dos filtros das três perguntas (T3.1, D10) e medidos com a base completa
+(script 26; Tabela~\ref{tab:indices}). A P3 encontra os seus 15.628 documentos pelo início do índice único
+(\texttt{partner\_code} e \texttt{flow}). O índice \texttt{flow\_item} (sentido e produto) faz a P1 dos cereais ler
+42.587 documentos em vez de 3.319.673, e baixa o tempo de 2.460~ms para 362~ms, numa cópia da coleção. A P2 com todos
+os produtos lê quase metade da coleção e demora o mesmo com ou sem esse índice (cerca de 23~s); já a P2 de um só
+produto lê poucos documentos (Secção~\ref{sec:impl-consultas}).
 
 \begin{table}[!htb]
 \centering
@@ -84,33 +86,30 @@ esse índice (cerca de 23~s); a P2 de um só produto é seletiva (Secção~\ref{
 {\footnotesize Fonte: script 26 (inventário da \texttt{faostat\_trade}, depois de \texttt{fsync}).}
 \end{table}
 
-Dois índices medidos foram rejeitados. O \texttt{\{years.year\}} deixava a P1 de cereais 3,3 vezes mais lenta
-(8.163~ms) e a P2 também (33.068 contra 22.737~ms): num \ing{array}, o índice tem uma chave por ano (8.590.916 na P1).
-O \texttt{\{years.load\_id\}} acelerava as verificações da carga de 2024 (−25,2\%), mas atrasava as da 1.ª carga
-(+12,3\%) e a escrita da F1 (+15,2\%). Uma janela de anos tem de estar dentro de um \texttt{\$elemMatch}: sem ele,
-cada limite pode ser cumprido por um ano diferente, e a P1 de cereais apanhava 354 documentos a mais (27.838 em vez
-de 27.484).
+Medimos mais dois índices e pusemo-los de parte. Um índice nos anos (\texttt{years.year}) deixava a P1 dos cereais
+3,3 vezes mais lenta (8.163~ms) e a P2 também mais lenta (33.068 contra 22.737~ms), porque, numa lista, o índice tem
+uma entrada por ano (a P1 percorreu 8.590.916). Um índice na carga (\texttt{years.load\_id}) acelerava as
+verificações da carga de 2024 (−25,2\%), mas atrasava as da 1.ª carga (+12,3\%) e a escrita da F1 (+15,2\%). 
 
 \section{Preparação e carga}
 \label{sec:impl-carga}
 
 A preparação e a carga são dois scripts (D12; Figura~\ref{fig:arquitetura}). A \textbf{preparação} (script 22) corre
-no DuckDB com um limite de 4~GB. Verifica primeiro o que o validador não vê (0 linhas repetidas, 0 unidades
-desconhecidas, 0 valores negativos ou nulos). Depois converte (tira o apóstrofo dos códigos M49 e CPC, multiplica por
-1000 as cabeças em milhares, passa o valor e as cabeças a inteiros) e agrupa as linhas no B2. Os ficheiros
-intermédios são conferidos contra o Parquet de origem (3.319.673 documentos, 26.313.458 anos, a mesma soma dos
-valores) antes de se escrever o manifesto com o \texttt{sha256} de cada um. Levou 21,3~s nesta máquina e 317,8~s na
-de 8~GB.
+no DuckDB com um limite de memória de 4~GB. Primeiro verifica o que o validador não consegue ver: 0 linhas repetidas,
+0 unidades desconhecidas e 0 valores negativos ou nulos. Depois converte os dados (tira o apóstrofo dos códigos M49 e
+CPC, multiplica por 1000 as cabeças contadas em milhares e passa o valor e as cabeças a inteiros) e agrupa as linhas
+em documentos B2. Os ficheiros intermédios são conferidos contra o Parquet de origem (3.319.673 documentos,
+26.313.458 anos e a mesma soma dos valores) antes de se escrever o manifesto, com o sha256 de cada um. A preparação
+demorou 21,3~s nesta máquina e 317,8~s na de 8~GB.
 
-A \textbf{carga} (script 23) cria as coleções com os validadores e os quatro índices antes dos dados. A 1.ª carga
-escreve o B2 com \texttt{insert\_many} em blocos de 5.000 documentos; as seguintes usam a forma F1
-(Listagem~\ref{lst:f1}), que substitui os anos que chegam e acrescenta os novos numa só operação por documento
-(Secção~\ref{sec:velocidade}). A carga fica na \texttt{loads} sem \texttt{finished\_at}, que só se escreve depois de
-cinco verificações: contagens contra o manifesto, medidas por ano contra o Parquet, anos repetidos e referências,
-invariantes (códigos órfãos, nulos, índices em falta) e contadores do \texttt{pymongo}. Nas duas cargas
-(Tabela~\ref{tab:cargas}) todas bateram: por exemplo, 50.429.674 medidas na 1.ª e 1.980.956 na de 2024, as mesmas
-que as linhas do Parquet. Correr outra vez a carga de
-2024 só verifica (``já carregado''; 0 falhas).
+A \textbf{carga} (script 23) cria as coleções, com os validadores e os quatro índices, antes de escrever os dados. A
+1.ª carga insere os documentos em blocos de 5.000 (\texttt{insert\_many}); as seguintes usam a F1
+(Listagem~\ref{lst:f1}), que numa só operação por documento substitui os anos que chegam e acrescenta os novos
+(Secção~\ref{sec:velocidade}). A carga fica registada em \texttt{loads} sem data de fim (\texttt{finished\_at}), que
+só é escrita depois de cinco verificações: as contagens contra o manifesto, as medidas de cada ano contra o Parquet,
+os anos repetidos e as referências, as regras gerais (nenhum código sem referência, nenhum nulo, nenhum índice em
+falta) e os contadores do \texttt{pymongo}. Nas duas cargas (Tabela~\ref{tab:cargas}) todas bateram certo: por
+exemplo, 50.429.674 medidas na 1.ª carga e 1.980.956 na de 2024, as mesmas que as linhas do Parquet.
 
 \begin{lstlisting}[language=Python,basicstyle=\ttfamily\scriptsize,caption={Forma F1: \ing{upsert} pela chave única com uma \ing{pipeline} de atualização (\texttt{analises/b2\_operacoes.py})},label=lst:f1]
 def op_f1(doc):
@@ -140,19 +139,18 @@ Carga & Anos & Documentos & Escrita & Verif. & Total & 8~GB \\
 8~GB).}
 \end{table}
 
-A carga também foi interrompida de propósito, em bases temporárias com os mesmos dados: com o cliente parado depois
-de 1.630.000 documentos e com o servidor morto (\texttt{SIGKILL}) depois de 706.500. Correr o script outra vez
-retomou a mesma carga (mesmo \texttt{load\_id}) e escreveu o resto pela F1; as verificações bateram: 3.264.379
-documentos, sem duplicados. Os 706.500 documentos escritos antes do \texttt{SIGKILL} estavam lá quando o servidor
-voltou.
+A carga também foi interrompida de propósito, em bases temporárias: com o cliente parado depois de 1.630.000
+documentos e com o servidor desligado à força (\texttt{SIGKILL}) depois de 706.500, que lá estavam quando o servidor
+voltou. Correr o script outra vez retomou a mesma carga (o mesmo \texttt{load\_id}) pela F1 e terminou com os
+3.264.379 documentos, sem duplicados.
 
 \section{CRUD}
 \label{sec:impl-crud}
 
-Os casos CRUD (Tabela~\ref{tab:crud}) correm no protótipo, que tem Portugal como único declarante (33.860
-documentos), com as linhas reais do ficheiro de 2024 (script 27); as leituras repetem-se, só para ler, na base
-completa. O script guarda no início uma impressão digital (\texttt{sha256}) de cada coleção e confirma no fim que o
-protótipo ficou igual.
+Os casos CRUD (criar, ler, atualizar e apagar; Tabela~\ref{tab:crud}) correm no protótipo, uma base só com as
+declarações de Portugal (33.860 documentos), com as linhas reais do ficheiro de 2024 (script 27). As leituras
+repetem-se, só a ler, na base completa. Uma impressão digital (sha256) de cada coleção, tirada no início e no fim,
+confirma que o protótipo ficou igual.
 
 \begin{table}[!htb]
 \centering
@@ -179,59 +177,42 @@ D2 & o release seguinte deixa de trazer dois fluxos (\textbf{simulação}) & car
 {\footnotesize Fonte: script 27 (\texttt{27\_crud\_faostat\_trade\_proto.txt}).}
 \end{table}
 
-O U2 mostra que a carga é idempotente; o C2 e o U3, que o índice único e o validador param os erros na escrita; o D1
-é um \ing{delete} físico, só para administração. O D2 é o \ing{soft delete} da medida da Velocidade. Nas cargas reais
-a regra marca 0 entradas (só há um release), por isso simulou-se só a ausência: a carga 3 escreve o ficheiro real de
-2024 de Portugal sem dois fluxos (14.413 dos 14.415), sem inventar nenhum valor. As duas entradas ficam com
-\texttt{removed\_in\_load\_id = 3} e continuam no histórico. O filtro tem de ser
-por entrada (\texttt{\$elemMatch}): filtrar o documento inteiro perde um fluxo com 38 anos em vigor (33.858 fluxos em
-vez de 33.859), e sem filtro a soma das exportações de 2024 inclui 832.728 mil USD que o release já não traz. No fim
-o protótipo voltou ao estado de partida (a mesma impressão digital).
+O caso U2 mostra que a carga se pode repetir sem efeitos; os casos C2 e U3 mostram que o índice único e o validador
+recusam os erros na escrita. O caso D1 apaga de facto e serve só para administração (por exemplo, anular uma carga
+feita por engano). O caso D2 é o soft delete da medida da Velocidade. Nas cargas reais esta regra marca 0 valores,
+porque só há um release; por isso simulou-se a ausência: a carga 3 escreve o ficheiro real de 2024 de Portugal sem
+dois fluxos (14.413 dos 14.415), sem inventar nenhum valor. As consultas têm de filtrar cada ano (com
+\texttt{\$elemMatch}) e não o documento inteiro: filtrar o documento inteiro perde um fluxo que ainda tem 38 anos
+válidos (dá 33.858 fluxos em vez de 33.859), e não filtrar soma às exportações de 2024 832.728 mil USD que o release
+já não traz.
 
 \section{Consultas}
 \label{sec:impl-consultas}
 
-As nove consultas (Tabela~\ref{tab:consultas}, no Apêndice~\ref{ap:codigo}) correm na base completa, só a ler
-(script 28): a janela de anos e o filtro das entradas marcadas ficam dentro de um \texttt{\$elemMatch}, nunca se
-somam unidades diferentes e a flag ausente mostra-se como A. Usam só a linguagem de consulta (\texttt{find},
-\texttt{distinct}, \texttt{countDocuments}); as agregações que respondem a P1--P3 são da Fase 2 (D9). Cada número foi conferido contra o Parquet (com o DuckDB, sem passar pelo MongoDB) e, quando já
-existia, contra outro script: 71 conferências, todas iguais. Hoje não há entradas marcadas na base completa, por isso
-o filtro não muda nenhum número (o efeito foi mostrado no D2). Seguem-se três consultas, uma por pergunta
-(Listagem~\ref{lst:consultas}).
+As nove consultas de demonstração (Tabela~\ref{tab:consultas}, no Apêndice~\ref{ap:codigo}) correm na base completa e
+só leem (script 28). Seguem três regras. O intervalo de anos e o filtro dos valores retirados ficam dentro de um
+\texttt{\$elemMatch}: sem ele, cada limite pode ser cumprido por um ano diferente do mesmo documento, e a P1 dos
+cereais devolvia 27.838 documentos em vez de 27.484 (script 26). Nunca se somam unidades diferentes. E uma flag
+ausente aparece como A. Usam só a linguagem de
+consulta (\texttt{find}, \texttt{distinct}, \texttt{countDocuments}). Cada resultado foi conferido contra o Parquet, calculado no DuckDB sem passar pelo MongoDB, e,
+quando já existia, contra outro script: 71 conferências, todas iguais. Seguem-se três consultas, uma por pergunta;
+o código está na Listagem~\ref{lst:consultas}, no Apêndice~\ref{ap:codigo}.
 
-\begin{lstlisting}[basicstyle=\ttfamily\scriptsize,caption={As consultas C2, C4 e C8 (excertos do script 28)},label=lst:consultas]
-// C2 (P1): cereais importados pelo painel, com algum ano em 2016-2023
-db.trade_flows.countDocuments({flow: "Import",
-  item_code: {$in: [15, 27, 44, ...]},      // 15 cereais (CPC 011)
-  reporter_code: {$in: [1, 8, 9, ...]},     // painel: 130 declarantes (C1)
-  years: {$elemMatch: {year: {$gte: 2016, $lte: 2023},
-                       removed_in_load_id: {$exists: false}}}})
-// C4 (P2): exportadores de azeite num bloco de 6 anos [a, b]
-db.trade_flows.distinct("reporter_code", {flow: "Export", item_code: 261,
-  years: {$elemMatch: {year: {$gte: a, $lte: b}, removed_in_load_id: {$exists: false}}}})
-// C8 (P3): importacoes da Russia em 2022 com toneladas de flag I (A = sem o campo flag_t)
-db.trade_flows.countDocuments({partner_code: 185, flow: "Import",
-  years: {$elemMatch: {year: 2022, "quantity.t": {$exists: true}, flag_t: "I",
-                       removed_in_load_id: {$exists: false}}}})
-\end{lstlisting}
+\textbf{C2: os cereais importados (P1).} A P1 compara as importações de cereais antes, durante e depois da pandemia,
+sempre com o mesmo grupo de países. Esta consulta conta os fluxos que a P1 vai somar: 23.948, de 130 declarantes e 15
+cereais. O índice \texttt{flow\_item} encontra os documentos pelo produto (lê 42.587, em 80~ms), e só depois se
+filtram os países e os anos.
 
-\textbf{C2 (P1).} \textit{Objetivo:} os fluxos que a P1 lê com o filtro completo (painel, produtos e janela).
-\textit{Resultado:} 23.948 fluxos de 130 declarantes e 15 cereais, com 42.587 documentos examinados pelo
-\texttt{flow\_item} (80~ms); o mesmo número que o Parquet e o script 26. \textit{Interpretação:} o índice encontra os
-documentos pelos produtos; o painel e a janela filtram depois. Somar estes fluxos por ano é a resposta à P1 (Fase 2).
+\textbf{C4: os exportadores de azeite (P2).} A P2 precisa de saber quem exporta cada produto em cada bloco de seis
+anos. No azeite, o número de exportadores passou de 112 em 2000--2005 para 122, 137 e 147 nos blocos seguintes, até
+2018--2023, e Portugal está nos quatro. No último bloco, a consulta lê só os 6.074 documentos de exportação de
+azeite, em 18~ms.
 
-\textbf{C4 (P2).} \textit{Objetivo:} quem declara exportar azeite em cada bloco de 6 anos, e se Portugal está lá.
-\textit{Resultado:} 112, 122, 137 e 147 exportadores, de 2000--2005 a 2018--2023, com Portugal nos quatro; no último
-bloco, 6.074 documentos examinados pelo \texttt{flow\_item} (18~ms). \textit{Interpretação:} a P2 de um produto lê só
-os seus documentos; o top 5 de cada bloco é a soma por exportador (Fase 2).
-
-\textbf{C8 (P3).} \textit{Objetivo:} que parte das importações declaradas da Rússia em 2022 é oficial (A) e que parte é
-estimada ou imputada (E, I, X). \textit{Resultado:} nas toneladas, A 5.520 (97,6\%), E 39, I 98 e X 1; no valor, A
-5.754 (99,3\%), E 39, I 2 e X 0; lê os 15.628 documentos da P3 pelo índice único (111~ms).
-\textit{Interpretação:} as flags não A são mais frequentes nas toneladas do que no valor, como na base inteira
-(Secção~\ref{sec:veracidade}); a P3 deve dizer, para cada medida, que parte assenta em números oficiais.
-
-\deducao as consultas lentas são a C1 (3,9~s) e a C9 (2,4~s). A C1 lê mais de metade da coleção porque o índice só
-ajuda pelo \texttt{flow}; a C9 lê a coleção inteira porque não há índice nos anos (rejeitado acima). São consultas de
-controlo, corridas uma vez por release, por isso o custo é aceitável. A mesma consulta com e sem índice está no
-Capítulo~\ref{cap:admin}.
+\textbf{C8: até que ponto se pode confiar nos dados da Rússia (P3).} Desde 2022 a Rússia não declara as suas
+exportações (consulta C6), por isso a P3 usa o que os outros países dizem ter-lhe comprado. Esta consulta mede a
+qualidade desses números. Em 2022 há 5.658 fluxos com toneladas, e 5.520 (97,6\%) são oficiais; dos 5.795 fluxos com
+valor em dólares, 5.754 (99,3\%) são oficiais. As toneladas são estimadas mais vezes do que os valores, como na base
+inteira (Secção~\ref{sec:veracidade}), por isso a resposta à P3 tem de dizer, para cada medida, que parte vem de
+números oficiais. A consulta chega a estes fluxos pelo índice único e lê só os 15.628 documentos das importações
+vindas da Rússia (111~ms).
+% (A dedução sobre as consultas lentas C1 e C9 está no Capítulo 6, com a mesma consulta com e sem índice.)

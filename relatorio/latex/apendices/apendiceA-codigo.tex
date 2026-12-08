@@ -17,10 +17,10 @@ descrições dos campos, e a lista das nove consultas de demonstração (Tabela~
 \centering
 \caption{As nove consultas de demonstração (tempos do \texttt{explain}, uma corrida, indicativos)}
 \label{tab:consultas}
-{\footnotesize
-\begin{tabular}{@{}l l >{\raggedright\arraybackslash}p{4.4cm} l r r >{\raggedright\arraybackslash}p{3.0cm}@{}}
+{\footnotesize\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\textwidth}{@{}l l >{\raggedright\arraybackslash}X l r r >{\raggedright\arraybackslash}p{2.5cm}@{}}
 \hline\hline
- & P & Consulta & Índice & Examinados $\rightarrow$ devolvidos & ms & Resultado \\
+ & P & Consulta & Índice & \begin{tabular}[b]{@{}r@{}}Examinados\\$\rightarrow$ devolvidos\end{tabular} & ms & Resultado \\
 \hline
 C1 & P1 & declarantes de \ing{Import} em cada ano de 2016--2023 & \texttt{flow\_item} & 1.742.699 $\rightarrow$ 547.175 & 3.905 & painel de 130 \\
 C2 & P1 & cereais do painel, 2016--2023 & \texttt{flow\_item} & 42.587 $\rightarrow$ 23.948 & 80 & 23.948 fluxos \\
@@ -32,9 +32,26 @@ C7 & P3 & quem declara importar da Rússia, por ano & \texttt{chave\_unica} & 15
 C8 & P3 & flags das importações da Rússia, 2022 & \texttt{chave\_unica} & 15.628 $\rightarrow$ contagem & 111 & t: A 97,6\% \\
 C9 & --- & declarantes em 2023 e em 2024 & \texttt{COLLSCAN} & 3.319.673 $\rightarrow$ 996.310 & 2.442 & 152 e 117 \\
 \hline
-\end{tabular}}
+\end{tabularx}
 
 \smallskip
-{\footnotesize Fonte: script 28 (\texttt{28\_consultas\_faostat\_trade.txt}); C1, C6 e C7 com o \texttt{explain} de
-um ano (2019, 2022, 2022).}
+\raggedright Fonte: script 28 (\texttt{28\_consultas\_faostat\_trade.txt}); C1, C6 e C7 com o \texttt{explain} de
+um ano (2019, 2022, 2022). P: pergunta que a consulta serve (Capítulo~\ref{cap:intro}). C8, as flags que
+não são A: nas toneladas, E 39, I 98 e X 1; no valor, E 39, I 2 e X 0.\par}
 \end{table}
+
+\begin{lstlisting}[basicstyle=\ttfamily\scriptsize,caption={As consultas C2, C4 e C8 do Capítulo~\ref{cap:impl} (excertos do script 28)},label=lst:consultas]
+// C2 (P1): cereais importados pelo painel, com algum ano em 2016-2023
+db.trade_flows.countDocuments({flow: "Import",
+  item_code: {$in: [15, 27, 44, ...]},      // 15 cereais (CPC 011)
+  reporter_code: {$in: [1, 8, 9, ...]},     // painel: 130 declarantes (C1)
+  years: {$elemMatch: {year: {$gte: 2016, $lte: 2023},
+                       removed_in_load_id: {$exists: false}}}})
+// C4 (P2): exportadores de azeite num bloco de 6 anos [a, b]
+db.trade_flows.distinct("reporter_code", {flow: "Export", item_code: 261,
+  years: {$elemMatch: {year: {$gte: a, $lte: b}, removed_in_load_id: {$exists: false}}}})
+// C8 (P3): importacoes da Russia em 2022 com toneladas de flag I
+db.trade_flows.countDocuments({partner_code: 185, flow: "Import",
+  years: {$elemMatch: {year: 2022, "quantity.t": {$exists: true}, flag_t: "I",
+                       removed_in_load_id: {$exists: false}}}})
+\end{lstlisting}

@@ -1,111 +1,45 @@
-% (G30) Entrada acrescentada por AlexandreAlface (cap. 2). Fica no início do ficheiro, longe do bloco de mppc-dev
-% (PR #60), para os dois PRs se juntarem sem conflito.
+% ============================================================================
+% Bibliografia — Projeto Big Data 2026 (IPBeja / ESTIG)
+% Fonte de verdade dos estados (verificada vs a ler): docs/fontes/REFERENCIAS.md
+% Regra 4: só fontes "verificada" são citadas no relatório (todas as citadas estão
+% verificadas desde 2026-12-07; N1 e N2, livros físicos não lidos, foram retiradas).
+% Nota de formatação (biblatex, style=apa): os IDs internos e estados ficam em
+% comentários (%) e não no campo `note`, porque o estilo APA imprime `note` no PDF.
+% ============================================================================
+
+% --- Fontes verificadas em docs/fontes/REFERENCIAS.md (D1--D3, M1--M2, G*, E1) ---
+
+% ID G30 — verificada (acrescentada por AlexandreAlface, cap. 2)
 @online{mongodb_updateone,
   author  = {{MongoDB}},
   title   = {{MongoDB} Manual --- db.collection.updateOne()},
   url     = {https://www.mongodb.com/docs/manual/reference/method/db.collection.updateOne/},
-  urldate = {2026-12-06},
-  note    = {ID G30}
+  urldate = {2026-12-06}
 }
 
-% Um software que pode ajudar a gerir este ficheiro: http://jabref.sourceforge.net
-%apresentam-se alguns exemplos
-
-% bibtex
-
-@misc{longurl,
-  title         = {A long {URL}},
-  howpublished = {\url{http://areall.yveryver.yverylon.gurl.justtosee.ifit.breksather.ightpositon.com/docs}},
-  year          = {2020},
-  author        = {Someone},
-  note          = {Consultado em 2020/11/20}
-}
-
-@electronic{AndroidDoc,
-  title         = {Documentation for app developers},
-  howpublished  = {\url{http://developer.android.com/docs}},
-  year          = {2020},
-  author        = {Google},
-  note          = {Consultado em 2020/11/20}
-}
-
-
-@article{Quicksort1962,
-    author = {Hoare, C. A. R.},
-    title = {Quicksort},
-    journal = {The Computer Journal},
-    volume = {5},
-    number = {1},
-    pages = {10-16},
-    year = {1962},
-    month = {01},
-    abstract = {A description is given of a new method of sorting in the random-access store of a computer. The method compares very favourably with other known methods in speed, in economy of storage, and in ease of programming. Certain refinements of the method, which may be useful in the optimization of inner loops, are described in the second part of the paper.},
-    issn = {0010-4620},
-    doi = {10.1093/comjnl/5.1.10},
-    url = {https://doi.org/10.1093/comjnl/5.1.10},
-    eprint = {https://academic.oup.com/comjnl/article-pdf/5/1/10/1111445/050010.pdf},
-}
-
-@book{book:Brooks1995,
-author = {Brooks, Frederick P.},
-title = {The mythical man-month (anniversary ed.)},
-year = {1995},
-isbn = {0201835959},
-publisher = {Addison-Wesley Longman Publishing Co., Inc.},
-address = {USA},
-abstract = {Few books on software project management have been as influential and timeless as The Mythical Man-Month. With a blend of software engineering facts and thought-provoking opinions, Fred Brooks offers insight for anyone managing complex projects. These essays draw from his experience as project manager for the IBM System/360 computer family and then for OS/360, its massive software system. Now, 20 years after the initial publication of his book, Brooks has revisited his original ideas and added new thoughts and advice, both for readers already familiar with his work and for readers discovering it for the first time.The added chapters contain (1) a crisp condensation of all the propositions asserted in the original book, including Brooks' central argument in The Mythical Man-Month: that large programming projects suffer management problems different from small ones due to the division of labor; that the conceptual integrity of the product is therefore critical; and that it is difficult but possible to achieve this unity; (2) Brooks' view of these propositions a generation later; (3) a reprint of his classic 1986 paper "No Silver Bullet"; and (4) today's thoughts on the 1986 assertion, "There will be no silver bullet within ten years." 0201835959B04262002}
-}
-
-@article{Chen1976,
- author = {Chen, Peter Pin-Shan},
- title = {The entity-relationship model --- toward a unified view of data},
- journal = {ACM Trans. Database Syst.},
- issue_date = {March 1976},
- volume = {1},
- number = {1},
- month = mar,
- year = {1976},
- issn = {0362-5915},
- pages = {9--36},
- numpages = {28},
- url = {http://doi.acm.org/10.1145/320434.320440},
- doi = {10.1145/320434.320440},
- acmid = {320440},
- publisher = {ACM},
- address = {New York, NY, USA},
- keywords = {Data Base Task Group, data definition and manipulation, data integrity and consistency, data models, database design, entity set model, entity-relationship model, logigcal view of data, network model, relational model, semantics of data},
-} 
-
-
-% ============================================================================
-% Projeto Big Data 2026 — Entradas citadas nos Capítulos 3 e 5 (mppc-dev)
-% Fonte de verdade: docs/fontes/REFERENCIAS.md
-% ============================================================================
-
-% --- Fontes verificadas em docs/fontes/REFERENCIAS.md (D1-D3, M1-M2, G*, E1) ---
-
+% ID D1 — verificada
 @dataset{faostat_tm_2025,
-  author  = {{FAO}},
-  title   = {{FAOSTAT} --- Detailed Trade Matrix ({TM}), release de 23/12/2025},
-  year    = {2025},
-  note    = {Bulk download FAOSTAT; verificado por sha256 (ID D1)}
+  author = {{FAO}},
+  title  = {{FAOSTAT} --- Detailed Trade Matrix ({TM}), release de 23/12/2025},
+  year   = {2025}
 }
 
+% ID D2 — verificada
 @techreport{fao_tm_notes_2015,
   author      = {{FAO}},
   title       = {Detailed Trade Matrix --- Methodological Notes ({TM\_e.pdf})},
   institution = {Food and Agriculture Organization of the United Nations},
-  year        = {2015},
-  note        = {ID D2}
+  year        = {2015}
 }
 
+% ID D3 — verificada
 @misc{faostat_update_history,
   author = {{FAO}},
   title  = {{FAOSTAT} --- Update History: Detailed Trade Matrix (2015--2025)},
-  year   = {2025},
-  note   = {ID D3}
+  year   = {2025}
 }
 
+% ID M1 — não citada desde 2026-12-07 (AlexandreAlface: trocada pela M2, que é online; vol./págs. e DOI via Crossref)
 @article{balassa1965,
   author  = {Balassa, Bela},
   title   = {Trade Liberalisation and ``Revealed'' Comparative Advantage},
@@ -114,246 +48,209 @@ abstract = {Few books on software project management have been as influential an
   number  = {2},
   pages   = {99--123},
   year    = {1965},
-  note    = {ID M1}
+  doi     = {10.1111/j.1467-9957.1965.tb00050.x}
 }
 
+% ID M2 — verificada (citada nos caps. 1 e 2 desde 2026-12-07, no lugar da M1)
 @online{wits_rca,
   author  = {{World Bank}},
   title   = {{WITS} --- Trade Indicators: Revealed Comparative Advantage},
-  year    = {2025},
   url     = {https://wits.worldbank.org/wits/wits/witshelp/Content/Utilities/e1.trade_indicators.htm},
-  urldate = {2026-12-01},
-  note    = {ID M2}
+  urldate = {2026-12-01}
 }
 
+% ID E1 — verificada
 @misc{brito2026_enunciado,
-  author = {Brito, Isabel Sofia Sousa},
-  title  = {Enunciado do trabalho da {UC} de Big Data},
-  year   = {2026},
-  note   = {IPBeja / ESTIG (ID E1)}
+  author       = {Brito, Isabel Sofia Sousa},
+  title        = {Enunciado do trabalho da {UC} de Big Data},
+  year         = {2026},
+  howpublished = {Instituto Politécnico de Beja / ESTIG}
 }
 
+% ID G1 — verificada (atualmente não citada nos caps. 1--7)
 @online{coupal2019_extref,
-  author  = {Coupal, Daniel and Alger, Ken},
-  title   = {Building with Patterns: The Extended Reference Pattern},
-  year    = {2019},
-  url     = {https://mongodb.com/blog/post/building-with-patterns-the-extended-reference-pattern},
-  urldate = {2026-12-01},
-  note    = {MongoDB Blog (ID G1)}
+  author       = {Coupal, Daniel and Alger, Ken},
+  title        = {Building with Patterns: The Extended Reference Pattern},
+  year         = {2019},
+  organization = {MongoDB Blog},
+  url          = {https://www.mongodb.com/company/blog/building-with-patterns-the-extended-reference-pattern},
+  urldate      = {2026-12-01}
 }
 
+% ID G3 — verificada
 @online{mongodb_changestreams,
   author  = {{MongoDB}},
   title   = {{MongoDB} Manual --- Change Streams},
-  year    = {2025},
   url     = {https://www.mongodb.com/docs/manual/changeStreams/},
-  urldate = {2026-12-05},
-  note    = {ID G3}
+  urldate = {2026-12-05}
 }
 
+% ID G4 — verificada (atualmente não citada nos caps. 1--7)
 @online{mongodb_compound_indexes,
   author  = {{MongoDB}},
   title   = {{MongoDB} Manual --- Compound Indexes},
-  year    = {2025},
   url     = {https://www.mongodb.com/docs/manual/core/indexes/index-types/index-compound/},
-  urldate = {2026-12-05},
-  note    = {ID G4}
+  urldate = {2026-12-05}
 }
 
+% ID G7 — verificada (atualmente não citada nos caps. 1--7)
 @online{mongodb_bson_types,
   author  = {{MongoDB}},
   title   = {{MongoDB} Manual --- {BSON} Types},
-  year    = {2025},
   url     = {https://www.mongodb.com/docs/manual/reference/bson-types/},
-  urldate = {2026-12-05},
-  note    = {ID G7}
+  urldate = {2026-12-05}
 }
 
+% ID G8 — verificada (atualmente não citada nos caps. 1--7)
 @online{mongodb_jsonschema,
   author  = {{MongoDB}},
   title   = {{MongoDB} Manual --- {\$jsonSchema} Validation},
-  year    = {2025},
   url     = {https://www.mongodb.com/docs/manual/reference/operator/query/jsonSchema/},
-  urldate = {2026-12-05},
-  note    = {ID G8}
+  urldate = {2026-12-05}
 }
 
+% IDs G9, G36 — verificada
 @online{mongodb_wiredtiger,
   author  = {{MongoDB}},
   title   = {{MongoDB} Manual --- {WiredTiger} Storage Engine},
-  year    = {2025},
   url     = {https://www.mongodb.com/docs/manual/core/wiredtiger/},
-  urldate = {2026-12-06},
-  note    = {IDs G9, G36}
+  urldate = {2026-12-06}
 }
 
+% ID G11 — verificada (atualmente não citada nos caps. 1--7)
 @online{mongodb_unique_indexes,
   author  = {{MongoDB}},
   title   = {{MongoDB} Manual --- Unique Indexes},
-  year    = {2025},
   url     = {https://www.mongodb.com/docs/manual/core/index-unique/},
-  urldate = {2026-12-05},
-  note    = {ID G11}
+  urldate = {2026-12-05}
 }
 
+% ID G24 — verificada (atualmente não citada nos caps. 1--7)
 @online{mongodb_validation_expr,
   author  = {{MongoDB}},
   title   = {{MongoDB} Manual --- Specify Validation With Query Operators},
-  year    = {2025},
   url     = {https://www.mongodb.com/docs/manual/core/schema-validation/specify-query-expression-rules/},
-  urldate = {2026-12-05},
-  note    = {ID G24}
+  urldate = {2026-12-05}
 }
 
+% ID G25 — verificada (atualmente não citada nos caps. 1--7)
 @online{mongodb_agg_vars,
   author  = {{MongoDB}},
   title   = {{MongoDB} Manual --- Variables in Aggregation Expressions},
-  year    = {2025},
   url     = {https://www.mongodb.com/docs/manual/reference/aggregation-variables/},
-  urldate = {2026-12-05},
-  note    = {ID G25}
+  urldate = {2026-12-05}
 }
 
+% ID G29 — verificada
 @online{mongodb_update_pipeline,
   author  = {{MongoDB}},
   title   = {{MongoDB} Manual --- Updates with Aggregation Pipeline},
-  year    = {2025},
   url     = {https://www.mongodb.com/docs/manual/tutorial/update-documents-with-aggregation-pipeline/},
-  urldate = {2026-12-06},
-  note    = {ID G29}
+  urldate = {2026-12-06}
 }
 
+% ID G31 — verificada
 @online{mongodb_atomicity,
   author  = {{MongoDB}},
   title   = {{MongoDB} Manual --- Atomicity and Transactions},
-  year    = {2025},
   url     = {https://www.mongodb.com/docs/manual/core/write-operations-atomicity/},
-  urldate = {2026-12-06},
-  note    = {ID G31}
+  urldate = {2026-12-06}
 }
 
+% ID G39 — verificada
 @online{mongodb_estimated_count,
   author  = {{MongoDB}},
   title   = {{MongoDB} Manual --- \texttt{db.collection.estimatedDocumentCount()}},
-  year    = {2025},
   url     = {https://www.mongodb.com/docs/manual/reference/method/db.collection.estimatedDocumentCount/},
-  urldate = {2026-12-06},
-  note    = {ID G39}
+  urldate = {2026-12-06}
 }
 
+% ID G41 — verificada
 @online{mongodb_query_plans,
   author  = {{MongoDB}},
   title   = {{MongoDB} Manual --- Query Plans},
-  year    = {2025},
   url     = {https://www.mongodb.com/docs/manual/core/query-plans/},
-  urldate = {2026-12-06},
-  note    = {ID G41}
+  urldate = {2026-12-06}
 }
 
+% ID G42 — verificada
 @online{mongodb_selectivity,
   author  = {{MongoDB}},
   title   = {{MongoDB} Manual --- Create Selective Indexes to Answer Queries Efficiently},
-  year    = {2025},
   url     = {https://www.mongodb.com/docs/manual/tutorial/create-queries-that-ensure-selectivity/},
-  urldate = {2026-12-06},
-  note    = {ID G42}
+  urldate = {2026-12-06}
 }
 
+% ID G44 — verificada (atualmente não citada nos caps. 1--7)
 @online{mongodb_multikey_bounds,
   author  = {{MongoDB}},
   title   = {{MongoDB} Manual --- Multikey Index Bounds},
-  year    = {2025},
   url     = {https://www.mongodb.com/docs/manual/core/indexes/index-types/index-multikey/multikey-index-bounds/},
-  urldate = {2026-12-06},
-  note    = {ID G44}
+  urldate = {2026-12-06}
 }
 
+% ID G45 — verificada (atualmente não citada nos caps. 1--7)
 @online{mongodb_esr,
   author  = {{MongoDB}},
   title   = {{MongoDB} Manual --- The {ESR} (Equality, Sort, Range) Guideline},
-  year    = {2025},
   url     = {https://www.mongodb.com/docs/manual/tutorial/equality-sort-range-guideline/},
-  urldate = {2026-12-06},
-  note    = {ID G45}
+  urldate = {2026-12-06}
 }
 
+% ID G46 — verificada (atualmente não citada nos caps. 1--7)
 @online{mongodb_positional_filtered,
   author  = {{MongoDB}},
   title   = {{MongoDB} Manual --- Filtered Positional Operator},
-  year    = {2025},
   url     = {https://www.mongodb.com/docs/manual/reference/operator/update/positional-filtered/},
-  urldate = {2026-12-07},
-  note    = {ID G46}
+  urldate = {2026-12-07}
 }
 
-% --- ATENÇÃO (Regra 4): Fontes N1-N7 (T2.1) e A1-A12 (T4.1-T4.4) ainda "a ler" em REFERENCIAS.md ---
-% Confirmar leitura e estado "verificada" pelo grupo antes da compilação final do relatório!
+% ============================================================================
+% Fontes da T2.1 (N3--N7, Cap. 3) e da secção 4 (A1--A12, Cap. 5): verificadas
+% pelo grupo em 2026-12-07 (segundo AlexandreAlface).
+% ============================================================================
 
-@book{sadalage2012_nosql,
-  author    = {Sadalage, Pramod J. and Fowler, Martin},
-  title     = {{NoSQL} Distilled: A Brief Guide to the Emerging World of Polyglot Persistence},
-  publisher = {Addison-Wesley},
-  year      = {2012},
-  url       = {https://martinfowler.com/books/nosql.html},
-  urldate   = {2026-12-07},
-  note      = {ID N1 (a ler)}
-}
-
-@book{kleppmann2017_ddia,
-  author    = {Kleppmann, Martin},
-  title     = {Designing Data-Intensive Applications},
-  publisher = {O'Reilly Media},
-  year      = {2017},
-  url       = {https://dataintensive.net/},
-  urldate   = {2026-12-07},
-  note      = {Cap. 2 (ID N2, a ler)}
-}
-
+% ID N3 — verificada (grupo, 2026-12-07)
 @online{redis_datatypes,
   author  = {{Redis}},
   title   = {{Redis} Documentation --- Data Types, Keyspace and Hashes},
-  year    = {2025},
   url     = {https://redis.io/docs/latest/develop/data-types/},
-  urldate = {2026-12-07},
-  note    = {ID N3 (a ler)}
+  urldate = {2026-12-07}
 }
 
+% ID N4 — verificada (grupo, 2026-12-07)
 @online{cassandra_datamodeling,
   author  = {{Apache Cassandra}},
   title   = {{Apache Cassandra} Documentation --- Data Modeling},
-  year    = {2025},
   url     = {https://cassandra.apache.org/doc/latest/cassandra/developing/data-modeling/intro.html},
-  urldate = {2026-12-07},
-  note    = {ID N4 (a ler)}
+  urldate = {2026-12-07}
 }
 
+% ID N5 — verificada (grupo, 2026-12-07) (URL atualizado após redirect HTTP 200)
 @online{neo4j_concepts,
   author  = {{Neo4j}},
   title   = {{Neo4j} Documentation --- Graph Database Concepts},
-  year    = {2025},
-  url     = {https://neo4j.com/docs/getting-started/graphdb-concepts/},
-  urldate = {2026-12-07},
-  note    = {ID N5 (a ler)}
+  url     = {https://neo4j.com/docs/getting-started/appendix/graphdb-concepts/},
+  urldate = {2026-12-07}
 }
 
+% ID N6 — verificada (grupo, 2026-12-07)
 @online{postgresql_docs,
   author  = {{PostgreSQL Global Development Group}},
   title   = {{PostgreSQL} Documentation --- Constraints, Page Layout and Logical Decoding},
-  year    = {2025},
   url     = {https://www.postgresql.org/docs/current/ddl-constraints.html},
-  urldate = {2026-12-07},
-  note    = {ID N6 (a ler)}
+  urldate = {2026-12-07}
 }
 
+% ID N7 — verificada (grupo, 2026-12-07)
 @online{mongodb_datamodeling,
   author  = {{MongoDB}},
   title   = {{MongoDB} Manual --- Data Modeling},
-  year    = {2025},
   url     = {https://www.mongodb.com/docs/manual/data-modeling/},
-  urldate = {2026-12-07},
-  note    = {ID N7 (a ler)}
+  urldate = {2026-12-07}
 }
 
+% ID A1 — verificada (grupo, 2026-12-07) (PDF completo conferido em 2026-12-07)
 @article{gilbert2002_cap,
   author  = {Gilbert, Seth and Lynch, Nancy},
   title   = {Brewer's Conjecture and the Feasibility of Consistent, Available, Partition-Tolerant Web Services},
@@ -364,10 +261,10 @@ abstract = {Few books on software project management have been as influential an
   year    = {2002},
   doi     = {10.1145/564585.564601},
   url     = {https://users.ece.cmu.edu/~adrian/731-sp04/readings/GL-cap.pdf},
-  urldate = {2026-12-07},
-  note    = {ID A1 (a ler)}
+  urldate = {2026-12-07}
 }
 
+% ID A2 — verificada (grupo, 2026-12-07) (metadados Crossref conferidos; ACM Queue exige browser/b-on)
 @article{pritchett2008_base,
   author  = {Pritchett, Dan},
   title   = {{BASE}: An {ACID} Alternative},
@@ -378,10 +275,10 @@ abstract = {Few books on software project management have been as influential an
   year    = {2008},
   doi     = {10.1145/1394127.1394128},
   url     = {https://queue.acm.org/detail.cfm?id=1394128},
-  urldate = {2026-12-07},
-  note    = {ID A2 (a ler)}
+  urldate = {2026-12-07}
 }
 
+% ID A3 — verificada (grupo, 2026-12-07) (PDF completo conferido em 2026-12-07; nota defesa oral p. 42)
 @article{abadi2012_pacelc,
   author  = {Abadi, Daniel J.},
   title   = {Consistency Tradeoffs in Modern Distributed Database System Design: {CAP} is Only Part of the Story},
@@ -392,87 +289,77 @@ abstract = {Few books on software project management have been as influential an
   year    = {2012},
   doi     = {10.1109/MC.2012.33},
   url     = {https://www.cs.umd.edu/~abadi/papers/abadi-pacelc.pdf},
-  urldate = {2026-12-07},
-  note    = {ID A3 (a ler)}
+  urldate = {2026-12-07}
 }
 
+% ID A4 — verificada (grupo, 2026-12-07)
 @online{mongodb_tx_prod,
   author  = {{MongoDB}},
   title   = {{MongoDB} Manual --- Transactions Production Considerations},
-  year    = {2025},
   url     = {https://www.mongodb.com/docs/manual/core/transactions-production-consideration/},
-  urldate = {2026-12-07},
-  note    = {ID A4 (a ler)}
+  urldate = {2026-12-07}
 }
 
+% ID A5 — verificada (grupo, 2026-12-07)
 @online{mongodb_replication,
   author  = {{MongoDB}},
   title   = {{MongoDB} Manual --- Replication and Replica Set Architectures},
-  year    = {2025},
   url     = {https://www.mongodb.com/docs/manual/core/replica-set-architectures/},
-  urldate = {2026-12-07},
-  note    = {ID A5 (a ler)}
+  urldate = {2026-12-07}
 }
 
+% ID A6 — verificada (grupo, 2026-12-07)
 @online{mongodb_elections_psa,
   author  = {{MongoDB}},
   title   = {{MongoDB} Manual --- Replica Set Elections, Arbiters and {PSA} Mitigations},
-  year    = {2025},
   url     = {https://www.mongodb.com/docs/manual/core/replica-set-elections/},
-  urldate = {2026-12-07},
-  note    = {ID A6 (a ler)}
+  urldate = {2026-12-07}
 }
 
+% ID A7 — verificada (grupo, 2026-12-07)
 @online{mongodb_readpref_oplog,
   author  = {{MongoDB}},
   title   = {{MongoDB} Manual --- Read Preference and Replica Set Oplog},
-  year    = {2025},
   url     = {https://www.mongodb.com/docs/manual/core/read-preference/},
-  urldate = {2026-12-07},
-  note    = {ID A7 (a ler)}
+  urldate = {2026-12-07}
 }
 
+% ID A8 — verificada (grupo, 2026-12-07)
 @online{mongodb_sharding_choose,
   author  = {{MongoDB}},
   title   = {{MongoDB} Manual --- Sharding, Choose a Shard Key and Chunks},
-  year    = {2025},
   url     = {https://www.mongodb.com/docs/manual/core/sharding-choose-a-shard-key/},
-  urldate = {2026-12-07},
-  note    = {ID A8 (a ler)}
+  urldate = {2026-12-07}
 }
 
+% ID A9 — verificada (grupo, 2026-12-07) (URL corrigido para a página que contém as regras de unicidade/hashed)
 @online{mongodb_shardkey_hashed,
   author  = {{MongoDB}},
-  title   = {{MongoDB} Manual --- Shard Keys and Hashed Sharding},
-  year    = {2025},
-  url     = {https://www.mongodb.com/docs/manual/core/sharding-shard-key/},
-  urldate = {2026-12-07},
-  note    = {ID A9 (a ler)}
+  title   = {{MongoDB} Manual --- Shard Key Indexes and Hashed Sharding},
+  url     = {https://www.mongodb.com/docs/manual/core/sharding-shard-key-indexes/},
+  urldate = {2026-12-07}
 }
 
+% ID A10 — verificada (grupo, 2026-12-07)
 @online{mongodb_writeconcern,
   author  = {{MongoDB}},
   title   = {{MongoDB} Manual --- Write Concern for Replica Sets},
-  year    = {2025},
   url     = {https://www.mongodb.com/docs/manual/reference/write-concern/},
-  urldate = {2026-12-07},
-  note    = {ID A10 (a ler)}
+  urldate = {2026-12-07}
 }
 
+% ID A11 — verificada (grupo, 2026-12-07)
 @online{mongodb_readconcern,
   author  = {{MongoDB}},
   title   = {{MongoDB} Manual --- Read Concern},
-  year    = {2025},
   url     = {https://www.mongodb.com/docs/manual/reference/read-concern/},
-  urldate = {2026-12-07},
-  note    = {ID A11 (a ler)}
+  urldate = {2026-12-07}
 }
 
+% ID A12 — verificada (grupo, 2026-12-07)
 @online{mongodb_read_isolation,
   author  = {{MongoDB}},
   title   = {{MongoDB} Manual --- Read Isolation, Consistency, and Recency},
-  year    = {2025},
   url     = {https://www.mongodb.com/docs/manual/core/read-isolation-consistency-recency/},
-  urldate = {2026-12-07},
-  note    = {ID A12 (a ler)}
+  urldate = {2026-12-07}
 }

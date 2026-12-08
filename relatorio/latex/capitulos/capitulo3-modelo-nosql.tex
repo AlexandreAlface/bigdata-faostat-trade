@@ -1,15 +1,22 @@
 \chapter{Seleção e justificação do modelo NoSQL}
 \label{cap:nosql}
 
-% Orçamento: 2,5 pág. (alvo compactado <= 2,0 págs. físicas para o relatório caber nas 20 págs. — relatorio/00_mapa.md)
-% Quem: mppc-dev (T2.1, #11; condensado de relatorio/02_modelo_nosql.md, D13)
-% ATENÇÃO (Regra 4): as fontes N1--N7 citadas abaixo estão marcadas "a ler" em docs/fontes/REFERENCIAS.md
-% e devem ser lidas e passadas a "verificada" pelo grupo antes da versão final do relatório.
+% Orçamento: 2 págs. físicas (relatorio/00_mapa.md)
+% Quem: mppc-dev (T2.1, #11; condensado de relatorio/02_modelo_nosql.md, D13); reescrito em linguagem simples por
+% AlexandreAlface com a IA a 2026-12-08 (mesmas afirmações e fontes; números repetidos dos caps. 2, 4 e 6 trocados
+% por remissões) — para mppc-dev rever.
+% Fontes N3--N7: verificadas pelo grupo (2026-12-07, segundo AlexandreAlface); N1 e N2 (livros físicos, não lidos)
+% retiradas, com a frase da "taxonomia aggregate-oriented vs grafos" que as citava.
 \setlength{\emergencystretch}{3em}
 
-\textbf{Padrões de acesso e requisitos.} A escolha do modelo NoSQL parte da carga real de \texttt{trade\_flows} (B2: 3.319.673 docs, 607,3~MiB com \texttt{zstd} e 4 índices; Capítulos~\ref{cap:vs} e~\ref{cap:impl}): (1)~leituras largas — P1 (\texttt{Import}, cereais 362 vs 2.460~ms com \texttt{flow\_item}, $6{,}8\times$) e P2 (\texttt{Export}, 47,5\%, 23,0~s; C4 azeite 16 vs 2.280~ms); (2)~filtros seletivos — P3 (\texttt{partner\_code=185}, 0,5\%, 12~ms) e declarante (13--23~ms); e (3)~ingestão incremental (D2/D12: 996.310 docs em 2024, 94,5\% atualizações \texttt{F1}) com referências normalizadas (${\approx}15$~KB vs 2.467~MiB no modelo~A; D8), mantendo viabilidade em 8~GB.
+\textbf{Como a base é usada.} A escolha do modelo parte da forma como a coleção principal, \texttt{trade\_flows}, é
+usada (Capítulo~\ref{cap:impl}): leituras largas (a P1 lê as importações e a P2 as exportações, quase metade da
+coleção cada uma), filtros seletivos (a P3 lê só 0,5\% dos documentos, em 12~ms) e cargas incrementais (a de 2024
+mexeu em 996.310 documentos, 94,5\% deles atualizações pela F1). Os nomes ficam em coleções de referência
+pequenas (cerca de 15~KB; D8).
 
-\textbf{Comparação de modelos.} Seguindo a taxonomia aggregate-oriented vs grafos \parencite{sadalage2012_nosql,kleppmann2017_ddia}, a Tabela~\ref{tab:comparacao-nosql} avalia quatro modelos NoSQL e o relacional em sete critérios (Regra~5: só MongoDB medido localmente; restantes da literatura e deduções marcadas).
+\textbf{Comparação de modelos.} A Tabela~\ref{tab:comparacao-nosql} compara os quatro tipos de base NoSQL e o
+relacional em sete critérios: só o MongoDB foi medido nos nossos dados (med.); os outros, pela documentação (lit.).
 
 \begin{table}[!htb]
 \centering
@@ -18,7 +25,7 @@
 \caption{Comparação dos modelos NoSQL (e relacional como referência) segundo os padrões de acesso do projeto}
 \label{tab:comparacao-nosql}
 \scriptsize
-\renewcommand{\arraystretch}{1.05}
+\renewcommand{\arraystretch}{1.0}
 \setlength{\tabcolsep}{2.4pt}
 \begin{tabular}{@{} >{\raggedright\arraybackslash}p{2.25cm} >{\raggedright\arraybackslash}p{2.65cm} >{\raggedright\arraybackslash}p{2.20cm} >{\raggedright\arraybackslash}p{2.35cm} >{\raggedright\arraybackslash}p{2.20cm} >{\raggedright\arraybackslash}p{2.50cm} @{}}
 \hline\hline
@@ -35,6 +42,26 @@
 \end{tabular}
 \end{table}
 
-\textbf{Modelos preteridos, relacional e persistência poliglota.} O \textbf{chave-valor puro} (Memcached, Redis strings) impede índices secundários e agregações e impõe read-modify-write em 941k séries (mesmo Redis \texttt{Hash} pressionaria 8~GB com 2,20~GiB descomprimidos — dedução) \parencite{redis_datatypes}. O \textbf{wide-column} (Cassandra, distinto do colunar OLAP Parquet/DuckDB) proíbe joins e exige duplicar tabelas por consulta \parencite{cassandra_datamodeling}: \texttt{flow} criaria 2 partições gigantes (1,74~M e 1,58~M séries) e a duplicação agravaria escritas e soft delete. O \textbf{grafo} (Neo4j) destaca-se em travessias multi-salto \parencite{neo4j_concepts}, mas P1/P2 têm 0 saltos e P3 apenas 1 salto num multigrafo denso (221 países / 3,32~M séries — dedução), só compensando em cadeias de reexportação ($A \to B \to C$). No \textbf{relacional} (PostgreSQL), assumimos \textbf{Variedade neutra} (CSV uniforme; 1~bit/\texttt{NULL}), com \texttt{FOREIGN KEY}, SQL maduro, \texttt{ON CONFLICT} e WAL \parencite{postgresql_docs}. Além do âmbito NoSQL da UC \parencite{brito2026_enunciado}, o MongoDB justifica-se por: (1)~agregar 1--39 anos num documento, evitando ${\approx}577$~MiB em cabeçalhos de tuplo de 23~B (dedução); (2)~replicação, sharding e Change Streams nativos \parencite{mongodb_changestreams}; e (3)~\textbf{persistência poliglota} (Parquet/DuckDB na preparação + MongoDB no serviço).
+\textbf{Porque não os outros modelos.} Numa base \textbf{chave-valor} pura (Memcached, ou strings no Redis) só se
+procura pela chave exata: não há índices secundários nem agregações, e cada atualização obriga a ler, alterar e voltar
+a escrever o valor inteiro, em 941 mil séries \parencite{redis_datatypes}. Mesmo com hashes, os 2,20~GiB
+descomprimidos teriam de caber na memória (dedução). Uma base de \textbf{colunas largas}
+(wide-column, como o Cassandra) não faz junções e obriga a duplicar
+tabelas, uma por consulta \parencite{cassandra_datamodeling}: dividir pelo sentido daria só duas partições, enormes
+(1,74 e 1,58 milhões de séries), e a duplicação tornaria mais pesadas as cargas e o soft delete. Uma base de
+\textbf{grafos} (Neo4j) é forte quando é preciso seguir várias ligações seguidas \parencite{neo4j_concepts}, mas a P1
+e a P2 não seguem nenhuma e a P3 segue uma só, num grafo muito denso (221 países e 3,32 milhões de séries; dedução);
+só compensaria para seguir reexportações ($A \to B \to C$). O modelo \textbf{relacional} (PostgreSQL) também serviria:
+o CSV é uniforme, e há chaves estrangeiras, SQL maduro, \texttt{ON CONFLICT} para as
+cargas e registo de escrita (WAL) \parencite{postgresql_docs}. Mas o trabalho é sobre NoSQL
+\parencite{brito2026_enunciado}, e o MongoDB acrescenta três vantagens: junta 1 a 39 anos num só documento, o que
+evita cerca de 577~MiB em cabeçalhos de linha de 23~bytes (dedução); traz replicação, sharding e Change Streams de
+origem \parencite{mongodb_changestreams}; e combina com o Parquet e o DuckDB da preparação (persistência poliglota).
 
-\textbf{Justificação do MongoDB e compromissos (D13).} O modelo de \textbf{documentos} é o único NoSQL que serve P1--P3, CRUD e \texttt{F1} numa só coleção com flexibilidade controlada \parencite{mongodb_datamodeling}, apoiado em capacidades verificadas (Capítulos~\ref{cap:impl} e~\ref{cap:admin}): índices compostos/únicos (160,6~MiB), \texttt{\$jsonSchema}/\texttt{\$expr} (\texttt{\$\$NOW}, 0 rejeitados, 27/27 erros), \texttt{F1} atómica + Aggregation Pipeline (\texttt{\$lookup}/\texttt{\$merge}), \texttt{zstd} ($-44{,}5\%$ face a \texttt{snappy}) e viabilidade em 8~GB (505,9~MiB na T3.9 — prova de viabilidade, não comparação entre motores). \textbf{Compromissos:} sem foreign keys (compensadas pelas verificações de \texttt{23\_carregar.py}, 0 órfãos); P2 global de baixa seletividade (23,0~s; \texttt{years.year} degradou P1 $3{,}3\times$ e P2 $+45\%$); limite BSON de 16~MiB com ampla folga (máx. 4.344~B, média 711~B); e soft state BASE de \texttt{mirror\_flows} (Capítulo~\ref{cap:cap}).
+\textbf{Porque o MongoDB, e o que custa (D13).} O modelo de documentos é o único NoSQL que serve a P1, a P2, a P3, o
+CRUD e a F1 numa só coleção, com um esquema flexível mas controlado \parencite{mongodb_datamodeling}. As capacidades
+de que precisamos foram verificadas nos Capítulos~\ref{cap:impl} e~\ref{cap:admin}: índices compostos e únicos,
+validação na escrita, a F1 atómica, agregações com \texttt{\$lookup} e \texttt{\$merge}, compressão zstd ($-44{,}5\%$
+face ao snappy) e funcionamento na máquina de 8~GB (505,9~MiB na T3.9). Há compromissos. Não há chaves estrangeiras, por isso a carga verifica as referências (0 códigos sem
+referência). A P2 com todos os produtos é pouco seletiva (23,0~s). O limite de 16~MiB por documento tem muita folga (o maior tem 4.344~bytes). E a
+coleção derivada dos dados espelhados fica desatualizada entre cargas (soft state, Capítulo~\ref{cap:cap}).
