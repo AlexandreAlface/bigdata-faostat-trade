@@ -1,7 +1,19 @@
 \tituloPretextual{Abstract}
 
+% T6.1 (#31), AlexandreAlface, 2026-12-10: tradução do Resumo (parte-inicial/resumo.tex); mudar os dois juntos.
+% Números em notação inglesa (vírgula nos milhares).
 
-\textit{Between 100 and 200 words.}
+This work stores the FAOSTAT Detailed Trade Matrix, which records agricultural trade between countries from 1986 to
+2024 (52,410,630 rows), in a NoSQL database. Three questions guide the work: the impact of the 2020 pandemic on food
+trade, the products for which Portugal entered or left the world's top five exporters, and Russia's agricultural
+exports after 2022. The data are described using the five Vs of Big Data, and five database models are compared; we
+chose MongoDB, with one document per trade flow (reporter, partner, product and direction) holding its years:
+3,319,673 documents. For Velocity, the limitation set by the lecturer, we propose a yearly load that replaces or
+adds each year without duplicates, records which load each value came from and flags, without deleting, what is no
+longer published. The loads and nine queries were checked against the source data. We also propose a three-server
+replica set, prepare sharding, and measure storage, indexes and backups. Full answers to the questions are left for
+Phase 2.
 
 ~\\
-\textbf{Keywords}: \textit{Specify between 5 and 10 keywords, separated by commas, about the theme of the report}.
+\textbf{Keywords}: Big Data, NoSQL, MongoDB, FAOSTAT, agricultural trade, document modelling, incremental loading,
+CAP theorem.
