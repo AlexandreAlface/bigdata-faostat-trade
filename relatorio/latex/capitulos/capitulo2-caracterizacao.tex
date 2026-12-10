@@ -17,7 +17,7 @@ começa por ``Dedução:''.
 \section{Volume}
 \label{sec:volume}
 
-O ficheiro CSV da FAO tem 52.410.630 linhas e ocupa 7,91~GiB; convertido para Parquet, um formato colunar comprimido,
+O ficheiro CSV da FAO tem 52.410.630 linhas e ocupa 7,91~GiB; convertido para Parquet, um formato de ficheiro por colunas e comprimido,
 fica com 404,0~MiB. O volume cresce com o tempo: 1986 tem 424.770 linhas e 2023 tem 2.202.832, porque há mais países a
 declarar (87 contra 152) e cada um declara mais fluxos. Na base MongoDB, as linhas ficam agrupadas em 3.319.673
 documentos (Capítulo~\ref{cap:impl}), que ocupam 2.249,8~MiB em BSON, 446,8~MiB no disco e mais 160,6~MiB de
@@ -26,7 +26,7 @@ documentos (Capítulo~\ref{cap:impl}), que ocupam 2.249,8~MiB em BSON, 446,8~MiB
 Para os padrões de hoje, este volume cabe num portátil. O que o torna exigente é a máquina mais fraca do grupo, um
 portátil com 8~GB de RAM, e foi para ela que se desenhou cada passo pesado (as duas máquinas usadas nas medições
 estão no Apêndice~\ref{ap:maquinas}). O CSV é quase tão grande como a memória dessa máquina
-(7,91~GiB, para 7,92~GiB de RAM), e agrupar as linhas em Python chega a usar 5.333~MiB. O DuckDB faz o mesmo trabalho
+(7,91~GiB, para 7,92~GiB de RAM), e agrupar as linhas em Python chega a usar 5,2~GiB. O DuckDB faz o mesmo trabalho
 com um limite de memória: falha com 2~GB, passa com 3~GB e, com 4~GB, demora 317,8~s nesse portátil, contra 21,3~s no
 portátil com 32~GB de RAM. Na base, os dados (descomprimidos, como ficam em memória \parencite{mongodb_wiredtiger}) e os índices ocupam
 68\% da cache do WiredTiger, o motor de armazenamento do MongoDB, no portátil com 8~GB de RAM.
@@ -57,7 +57,7 @@ também revisões ou atualizações parciais, algumas de anos antigos \parencite
 23/12/2025 traz dados até 2024, ou seja, com cerca de um ano de atraso, e o último ano chega incompleto: em 2024
 declararam 117 países, contra 152 em 2023.
 
-\textbf{A medida proposta e implementada: carregar cada release de forma incremental e repetível} (D2, D12). Em vez de
+\textbf{A medida proposta e implementada: carregar cada release de forma incremental e repetível}. Em vez de
 apagar e recarregar a base, cada release novo só traz os anos que mudaram. O carregador atualiza cada documento numa
 só operação, a que chamamos F1: tira da lista os anos que chegam, junta as versões novas e, se o documento ainda não
 existir, cria-o (upsert pela chave única) \parencite{mongodb_update_pipeline,mongodb_updateone}. O mesmo passo serve
@@ -69,9 +69,9 @@ de vir num release completo, é marcado como retirado, mas não é apagado (soft
 
 \textbf{O que foi medido.} A chegada de 2024 mexeu em 996.310 documentos (30,0\% da base): criou 55.294 e alterou
 941.016, em 277,0~s no portátil com 32~GB de RAM (539,0~s no de 8~GB de RAM), e as medidas escritas são iguais às linhas de 2024 do Parquet. Numa
-amostra de 1\%, correr a F1 duas vezes não mudou nada na segunda vez; com um simples \texttt{\$push}, 9.973 documentos
+amostra de 1\%, a segunda corrida da F1 não mudou nada; com um simples \texttt{\$push}, 9.973 documentos
 ficaram com 2024 em duplicado. Com o cliente parado ou o servidor desligado a meio da carga, a nova corrida criou só
-o que faltava, e as verificações bateram certo. O soft delete não tem nenhum caso real, porque só há um release, e
+o que faltava, e as verificações bateram certo. O soft delete, sem nenhum caso real (só há um release),
 foi demonstrado com uma ausência simulada (Capítulo~\ref{cap:impl}).
 
 \textbf{O que a medida não faz.} A escrita não é mais rápida: no portátil com 32~GB de RAM, a F1 escreveu os 996.310 documentos de
@@ -89,7 +89,7 @@ e nunca é preciso apagar a base para a recarregar. Na Fase 2, com um replica se
 98,74\% dos valores são oficiais (flag A). Os restantes são estimados (E), imputados pela agência que recebe os dados
 (I) ou vêm de uma organização externa (X), e nenhum dos 195 países declarantes tem só valores oficiais. Cada medida
 tem a sua flag: em 309.328 anos, o valor e a quantidade do mesmo fluxo têm flags diferentes, e a imputação quase só
-atinge as quantidades (0,709\% das toneladas, contra 0,0014\% dos valores). Há mais problemas. A FAO diz que as
+atinge as quantidades (0,709\% das toneladas, contra 0,0014\% dos valores). A FAO diz que as
 quantidades estão arredondadas à tonelada \parencite{fao_tm_notes_2015}, mas cerca de 39\% têm casas decimais. Entre
 11\% e 14\% das linhas valem zero, e uma linha que falta não quer dizer zero. Os dois lados de um fluxo não batem
 certo: as exportações são registadas FOB (sem seguro nem frete) e as importações CIF (com seguro e frete), com 10\% a
@@ -104,19 +104,18 @@ unidades diferentes, e as conclusões descrevem factos, sem lhes atribuir causas
 
 O valor dos dados está nas três perguntas que guiam o modelo.
 \textbf{P1 (pandemia).} Só 130 países declaram importações em todos os anos de 2016 a 2023 (em cada ano declaram
-entre 152 e 162), por isso a comparação tem de usar sempre o mesmo grupo de países. E, com todos os produtos e o grupo
-constante de 97 países de 2010 a 2023, as importações de 2020 não caíram (+4,2\% em valor, +3,7\% em toneladas): a
-resposta depende de que produtos se contam como alimentares.
-\textbf{P2 (nichos de Portugal).} Procuram-se os produtos em que Portugal entrou ou saiu dos cinco maiores
-exportadores mundiais, com RCA maior do que 1 \parencite{wits_rca}, em blocos de seis anos de 2000 a 2023. No azeite,
-por exemplo, o número de países exportadores passou de 112 para 147.
+entre 152 e 162), por isso a comparação tem de usar sempre o mesmo grupo de países. Nos 97 países que declararam
+importações em todos os anos de 2010 a 2023, as importações de 2020 de todos os produtos não caíram: subiram 4,2\% em
+valor e 3,7\% em toneladas face a 2019. A resposta depende, por isso, de que produtos se contam como alimentares.
+\textbf{P2 (nichos de Portugal).} Procuram-se os produtos em que Portugal entrou para o grupo dos cinco maiores
+exportadores mundiais, ou saiu dele, com RCA maior do que 1 \parencite{wits_rca}, em blocos de seis anos de 2000 a 2023.
 \textbf{P3 (Rússia).} Como a Rússia deixou de declarar, a resposta vem dos parceiros: 150 países declararam
 importações da Rússia em 2021, 145 em 2022 e 138 em 2023.
 \deducao o Valor também depende da Veracidade: a P3 só é possível porque os outros países declaram o que compraram à
 Rússia. A Fase 1 entrega a base e as consultas que encontram os documentos de cada pergunta; as respostas, com
 agregações, ficam para a Fase 2.
 
-\section{Porquê uma arquitetura Big Data}
+\section{O porquê de uma arquitetura Big Data}
 \label{sec:arquitetura}
 
 A arquitetura implementada processa os dados em lote e tem cinco camadas (Figura~\ref{fig:arquitetura}): aquisição
@@ -133,8 +132,8 @@ máquinas discute-se no Capítulo~\ref{cap:cap}.
 
 \begin{figure}[!htb]
 \centering
-\caption[Arquitetura e fluxo de dados]{Arquitetura e fluxo de dados. O número de cada caixa é o script em \texttt{analises/}; a laranja, o
-caminho de cada release novo (Velocidade); a tracejado, a Fase 2}
+\caption[Arquitetura e fluxo de dados]{Arquitetura e fluxo de dados. O número de cada caixa é o script em \texttt{analises/}; as setas
+laranja mostram o caminho de cada release novo (Velocidade); as caixas a tracejado, a Fase 2}
 \label{fig:arquitetura}
 \begin{tikzpicture}[
   font=\scriptsize,

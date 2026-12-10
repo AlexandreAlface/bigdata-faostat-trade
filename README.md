@@ -19,7 +19,7 @@
 | `resultados/` | Saídas dos scripts (texto/CSV), com o mesmo prefixo numérico do script |
 | `modelacao/` | Fichas de trabalho da modelação (ex.: `padroes_de_acesso.md` — guia dos campos e padrões de acesso P1–P3) |
 | `mongodb/` | Scripts de criação, carregamento, CRUD e consultas |
-| `relatorio/` | Relatório e apresentação |
+| `relatorio/` | Relatório e apresentação; o PDF final do relatório é `relatorio/latex/01-main-document.pdf` (compilado com `latexmk` nessa pasta) |
 | `.venv/` | Ambiente Python (não mover) |
 
 ## Preparar o ambiente (depois de clonar)

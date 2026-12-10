@@ -3,16 +3,17 @@
 % T6.1 (#31), AlexandreAlface, 2026-12-10: escrito com a IA a partir dos Caps. 1, 4, 5 e 7 (números iguais aos de lá).
 % Modelo do IPBeja: entre 100 e 200 palavras; 5 a 10 palavras-chave.
 
-Este trabalho guarda numa base de dados NoSQL a \ing{Detailed Trade Matrix} da FAOSTAT, com o comércio de produtos
-agrícolas entre países de 1986 a 2024 (52.410.630 linhas). Três perguntas guiam o trabalho: o impacto da pandemia de
-2020 no comércio alimentar, os produtos em que Portugal entrou ou saiu dos cinco maiores exportadores mundiais e as
-exportações agrícolas da Rússia depois de 2022. Os dados são descritos segundo os cinco Vs do Big Data e comparam-se
-cinco modelos de base de dados; escolhemos o MongoDB, com um documento por fluxo (declarante, parceiro, produto e
-sentido) e os anos lá dentro: 3.319.673 documentos. Para a Velocidade, a limitação pedida pela docente, propomos uma
-carga anual que substitui ou acrescenta cada ano sem duplicar, guarda de que carga veio cada valor e marca, sem
-apagar, o que deixa de ser publicado. As cargas e nove consultas foram conferidas contra os dados de origem.
-Propomos ainda um replica set de três servidores e preparamos o sharding, e medimos o espaço, os índices e as
-cópias de segurança. As respostas completas às perguntas ficam para a Fase 2.
+Este trabalho guarda numa base de dados NoSQL a \ing{Detailed Trade Matrix} da FAOSTAT, com o comércio agrícola
+entre países de 1986 a 2024 (52.410.630 linhas). Três perguntas guiam o trabalho: o impacto da pandemia de
+2020 no comércio alimentar, os produtos em que Portugal entrou ou saiu do grupo dos cinco maiores exportadores
+mundiais e as exportações agrícolas da Rússia depois de 2022. Os dados são descritos segundo os cinco Vs do Big Data e
+comparam-se cinco modelos de base de dados; escolhemos o MongoDB, com um documento por fluxo (declarante, parceiro,
+produto e sentido) e os anos lá dentro: 3.319.673 documentos. Para a Velocidade, a limitação pedida pela docente,
+propomos uma carga incremental anual, que substitui ou acrescenta cada ano sem duplicar, guarda de que carga veio cada
+valor e marca, sem apagar, o que deixa de ser publicado. As cargas e nove consultas foram conferidas contra os dados de
+origem. Propomos ainda um replica set de três servidores, que privilegia a consistência (CP, no teorema CAP), e
+preparamos o sharding. Medimos também o espaço, os índices e as cópias de segurança. As respostas completas às
+perguntas ficam para a Fase 2.
 
 ~\\
 \textbf{Palavras-chave}: Big Data, NoSQL, MongoDB, FAOSTAT, comércio agrícola, modelação de documentos, carga

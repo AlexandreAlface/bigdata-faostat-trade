@@ -10,11 +10,11 @@
 
 \textbf{Espaço em disco.} Comparámos os dois compressores do MongoDB numa carga direta de 1986--2024: com o zstd, a
 coleção principal ocupa 308,2~MiB no disco; com o snappy, 554,9~MiB. O zstd poupa 44,5\% (script 25), por isso a
-coleção usa o zstd (D11). A base real ocupa mais do que isto: 446,8~MiB de dados e 160,6~MiB de índices no disco,
+coleção usa o zstd. A base real ocupa mais do que isto: 446,8~MiB de dados e 160,6~MiB de índices no disco,
 contra 308,0 e 113,7~MiB numa cópia restaurada de um \texttt{mongodump} (script 30). A diferença é espaço livre dentro
 do ficheiro, que o MongoDB volta a usar (145,9~MiB livres; em uso estão 300,9), e índices criados antes dos dados
 (script 26). \deducao a carga de 2024 reescreveu 941.016 documentos, agora maiores, e o espaço que ocupavam ficou
-livre sem o ficheiro encolher. Não compactamos a base agora: o disco tem
+livre sem o ficheiro encolher. Não compactamos a base neste momento: o disco tem
 folga, e um restauro já a deixa compacta.
 
 \textbf{A mesma consulta com e sem índice} (script 29; Tabela~\ref{tab:comsem}). Para ver se um índice ajuda, cada
@@ -31,7 +31,7 @@ sempre a coleção inteira, porque não há índice nos anos (Secção~\ref{sec:
 
 \begin{table}[!htb]
 \centering
-\caption{A mesma consulta com o plano escolhido e com o \texttt{COLLSCAN} forçado, nos dois portáteis (ms, mediana de 5, cache quente)}
+\caption{A mesma consulta com o plano escolhido e com o \texttt{COLLSCAN} forçado, nos dois portáteis (mediana de 5, cache quente)}
 \label{tab:comsem}
 {\small
 \begin{tabular}{@{}l l r r r r r@{}}
@@ -39,9 +39,9 @@ sempre a coleção inteira, porque não há índice nos anos (Secção~\ref{sec:
  & Plano escolhido & Examinados & \multicolumn{2}{c}{32~GB de RAM} & \multicolumn{2}{c}{8~GB de RAM} \\
  & & & escolhido & \texttt{COLLSCAN} & escolhido & \texttt{COLLSCAN} \\
 \hline
-C4 & \texttt{IXSCAN(flow\_item)} & 6.074 & 16 & 2.280 & 23 & 3.891 \\
-C1 & \texttt{IXSCAN(flow\_item)} & 1.742.699 & 4.055 & 2.312 & 6.913 & 4.313 \\
-C9 & \texttt{COLLSCAN} & 3.319.673 & 2.625 & --- & 4.732 & --- \\
+C4 & \texttt{IXSCAN(flow\_item)} & 6.074 & 16~ms & 2.280~ms & 23~ms & 3.891~ms \\
+C1 & \texttt{IXSCAN(flow\_item)} & 1.742.699 & 4.055~ms & 2.312~ms & 6.913~ms & 4.313~ms \\
+C9 & \texttt{COLLSCAN} & 3.319.673 & 2.625~ms & --- & 4.732~ms & --- \\
 \hline
 \end{tabular}}
 

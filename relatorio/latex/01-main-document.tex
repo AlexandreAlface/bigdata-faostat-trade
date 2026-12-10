@@ -3,6 +3,9 @@
 
 %para texto em Português PT
 %para texto em Inglês substitua PT por EN
+% Algarismos alinhados em vez dos "à antiga" do EB Garamond (AlexandreAlface, 2026-12-10): no estilo antigo o 0
+% parecia um "o" e o 1 um "I" ("o linhas repetidas", "Pɪ"), o que confundiu quem reviu. Apagar a linha repõe-os.
+\PassOptionsToPackage{lining}{ebgaramond}
 \documentclass[PT,alphabetic]{ipbeja-format}
 %\documentclass[EN,alphabetic]{ipbeja-format}
 \input{02-info-to-fill-PT}
@@ -20,6 +23,9 @@
 \renewcommand{\ing}[1]{#1}
 % Marca do que é raciocínio e não medição (regra 5); antes definida em cada capítulo, em itálico.
 \newcommand{\deducao}{Dedução:\ }
+% Linha cinzenta fina entre as linhas de uma tabela com células de várias linhas (Tabelas 3 e 4), para se ver onde
+% acaba cada caso (revisão de mppc-dev, 2026-12-10: "parece que as linhas não estão niveladas").
+\newcommand{\linhaclara}{\arrayrulecolor{black!25}\hline\arrayrulecolor{black}}
 
 \begin{document}
 \setcounter{page}{1}

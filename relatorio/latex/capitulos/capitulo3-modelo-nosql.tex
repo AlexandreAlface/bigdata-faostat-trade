@@ -13,10 +13,10 @@
 usada (Capítulo~\ref{cap:impl}): leituras largas (a P1 lê as importações e a P2 as exportações, quase metade da
 coleção cada uma), filtros seletivos (a P3 lê só 0,5\% dos documentos, em 12~ms) e cargas incrementais (a de 2024
 mexeu em 996.310 documentos, 94,5\% deles atualizações pela F1). Os nomes ficam em coleções de referência
-pequenas (cerca de 15~KB; D8).
+pequenas (cerca de 15~KB).
 
 \textbf{Comparação de modelos.} A Tabela~\ref{tab:comparacao-nosql} compara os quatro tipos de base NoSQL e o
-relacional em sete critérios: só o MongoDB foi medido nos nossos dados (med.); os outros, pela documentação (lit.).
+relacional em sete critérios: só o MongoDB foi medido (med.); os outros, pela documentação (lit.).
 
 \textbf{Porque não os outros modelos.} Numa base chave-valor pura (Memcached, ou strings no Redis) só se
 procura pela chave exata: não há índices secundários nem agregações, e cada atualização obriga a ler, alterar e voltar
@@ -25,14 +25,14 @@ descomprimidos teriam de caber na memória (dedução). Uma base de colunas larg
 (wide-column, como o Cassandra) não faz junções e obriga a duplicar
 tabelas, uma por consulta \parencite{cassandra_datamodeling}: dividir pelo sentido daria só duas partições, enormes
 (1,74 e 1,58 milhões de fluxos), e a duplicação tornaria mais pesadas as cargas e o soft delete. Uma base de
-grafos (Neo4j) é forte quando é preciso seguir várias ligações seguidas \parencite{neo4j_concepts}, mas a P1
-e a P2 não seguem nenhuma e a P3 segue uma só, num grafo muito denso (221 países e 3,32 milhões de fluxos; dedução);
-só compensaria para seguir reexportações ($A \to B \to C$). O modelo relacional (PostgreSQL) também serviria:
+grafos (Neo4j) é forte quando é preciso seguir várias ligações seguidas \parencite{neo4j_concepts}, mas só a P3
+segue uma ligação, e apenas uma. \deducao num grafo tão denso (221 países e 3,32 milhões de fluxos),
+esta base só compensaria para seguir reexportações ($A \to B \to C$). O modelo relacional (PostgreSQL) também serviria:
 o CSV é uniforme, e há chaves estrangeiras, SQL maduro, \texttt{ON CONFLICT} para as
 cargas e registo de escrita (WAL) \parencite{postgresql_docs}. Mas o trabalho é sobre NoSQL
 \parencite{brito2026_enunciado}, e o MongoDB acrescenta três vantagens: junta 1 a 39 anos num só documento, o que
 evita cerca de 577~MiB em cabeçalhos de linha de 23~bytes (dedução); traz replicação, sharding e Change Streams de
-origem \parencite{mongodb_changestreams}; e combina com o Parquet e o DuckDB da preparação (persistência poliglota).
+origem \parencite{mongodb_changestreams}; e combina com o Parquet e o DuckDB (persistência poliglota).
 
 % [H] e depois do parágrafo "Porque não os outros modelos": com [!htb] antes dele, a tabela caía a meio desse
 % parágrafo (AlexandreAlface, 2026-12-08: "a tabela 1 está no meio do texto").
@@ -52,7 +52,7 @@ origem \parencite{mongodb_changestreams}; e combina com o Parquet e o DuckDB da 
 1. Filtros multi-atrib. & Forte: 4 índices (P1, P3, país, \texttt{F1}) & Fraco: chave exata; valor opaco & Limitado: tabelas por consulta & Moderado: foco em travessias & Forte: B-tree e otimizador \\
 2. Agregações largas & Bom: pipeline (P1 362~ms; P2 23~s) & Inadequado: na aplicação & Fraco no motor base (ded.) & Fraco p/ varrimentos & Muito forte: SQL (\texttt{GROUP BY}) \\
 3. Estrutura/Variedade & Bom: 1--39 anos num doc. BSON & Moderado: blob opaco & Bom em séries; duplica dados & Moderado: tabela plana & Bom: 1~bit/\texttt{NULL}; 23~B/tuplo (ded.) \\
-4. Carga inc. (D2) & Bom: \texttt{F1} atómica + Change Streams & Read-modify-write (salvo \texttt{Hash}) & Complexo: cópias + soft delete & Moderado em 941k fluxos & Muito bom: \texttt{ON CONFLICT} + WAL \\
+4. Carga inc. & Bom: \texttt{F1} atómica + Change Streams & Read-modify-write (salvo \texttt{Hash}) & Complexo: cópias + soft delete & Moderado em 941k fluxos & Muito bom: \texttt{ON CONFLICT} + WAL \\
 5. Relações (0--1 salto) & Muito bom: \texttt{\$lookup} em ${\approx}15$~KB & Fraco: sem junções & Fraco: sem joins & Desajustado (0--1 salto) & Muito forte: \texttt{JOIN} nativo \\
 6. Validação & Bom: \texttt{\$jsonSchema}/\allowbreak\texttt{\$expr}; sem FK & Fraco: sem validação & Limitado: sem FK & Moderado: restrições limit. & Muito forte: \texttt{FK} + \texttt{CHECK} \\
 7. Escala e 8~GB de RAM & Muito bom: RS/sharding; 506~MiB & RAM crítica em Redis (ded.) & Excelente em escrita & Fraco: sharding denso (ded.) & Replicação forte; sharding ext. \\
@@ -60,10 +60,11 @@ origem \parencite{mongodb_changestreams}; e combina com o Parquet e o DuckDB da 
 \end{tabular}
 \end{table}
 
-\textbf{Porquê o MongoDB, e o que custa (D13).} O modelo de documentos é o único NoSQL que serve a P1, a P2, a P3, o
+\textbf{Vantagens e limitações do MongoDB.} O modelo de documentos é o único NoSQL que serve a P1, a P2, a P3, o
 CRUD e a F1 numa só coleção, com um esquema flexível mas controlado \parencite{mongodb_datamodeling}. As capacidades
 de que precisamos foram verificadas nos Capítulos~\ref{cap:impl} e~\ref{cap:admin}: índices compostos e únicos,
-validação na escrita, a F1 atómica, agregações com \texttt{\$lookup} e \texttt{\$merge}, compressão zstd ($-44{,}5\%$
-face ao snappy) e funcionamento no portátil com 8~GB de RAM (505,9~MiB na T3.9). Há compromissos. Não há chaves estrangeiras, por isso a carga verifica as referências (0 códigos sem
-referência). A P2 com todos os produtos é pouco seletiva (23,0~s). O limite de 16~MiB por documento tem muita folga (o maior tem 4.344~bytes). E a
-coleção derivada dos dados espelhados fica desatualizada entre cargas (soft state, Capítulo~\ref{cap:cap}).
+validação na escrita, a F1 atómica, agregações com \texttt{\$lookup} e \texttt{\$merge}, compressão zstd (menos
+44,5\% de disco do que o snappy, o compressor por omissão; \cite{mongodb_wiredtiger}) e funcionamento no portátil com 8~GB de RAM (a base completa ocupou lá 505,9~MiB). O limite de 16~MiB por documento tem muita folga: o
+maior tem 4,3~KB. Quanto às limitações, não há chaves estrangeiras, por isso a carga verifica as referências
+(não encontrou nenhum código sem referência); a P2 com todos os produtos é pouco seletiva (23,0~s); e a coleção
+derivada dos dados espelhados fica desatualizada entre cargas (soft state, Capítulo~\ref{cap:cap}).

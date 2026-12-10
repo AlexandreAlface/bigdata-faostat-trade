@@ -8,10 +8,10 @@ This work stores the FAOSTAT Detailed Trade Matrix, which records agricultural t
 trade, the products for which Portugal entered or left the world's top five exporters, and Russia's agricultural
 exports after 2022. The data are described using the five Vs of Big Data, and five database models are compared; we
 chose MongoDB, with one document per trade flow (reporter, partner, product and direction) holding its years:
-3,319,673 documents. For Velocity, the limitation set by the lecturer, we propose a yearly load that replaces or
+3,319,673 documents. For Velocity, the limitation set by the lecturer, we propose a yearly incremental load that replaces or
 adds each year without duplicates, records which load each value came from and flags, without deleting, what is no
 longer published. The loads and nine queries were checked against the source data. We also propose a three-server
-replica set, prepare sharding, and measure storage, indexes and backups. Full answers to the questions are left for
+replica set that favours consistency (CP in the CAP theorem), prepare sharding, and measure storage, indexes and backups. Full answers to the questions are left for
 Phase 2.
 
 ~\\

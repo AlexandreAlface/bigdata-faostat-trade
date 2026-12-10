@@ -1,4 +1,4 @@
-\chapter{Arquitetura distribuída, CAP e BASE}
+\chapter{Arquitetura distribuída (CAP e BASE)}
 \label{cap:cap}
 
 % Orçamento: 3 págs. físicas (relatorio/00_mapa.md)
@@ -8,32 +8,32 @@
 % Fontes A1--A12: verificadas pelo grupo (2026-12-07, segundo AlexandreAlface).
 \setlength{\emergencystretch}{3em}
 
-\textbf{Ler enquanto se carrega: o modelo BASE (T4.1, D4).} A base é sobretudo lida: 607,3~MiB, com uma ou duas
+\textbf{Ler enquanto se carrega: o modelo BASE.} A base é sobretudo lida: 607,3~MiB, com uma ou duas
 cargas por ano (Capítulos~\ref{cap:vs} e~\ref{cap:impl}). Hoje corre num único servidor (standalone); este capítulo
-define a arquitetura distribuída da Fase~2 (D9). A D4 permite ler durante uma carga, sem bloqueios nem
+define a arquitetura distribuída da Fase~2. Escolhemos permitir leituras durante uma carga, sem bloqueios nem
 transações com vários documentos. Uma transação com quase um milhão de documentos passaria o limite de 60~s
 (\texttt{transactionLifetimeLimitSeconds}) e sobrecarregaria a cache e o \texttt{oplog} \parencite{mongodb_tx_prod};
 e não é precisa, porque a F1 já é atómica em cada fluxo. Quem precisa dos dados de uma carga completa confirma que ela
 terminou (\texttt{loads.finished\_at}); nas revisões, olhar só para o \texttt{load\_id} não chega, porque a F1
 reescreve o ano. É o modelo BASE \parencite{pritchett2008_base}: a base está sempre disponível para leitura
 (Basically Available); pode estar num estado intermédio, entre lotes e na coleção \texttt{mirror\_flows}, que em 2024
-tem 718.345 documentos, 3,8\% dos 18,7 milhões (Soft state; D5); e acaba por ficar consistente quando a carga termina
+tem 718.345 documentos, 3,8\% dos 18,7 milhões (Soft state); e acaba por ficar consistente quando a carga termina
 e, na Fase~2, quando os Change Streams retomam a partir do último ponto lido (Eventually consistent)
-\parencite{mongodb_changestreams}. O C do teorema CAP é outra coisa: é a consistência entre servidores quando a rede
-se parte (P) \parencite{gilbert2002_cap}.
+\parencite{mongodb_changestreams}. A consistência do teorema CAP é outra coisa: é a consistência entre servidores
+quando a rede se parte \parencite{gilbert2002_cap}.
 
-\textbf{Replicação: replica set (T4.2, D14).} Com um só servidor, o \texttt{SIGKILL} da T3.9 deixou a base parada
+\textbf{Replicação: replica set.} Com um só servidor, desligá-lo à força (\texttt{SIGKILL}) numa carga de teste deixou a base parada
 4~s, tornou errada a contagem rápida (\texttt{estimatedDocumentCount()}) até se correr um \texttt{validate}
-\parencite{mongodb_estimated_count}, e um servidor sozinho não permite Change Streams. Propomos por isso um
+\parencite{mongodb_estimated_count}, e sem réplicas não há Change Streams. Propomos por isso um
 replica set \texttt{P-S-S}: três servidores com os dados, que votam entre si (Figura~\ref{fig:arq-distribuida}a).
 São precisos dois votos para eleger o servidor principal (Primary), por isso o sistema aguenta a falha de um e troca
 de Primary sozinho (failover) \parencite{mongodb_replication,mongodb_elections_psa}. Pusemos de parte dois servidores
 (não aguentam nenhuma falha), quatro ou cinco (mais do que é preciso) e o \texttt{P-S-A}, com um árbitro sem dados: se
 o único secundário falhar, as escritas com \texttt{w:"majority"} ficam bloqueadas. As escritas e as verificações da
-carga vão ao Primary; as consultas P1--P3 (a P2 demora cerca de 23~s), o \texttt{mongodump} e os Change Streams vão de
-preferência aos secundários (\texttt{secondaryPreferred}) \parencite{mongodb_readpref_oplog}. Dedução: três réplicas
+carga vão ao Primary; as consultas P1--P3 (a P2 demora cerca de 23~s), o \texttt{mongodump} \parencite{mongodb_mongodump} e os Change Streams
+\parencite{mongodb_changestreams} vão de preferência aos secundários (\texttt{secondaryPreferred}) \parencite{mongodb_readpref_oplog}. Dedução: três réplicas
 ocupam cerca de 1,8~GiB, mais o \texttt{oplog} de cada servidor (por omissão, 5\% do disco livre, entre 990~MB e
-50~GB), por isso no portátil com 8~GB de RAM é preciso limitar a cache de cada servidor (\texttt{--wiredTigerCacheSizeGB}).
+50~GB; \cite{mongodb_readpref_oplog}), por isso no portátil com 8~GB de RAM é preciso limitar a cache de cada servidor (\texttt{--wiredTigerCacheSizeGB}; \cite{mongodb_wiredtiger}).
 
 \begin{figure}[!htb]
 \centering
@@ -44,18 +44,18 @@ ocupam cerca de 1,8~GiB, mais o \texttt{oplog} de cada servidor (por omissão, 5
 \label{fig:arq-distribuida}
 \end{figure}
 
-\textbf{Particionamento: sharding (T4.3, D15).} Com 607,3~MiB (mais 1,7\% de documentos em 2024), a \texttt{trade\_flows} cabe na
+\textbf{Particionamento: sharding.} Com 607,3~MiB (mais 1,7\% de documentos em 2024), a \texttt{trade\_flows} cabe na
 cache de 3.543~MiB do portátil com 8~GB de RAM, por isso o sharding fica preparado para a Fase~2
 (Figura~\ref{fig:arq-distribuida}b); as coleções de referência, com menos de 0,2~MiB, não se dividem. O script 31
 mediu as chaves candidatas nos próprios documentos (Tabela~\ref{tab:shard-keys}), em vez de as estimar pelas linhas do
 Parquet, onde o declarante com mais linhas tem 833 vezes mais do que o com menos. Escolhemos a chave
 \texttt{\{partner\_code, flow, reporter\_code\}}, por intervalos. Não cria blocos grandes demais (jumbo
-chunks): o maior grupo tem cerca de 1,2~MiB, para blocos de 128~MB (dedução) \parencite{mongodb_sharding_choose}; não
+chunks; \cite{mongodb_sharding_choose}): o maior grupo tem cerca de 1,2~MiB, para blocos de 128~MB (dedução); não
 cresce sempre no mesmo sentido; e é o início do índice único, o que é obrigatório para garantir que não há duplicados
 em toda a base e exclui uma chave hashed \parencite{mongodb_shardkey_hashed}. A P3, a leitura R1 e a F1 vão direto ao
 shard certo; a P2 tem de perguntar a todos (scatter-gather), o que paraleliza os seus 23~s, e na P1 o índice
 \texttt{flow\_item} reduz o custo. Na \texttt{mirror\_flows} escolhemos \texttt{\{exporter\_code, importer\_code\}};
-o ano foi posto de parte porque concentraria as escritas de 2024 num só shard.
+o ano ficou de fora: concentraria as escritas de 2024 num só shard.
 
 \begin{table}[!htb]
 \centering
@@ -74,7 +74,7 @@ o ano foi posto de parte porque concentraria as escritas de 2024 num só shard.
 \texttt{\{reporter\_code\}} (B2) & 195 & 11.240 & 80.024 & 2,41\% & 117 & Não & Rejeit. (unicid.) \\
 \texttt{\{partner\_code, flow\}} (B2) & 439 & 4.816 & 49.244 & 1,48\% & 396 & Sim & Preter. (card.) \\
 \texttt{\{flow, item\_code\}} (B2) & 1.107 & 2.453 & 19.899 & 0,60\% & 1.031 & Não & Rejeit. (unicid.) \\
-\texttt{\{partner\_code, flow, reporter\_code\}} & 58.215 & 17 & 458 & 0,01\% & 27.956 & Sim & Escolhida (D15) \\
+\texttt{\{partner\_code, flow, reporter\_code\}} & 58.215 & 17 & 458 & 0,01\% & 27.956 & Sim & Escolhida \\
 \hline
 \texttt{\{year\}} (C, Fase~2) & 39 & 499.354 & 788.138 & 4,21\% & 1 & Não & Rejeit. (hotspot) \\
 \texttt{\{exporter\_code, importer\_code\}} (C) & 34.495 & 51 & 15.490 & 0,08\% & 19.295 & Sim & Escolhida (Fase~2) \\
@@ -82,14 +82,15 @@ o ano foi posto de parte porque concentraria as escritas de 2024 num só shard.
 \end{tabular}
 \end{table}
 
-\textbf{Consistência: CAP e PACELC (T4.4, D16).} Quando a rede se parte (P), o \texttt{P-S-S} fica do lado da
-consistência (CP): só o grupo com a maioria (pelo menos 2 servidores) pode eleger um Primary e escrever, por
+\textbf{Consistência: CAP e PACELC.} Quando a rede se parte (P), o \texttt{P-S-S} fica do lado da
+consistência (CP): só o grupo com a maioria (2 ou mais servidores) pode eleger um Primary e escrever, por
 isso nunca há dois Primary ao mesmo tempo (split-brain) \parencite{mongodb_read_isolation}. O PACELC
 \parencite{abadi2012_pacelc} olha também para o funcionamento normal, sem partição: as cargas e as verificações são
 PC/EC (preferem a consistência à rapidez) e as leituras nos secundários são PC/EL (preferem a
-rapidez); a Tabela~\ref{tab:rw-concerns} resume as opções. Pusemos de parte \texttt{w:1}, que pode perder escritas
-depois de uma troca de Primary (rollback) \parencite{mongodb_writeconcern}, e as leituras \texttt{linearizable} e
-\texttt{"local"} \parencite{mongodb_readconcern}. Em síntese, CP e BASE vivem em camadas diferentes: a replicação é
+rapidez; Tabela~\ref{tab:rw-concerns}). Pusemos de parte \texttt{w:1}, que pode perder escritas
+depois de uma troca de Primary (rollback) \parencite{mongodb_writeconcern}; as leituras \texttt{linearizable}
+(lentas: consultam a maioria a cada leitura) e \texttt{"local"} (podem ler o que um rollback desfaz)
+\parencite{mongodb_readconcern}. CP e BASE vivem em camadas diferentes: a replicação é
 CP (\texttt{P-S-S} com \texttt{majority}) e a aplicação é BASE (cargas em lotes pela F1, Change
 Streams e \texttt{loads.finished\_at}).
 
@@ -97,7 +98,7 @@ Streams e \texttt{loads.finished\_at}).
 \centering
 \SingleSpacing
 \captionsetup{aboveskip=3pt,belowskip=3pt}
-\caption{Perfis de writeConcern, readConcern e readPreference (T4.4, D16)}
+\caption{Perfis de writeConcern, readConcern e readPreference}
 \label{tab:rw-concerns}
 \scriptsize
 \renewcommand{\arraystretch}{1.04}

@@ -1,11 +1,15 @@
 % Lista de Abreviaturas e Siglas (T6.1, #31; AlexandreAlface, 2026-12-07).
 % Levantamento: siglas e abreviaturas que aparecem nos capítulos 1-7, na declaração de uso de IA e nos apêndices
 % (nomes de produtos como MongoDB, DuckDB ou PostgreSQL não são siglas e ficam de fora). Ao acrescentar uma sigla
-% ao texto, acrescentá-la aqui por ordem alfabética.
+% ao texto, acrescentá-la aqui por ordem alfabética. As ferramentas, bibliotecas e formatos que o texto usa sem
+% explicar à parte ficam num bloco próprio (revisão de mppc-dev, 2026-12-10: "Parquet não está na lista").
 \tituloPretextual{Lista de Abreviaturas e Siglas}
 
 {\SingleSpacing
-\begin{longtable}{@{}p{.15\textwidth}p{.81\textwidth}@{}}
+% Um pouco de espaço entre entradas e texto alinhado à esquerda, para cada entrada de várias linhas se ler como uma só
+% (revisão de mppc-dev, 2026-12-10: "para se ler está meio esquisito").
+\setlength{\extrarowheight}{3pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{.15\textwidth}>{\raggedright\arraybackslash}p{.81\textwidth}@{}}
 BASE & Basically Available, Soft state, Eventually consistent (disponibilidade básica, estado transitório,
   consistência eventual)\\
 BSON & Binary JSON (formato binário em que o MongoDB guarda os documentos)\\
@@ -38,16 +42,31 @@ PC/EL & Consistência com partição e, sem partição, latência em vez de cons
 RAM & Random Access Memory (memória principal)\\
 RCA & Revealed Comparative Advantage (vantagem comparativa revelada)\\
 RS & Replica Set (conjunto de réplicas do MongoDB)\\
+sha256 & Secure Hash Algorithm de 256 bits: impressão digital de um ficheiro ou de uma coleção, que muda se
+  mudar um só byte\\
 SIGKILL & Sinal do sistema operativo que termina um processo de imediato, sem lhe dar tempo para fechar\\
 SQL & Structured Query Language\\
 UC & Unidade Curricular\\
 USD & Dólar dos Estados Unidos\\
 WAL & Write-Ahead Log (registo de escrita antecipada do PostgreSQL)\\
+zstd & Zstandard (algoritmo de compressão; o MongoDB usa-o nesta base para comprimir os dados no disco)\\
+\end{longtable}
+
+\noindent\textbf{Ferramentas, bibliotecas e formatos}
+
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{.15\textwidth}>{\raggedright\arraybackslash}p{.81\textwidth}@{}}
+DuckDB & Base de dados analítica que corre dentro do próprio script, sem servidor; converte e prepara os dados com um
+  limite de memória\\
+mongodump & Ferramenta do MongoDB que copia a base para ficheiros (cópia de segurança)\\
+pandas & Biblioteca do Python para trabalhar com tabelas de dados\\
+Parquet & Formato de ficheiro que guarda os dados por colunas e comprimidos\\
+pymongo & Biblioteca do MongoDB para Python, com que os scripts leem e escrevem na base\\
+snappy & Compressor que o MongoDB usa por omissão nos dados que guarda no disco\\
 \end{longtable}
 
 \noindent\textbf{Abreviaturas das tabelas e unidades}
 
-\begin{longtable}{@{}p{.15\textwidth}p{.81\textwidth}@{}}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{.15\textwidth}>{\raggedright\arraybackslash}p{.81\textwidth}@{}}
 atrib. & atributo\\
 C.~2024 & na Tabela~\ref{tab:shard-keys}, número de valores diferentes da chave nos documentos que a carga de 2024
   escreveu (996.310)\\
@@ -69,7 +88,7 @@ Top-1 & percentagem dos documentos que têm o valor mais frequente da chave\\
 Ún.? & a chave é o início do índice único (\texttt{chave\_unica}), condição para o MongoDB garantir que não há
   duplicados com sharding\\
 unicid. & unicidade\\
-B, KB & byte, kilobyte\\
+B, KB & byte, kilobyte ($10^3$ bytes)\\
 MB, GB & megabyte ($10^6$ bytes), gigabyte ($10^9$ bytes)\\
 MiB, GiB & mebibyte ($2^{20}$ bytes), gibibyte ($2^{30}$ bytes)\\
 Mt & megatonelada (milhão de toneladas)\\
@@ -77,16 +96,18 @@ Mt & megatonelada (milhão de toneladas)\\
 
 \noindent\textbf{Identificadores do projeto}
 
-\begin{longtable}{@{}p{.15\textwidth}p{.81\textwidth}@{}}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{.15\textwidth}>{\raggedright\arraybackslash}p{.81\textwidth}@{}}
 D0--D16 & Decisões do grupo, numeradas pela ordem em que foram registadas (resumo no Apêndice~\ref{ap:decisoes};
   ex.: D9, o que fica para a Fase~2)\\
 T$x.y$ & Tarefa $y$ da secção $x$ do plano da Fase~1 (ex.: T3.12, o CRUD; lista no Apêndice~\ref{ap:decisoes})\\
 \#$n$ & Issue $n$ do repositório do projeto, uma por tarefa\\
 P1--P3 & As três perguntas a que a base responde (Capítulo~\ref{cap:intro})\\
 C1--C9 & Consultas de demonstração (Tabela~\ref{tab:consultas}, script 28)\\
-R1--R4, C1--C2, U1--U3, D1--D2 & Casos CRUD (Tabela~\ref{tab:crud}, script 27): R = Read (ler), C = Create (criar),
-  U = Update (atualizar), D = Delete (apagar). No texto aparecem como ``caso C2'', para não se confundirem com a
-  consulta C2 nem com a decisão D2\\
+R1--R4 & Casos CRUD de leitura (Read), na Tabela~\ref{tab:crud} (script 27). No texto, os casos CRUD aparecem
+  como ``caso C2'', ``caso D1'', etc., para não se confundirem com as consultas C1--C9 nem com as decisões D0--D16\\
+C1--C2 & Casos CRUD de criação (Create)\\
+U1--U3 & Casos CRUD de atualização (Update)\\
+D1--D2 & Casos CRUD de remoção (Delete)\\
 A, B1, B2, C & Formas de agrupar as linhas da FAO em documentos (Secção~\ref{sec:impl-documento}): A, um por linha;
   B1, um por série; B2, um por fluxo com os anos dentro (a adotada); C, um por exportador, importador, produto e ano\\
 F1 & Forma de escrever as cargas incrementais: upsert pela chave única com uma pipeline que substitui os anos que
