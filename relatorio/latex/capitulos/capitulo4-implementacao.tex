@@ -112,7 +112,7 @@ os anos repetidos e as referências, as regras gerais (nenhum código sem refer�
 falta) e os contadores do \texttt{pymongo}. Nas duas cargas (Tabela~\ref{tab:cargas}) todas bateram certo: por
 exemplo, 50.429.674 medidas na 1.ª carga e 1.980.956 na de 2024, as mesmas que as linhas do Parquet.
 
-\begin{lstlisting}[language=Python,basicstyle=\ttfamily\scriptsize,caption={Forma F1: \ing{upsert} pela chave única com uma \ing{pipeline} de atualização (\texttt{analises/b2\_operacoes.py})},label=lst:f1]
+\begin{lstlisting}[language=Python,basicstyle=\ttfamily\scriptsize,caption={[Forma F1: \ing{upsert} pela chave única com uma \ing{pipeline} de atualização]Forma F1: \ing{upsert} pela chave única com uma \ing{pipeline} de atualização (\texttt{analises/b2\_operacoes.py})},label=lst:f1]
 def op_f1(doc):
     novos = [a["year"] for a in doc["years"]]
     return UpdateOne(chave(doc), [{"$set": {"years": {"$concatArrays": [

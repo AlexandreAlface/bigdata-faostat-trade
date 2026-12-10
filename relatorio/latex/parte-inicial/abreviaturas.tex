@@ -49,16 +49,26 @@ WAL & Write-Ahead Log (registo de escrita antecipada do PostgreSQL)\\
 
 \begin{longtable}{@{}p{.15\textwidth}p{.81\textwidth}@{}}
 atrib. & atributo\\
+C.~2024 & na Tabela~\ref{tab:shard-keys}, número de valores diferentes da chave nos documentos que a carga de 2024
+  escreveu (996.310)\\
+card. & cardinalidade: número de valores diferentes de uma chave\\
 ded. & dedução (raciocínio do grupo, não medição)\\
 doc. & documento\\
 ext. & via extensões\\
 inc. & incremental\\
 k & milhares (941k = 941 mil)\\
 limit. & limitadas\\
+Máx., Mediana & na Tabela~\ref{tab:shard-keys}, máximo e mediana do número de documentos com o mesmo valor da chave\\
 lit. & avaliação segundo a literatura (não medida)\\
 med. & medido nos scripts do projeto\\
 n.e.c. & not elsewhere classified (não especificado noutra posição, nos nomes de produtos da FAO)\\
 p/ & para\\
+Preter. & preterida (posta de parte a favor de outra)\\
+Rejeit. & rejeitada\\
+Top-1 & percentagem dos documentos que têm o valor mais frequente da chave\\
+Ún.? & a chave é o início do índice único (\texttt{chave\_unica}), condição para o MongoDB garantir que não há
+  duplicados com sharding\\
+unicid. & unicidade\\
 B, KB & byte, kilobyte\\
 MB, GB & megabyte ($10^6$ bytes), gigabyte ($10^9$ bytes)\\
 MiB, GiB & mebibyte ($2^{20}$ bytes), gibibyte ($2^{30}$ bytes)\\

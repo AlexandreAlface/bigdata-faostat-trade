@@ -13,7 +13,7 @@ cargas por ano (Capítulos~\ref{cap:vs} e~\ref{cap:impl}). Hoje corre num único
 define a arquitetura distribuída da Fase~2 (D9). A D4 permite ler durante uma carga, sem bloqueios nem
 transações com vários documentos. Uma transação com quase um milhão de documentos passaria o limite de 60~s
 (\texttt{transactionLifetimeLimitSeconds}) e sobrecarregaria a cache e o \texttt{oplog} \parencite{mongodb_tx_prod};
-e não é precisa, porque a F1 já é atómica em cada série. Quem precisa dos dados de uma carga completa confirma que ela
+e não é precisa, porque a F1 já é atómica em cada fluxo. Quem precisa dos dados de uma carga completa confirma que ela
 terminou (\texttt{loads.finished\_at}); nas revisões, olhar só para o \texttt{load\_id} não chega, porque a F1
 reescreve o ano. É o modelo BASE \parencite{pritchett2008_base}: a base está sempre disponível para leitura
 (Basically Available); pode estar num estado intermédio, entre lotes e na coleção \texttt{mirror\_flows}, que em 2024
@@ -44,7 +44,7 @@ ocupam cerca de 1,8~GiB, mais o \texttt{oplog} de cada servidor (por omissão, 5
 \label{fig:arq-distribuida}
 \end{figure}
 
-\textbf{Particionamento: sharding (T4.3, D15).} Com 607,3~MiB (mais 1,7\% em 2024), a \texttt{trade\_flows} cabe na
+\textbf{Particionamento: sharding (T4.3, D15).} Com 607,3~MiB (mais 1,7\% de documentos em 2024), a \texttt{trade\_flows} cabe na
 cache de 3.543~MiB do portátil com 8~GB de RAM, por isso o sharding fica preparado para a Fase~2
 (Figura~\ref{fig:arq-distribuida}b); as coleções de referência, com menos de 0,2~MiB, não se dividem. O script 31
 mediu as chaves candidatas nos próprios documentos (Tabela~\ref{tab:shard-keys}), em vez de as estimar pelas linhas do
@@ -68,7 +68,7 @@ o ano foi posto de parte porque concentraria as escritas de 2024 num só shard.
 \setlength{\tabcolsep}{2.5pt}
 \begin{tabular}{@{} >{\raggedright\arraybackslash}p{5.55cm} r r r r r c >{\raggedright\arraybackslash}p{2.35cm} @{}}
 \hline\hline
-\textbf{Candidata} & \textbf{Card.} & \textbf{Med.} & \textbf{Máx.} & \textbf{Top-1} & \textbf{C.~2024} & \textbf{Ún.?} & \textbf{Decisão} \\
+\textbf{Candidata} & \textbf{Card.} & \textbf{Mediana} & \textbf{Máx.} & \textbf{Top-1} & \textbf{C.~2024} & \textbf{Ún.?} & \textbf{Decisão} \\
 \hline
 \texttt{\{flow\}} (B2) & 2 & 1.659.837 & 1.742.699 & 52,50\% & 2 & Não & Rejeit. (jumbo) \\
 \texttt{\{reporter\_code\}} (B2) & 195 & 11.240 & 80.024 & 2,41\% & 117 & Não & Rejeit. (unicid.) \\
@@ -77,7 +77,7 @@ o ano foi posto de parte porque concentraria as escritas de 2024 num só shard.
 \texttt{\{partner\_code, flow, reporter\_code\}} & 58.215 & 17 & 458 & 0,01\% & 27.956 & Sim & Escolhida (D15) \\
 \hline
 \texttt{\{year\}} (C, Fase~2) & 39 & 499.354 & 788.138 & 4,21\% & 1 & Não & Rejeit. (hotspot) \\
-\texttt{\{exporter\_code, importer\_code\}} (C) & 34.495 & 51 & 15.490 & 0,08\% & 19.295 & Sim & Escolhida (F2) \\
+\texttt{\{exporter\_code, importer\_code\}} (C) & 34.495 & 51 & 15.490 & 0,08\% & 19.295 & Sim & Escolhida (Fase~2) \\
 \hline
 \end{tabular}
 \end{table}
@@ -102,7 +102,7 @@ Streams e \texttt{loads.finished\_at}).
 \scriptsize
 \renewcommand{\arraystretch}{1.04}
 \setlength{\tabcolsep}{2.5pt}
-\begin{tabular}{@{} >{\raggedright\arraybackslash}p{2.95cm} >{\raggedright\arraybackslash}p{3.05cm} >{\raggedright\arraybackslash}p{1.65cm} >{\raggedright\arraybackslash}p{2.15cm} >{\raggedright\arraybackslash}p{4.30cm} @{}}
+\begin{tabular}{@{} >{\raggedright\arraybackslash}p{2.95cm} >{\raggedright\arraybackslash}p{2.80cm} >{\raggedright\arraybackslash}p{1.90cm} >{\raggedright\arraybackslash}p{2.35cm} >{\raggedright\arraybackslash}p{4.05cm} @{}} % larguras acertadas a 2026-12-10: readConcern/readPreference/secondaryPref. não cabiam (texto colado)
 \hline\hline
 \textbf{Perfil de operação} & \texttt{writeConcern} & \texttt{readConcern} & \texttt{readPreference} & \textbf{Justificação (CAP / domínio)} \\
 \hline
