@@ -1,4 +1,151 @@
-# Projeto Big Data 2026 — FAOSTAT Detailed Trade Matrix (MongoDB)
+# Comércio agrícola mundial — a FAOSTAT Detailed Trade Matrix em MongoDB
+
+Fase 1 do projeto da unidade curricular de Big Data (Mestrado em Engenharia Informática e Internet das Coisas,
+IPBeja, 2026). Guardamos numa base MongoDB o comércio de produtos agrícolas entre países da FAOSTAT, de 1986 a 2024
+(52.410.630 linhas), com uma carga anual incremental para a Velocidade, e respondemos a três perguntas: o impacto da
+pandemia (P1), os nichos de Portugal (P2) e as exportações da Rússia depois de 2022 (P3).
+
+- **Relatório:** [`relatorio/latex/01-main-document.pdf`](relatorio/latex/01-main-document.pdf)
+- **Apresentação:** [`relatorio/apresentacao/apresentacao_fase1.pptx`](relatorio/apresentacao/apresentacao_fase1.pptx)
+- **Decisões do grupo** (alternativas e porquê): [`DECISOES.md`](DECISOES.md)
+- **Uso de IA:** [`ia/REGISTO_USO_IA.md`](ia/REGISTO_USO_IA.md)
+- **Resultados de cada script**, tal como os corremos: [`resultados/`](resultados/)
+
+## Como reproduzir
+
+Todos os comandos correm na pasta raiz do repositório. Os dados da FAO não estão no Git (são grandes demais): o
+passo 1 descarrega-os. Cada script grava o que mediu em `resultados/`; depois de o correr, `git diff resultados/`
+mostra o que mudou em relação ao nosso resultado (os tempos variam de máquina para máquina; as contagens não devem
+variar).
+
+### O que é preciso
+
+| | |
+|---|---|
+| Sistema | Linux ou Windows: tudo correu num portátil Linux com 32 GB de RAM, e a preparação, as cargas, o CRUD, as consultas e o desempenho (scripts 22, 23, 27, 28 e 29) correram também num portátil Windows com 8 GB de RAM (Apêndice D do relatório) |
+| Python | 3.15 (usámos o 3.15.2); as bibliotecas estão em `requirements.txt` |
+| MongoDB | 8.0, sem autenticação, em `127.0.0.1:27017`; o mais simples é o contentor de `mongodb/docker-compose.yml` (Docker ou Podman) |
+| Disco | cerca de 15 GB livres: 0,8 GB de zips, 11,6 GB de CSV extraídos, 0,8 GB de Parquet e ficheiros preparados, menos de 1 GB de base |
+| Tempo | o passo mais demorado são as duas cargas do passo 5: cerca de 10 min no portátil de 32 GB e 20 min no de 8 GB; os outros passos levam segundos a poucos minutos (sem contar o download) |
+
+No **Windows**, onde está `.venv/bin/python` escreve-se `.venv\Scripts\python`, e as variáveis de ambiente definem-se
+antes do comando, em PowerShell: `$env:MONGO_DB="faostat_trade_proto"`.
+
+### 1. Descarregar os dados da FAO
+
+Na FAOSTAT, domínio **Detailed Trade Matrix** (<https://www.fao.org/faostat/en/#data/TM>, opção *Bulk Download*),
+descarregar `Trade_DetailedTradeMatrix_E_All_Data_(Normalized).zip` e `Trade_DetailedTradeMatrix_E_All_Data.zip`
+para `dados/brutos/zips-originais/`, e confirmar que são do release que usámos (23/12/2025):
+
+```bash
+mkdir -p dados/brutos/zips-originais        # pôr lá os dois zips
+(cd dados/brutos/zips-originais && sha256sum -c ../../../docs/fontes/sha256_zips_faostat.txt)
+```
+
+Os dois têm de dar `OK` (no Windows, comparar com `Get-FileHash <zip> -Algorithm SHA256` no PowerShell). Se a FAO já tiver publicado um release mais recente, os sha256 não batem e o carregador
+(script 23) recusa os ficheiros de propósito: só carrega releases registados em `docs/fontes/releases.json`.
+
+### 2. Extrair os zips
+
+```bash
+(cd dados/brutos &&
+ unzip "zips-originais/Trade_DetailedTradeMatrix_E_All_Data_(Normalized).zip" -d "Trade_DetailedTradeMatrix_E_All_Data_(Normalized)" &&
+ unzip "zips-originais/Trade_DetailedTradeMatrix_E_All_Data.zip" -d "Trade_DetailedTradeMatrix_E_All_Data")
+```
+
+No Windows, extrair cada zip para uma pasta com o mesmo nome do zip (sem `.zip`), dentro de `dados/brutos/`.
+
+### 3. Ambiente Python e conversão para Parquet
+
+```bash
+python3 -m venv .venv
+.venv/bin/pip install -r requirements.txt
+.venv/bin/python analises/01_csv_para_parquet.py
+```
+
+O script converte o CSV de 7,91 GiB num Parquet de 404 MiB (`dados/processados/tm_long.parquet`).
+`resultados/01_csv_para_parquet.txt` tem de indicar **52.410.630 linhas**.
+
+### 4. Arrancar o MongoDB
+
+```bash
+docker compose -f mongodb/docker-compose.yml up -d      # ou: podman compose -f mongodb/docker-compose.yml up -d
+```
+
+Fica em `127.0.0.1:27017`, com os dados num volume. Para outro endereço ou outra base, os scripts leem as variáveis
+`MONGO_URI` e `MONGO_DB`. Para parar: `docker compose -f mongodb/docker-compose.yml down` (com `down -v` apaga-se
+também a base).
+
+### 5. Preparar e carregar a base completa (`faostat_trade`)
+
+```bash
+.venv/bin/python analises/22_preparar_b2.py --anos 1986-2023
+.venv/bin/python analises/22_preparar_b2.py --anos 2024
+.venv/bin/python analises/22_preparar_b2.py              # todos os anos, só para conferir o estado final
+.venv/bin/python analises/23_carregar.py dados/processados/preparado/1986-2023
+.venv/bin/python analises/23_carregar.py dados/processados/preparado/2024 --conferir-estado dados/processados/preparado/todos
+```
+
+A preparação (script 22, DuckDB) agrupa as linhas da FAO num documento por fluxo e confere o resultado contra o
+Parquet. A 1.ª carga escreve 1986–2023; a 2.ª acrescenta 2024 como chegaria um release novo, que é a medida
+proposta para a Velocidade. Cada carga só termina com **OK** se todas as verificações baterem certo. Correr outra vez
+a mesma carga não duplica nada: o script responde que ela já está carregada.
+
+Tempos medidos (Tabela 3 do relatório): preparação 21 s no portátil de 32 GB e 5 min no de 8 GB; cargas
+337 s + 277 s no de 32 GB e 627 s + 539 s no de 8 GB.
+
+### 6. Criar o protótipo para o CRUD (só Portugal)
+
+Os casos CRUD escrevem e apagam, por isso correm numa base à parte, `faostat_trade_proto`, só com as declarações de
+Portugal (código FAO 174):
+
+```bash
+.venv/bin/python analises/22_preparar_b2.py --anos 1986-2023 --declarante 174
+.venv/bin/python analises/22_preparar_b2.py --anos 2024 --declarante 174
+MONGO_DB=faostat_trade_proto .venv/bin/python analises/23_carregar.py dados/processados/preparado/1986-2023_r174
+MONGO_DB=faostat_trade_proto .venv/bin/python analises/23_carregar.py dados/processados/preparado/2024_r174
+```
+
+### 7. CRUD, consultas e desempenho
+
+```bash
+.venv/bin/python analises/27_crud.py           # casos CRUD no protótipo (Tabela 4); repõe a base no fim
+.venv/bin/python analises/28_consultas.py      # 9 consultas na base completa, conferidas contra o Parquet (~1 min)
+.venv/bin/python analises/29_desempenho.py     # a mesma consulta com e sem índice (Tabela 7, ~1,5 min)
+```
+
+Saídas: `resultados/27_crud_faostat_trade_proto.txt`, `resultados/28_consultas_faostat_trade.txt` e
+`resultados/29_desempenho_faostat_trade.txt`. Os scripts 28 e 29 só leem a base; terminam com erro se uma
+conferência falhar.
+
+### 8. Opcional: os outros números do relatório
+
+| Script | O que mede | Tempo |
+|---|---|---|
+| `analises/26_indices.py` | Índices: tamanho, consultas com e sem cada índice, custo nas escritas (Tabela 2) | ~45 min |
+| `analises/30_administracao.py` | Cópia de segurança e restauro (`mongodump`/`mongorestore`), espaço, compose testado à parte (Capítulo 6); precisa do Docker ou Podman, ver o ponto 31 da lista abaixo | ~5 min |
+| `analises/31_perfil_sharding.py` | Candidatas a shard key (Tabela 5) | ~20 s |
+| `analises/32_factos_5vs.py` | Junta e confere os números do Capítulo 2 a partir das saídas gravadas | < 1 s |
+
+### Recompilar o relatório (opcional)
+
+O PDF já está no repositório. Para o gerar de novo é preciso uma distribuição LaTeX com LuaLaTeX e biber (por
+exemplo, TeX Live):
+
+```bash
+cd relatorio/latex && latexmk 01-main-document.tex
+```
+
+### Se alguma coisa falhar
+
+- **Mensagens "RECUSADO: …"** são proteções de propósito: por exemplo, o script 27 recusa escrever na base completa,
+  e o 23 recusa um release que não conhece ou uma pasta cujo sha256 não confere com o manifesto.
+- **Pouca memória:** os scripts 22, 28 e 31 limitam o DuckDB a 4 GB (variável `DUCKDB_MEMORY_LIMIT`, por exemplo
+  `DUCKDB_MEMORY_LIMIT=3GB`); o script 01 fixa o limite no próprio código (`SET memory_limit='12GB'`).
+- **Uma carga interrompida** (falta de luz, Ctrl+C): correr o mesmo comando outra vez retoma-a sem duplicar.
+- **O CRUD parou a meio sem repor o protótipo:** voltar a carregá-lo com
+  `MONGO_DB=faostat_trade_proto .venv/bin/python analises/23_carregar.py dados/processados/preparado/1986-2023_r174 --recomecar`
+  e depois a carga de `2024_r174`.
 
 ## Estrutura
 
@@ -21,49 +168,6 @@
 | `mongodb/` | Scripts de criação, carregamento, CRUD e consultas |
 | `relatorio/` | Relatório e apresentação; o PDF final do relatório é `relatorio/latex/01-main-document.pdf` (compilado com `latexmk` nessa pasta) |
 | `.venv/` | Ambiente Python (não mover) |
-
-## Preparar o ambiente (depois de clonar)
-
-Todos os comandos correm a partir da raiz do projeto. Os dados não estão no Git (`dados/` está no `.gitignore`).
-
-1. Descarregar da FAOSTAT, domínio **Detailed Trade Matrix**, release de 23/12/2025 (ficheiros com data de 18/12/2025), os zips
-   `Trade_DetailedTradeMatrix_E_All_Data_(Normalized).zip` e `Trade_DetailedTradeMatrix_E_All_Data.zip`
-   para `dados/brutos/zips-originais/`. Confirmar que é o mesmo release:
-   ```bash
-   (cd dados/brutos/zips-originais && sha256sum -c ../../../docs/fontes/sha256_zips_faostat.txt)
-   ```
-2. Extrair cada zip para uma pasta com o mesmo nome dentro de `dados/brutos/`:
-   ```bash
-   (cd dados/brutos &&
-    unzip "zips-originais/Trade_DetailedTradeMatrix_E_All_Data_(Normalized).zip" -d "Trade_DetailedTradeMatrix_E_All_Data_(Normalized)" &&
-    unzip "zips-originais/Trade_DetailedTradeMatrix_E_All_Data.zip" -d "Trade_DetailedTradeMatrix_E_All_Data")
-   ```
-3. Criar o ambiente Python e gerar o Parquet:
-   ```bash
-   python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
-   .venv/bin/python analises/01_csv_para_parquet.py
-   ```
-4. Confirmar que os números batem: `resultados/01_csv_para_parquet.txt` deve indicar 52.410.630 linhas
-   (é o mesmo release se bater).
-5. MongoDB 8.0 local, sem autenticação, em `127.0.0.1:27017` (aqui: contentor Podman/Docker da imagem `mongo:8.0`
-   com um volume; no Windows também serve o serviço nativo). Outro endereço ou base: variáveis `MONGO_URI` e `MONGO_DB`.
-   ```bash
-   podman run -d --name mongodb -p 127.0.0.1:27017:27017 -v mongodb-data:/data/db mongo:8.0
-   ```
-   Ou, o mesmo contentor descrito num ficheiro (T5.2): `docker compose -f mongodb/docker-compose.yml up -d` (ou
-   `podman compose …`; instruções e variáveis no próprio ficheiro). O `down -v` apaga o volume, ou seja, a base.
-6. Preparar os ficheiros intermédios do B2 (D12; ~20 s numa máquina de 31 GiB, ~5 min numa de 8 GB):
-   ```bash
-   .venv/bin/python analises/22_preparar_b2.py --anos 1986-2023
-   .venv/bin/python analises/22_preparar_b2.py --anos 2024
-   .venv/bin/python analises/22_preparar_b2.py            # todos (1986–2024), para conferir o estado final
-   ```
-7. Carregar a base `faostat_trade` (D2: 1986–2023 e depois 2024; ~6 + 5 min; T3.9):
-   ```bash
-   .venv/bin/python analises/23_carregar.py dados/processados/preparado/1986-2023
-   .venv/bin/python analises/23_carregar.py dados/processados/preparado/2024 --conferir-estado dados/processados/preparado/todos
-   ```
-   Cada carga termina com "OK" se todas as verificações baterem (contagens contra o manifesto e contra o Parquet).
 
 ## Convenções
 
