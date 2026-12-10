@@ -40,3 +40,6 @@ relatorio/latex/*.synctex.gz
 # O PDF final (relatorio/latex/01-main-document.pdf) vai para o Git, para a main ter sempre a versão compilada
 # (AlexandreAlface, 2026-12-10). Compilar com latexmk antes de cada commit que mexa no .tex.
 relatorio/latex/build/
+
+# Pasta da entrega no Moodle (relatório, apresentação e link do Git com os números de aluno): só local
+entrega_moodle/

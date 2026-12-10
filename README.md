@@ -118,6 +118,15 @@ Saídas: `resultados/27_crud_faostat_trade_proto.txt`, `resultados/28_consultas_
 `resultados/29_desempenho_faostat_trade.txt`. Os scripts 28 e 29 só leem a base; terminam com erro se uma
 conferência falhar.
 
+Para ver o CRUD passo a passo (foi o que usámos na apresentação), há um menu com os casos da Tabela 4 já escritos:
+cada opção explica o que faz, mostra o código e corre-o depois de um Enter. Só escreve no protótipo e repõe-o ao
+sair (ou com a opção R):
+
+```bash
+.venv/bin/python analises/35_demo_crud.py            # menu: 1–11 um caso, T todos por ordem, E estado, R repor
+.venv/bin/python analises/35_demo_crud.py --teste    # sem perguntas: corre tudo, repõe e confere (13 verificações)
+```
+
 ### 8. Opcional: os outros números do relatório
 
 | Script | O que mede | Tempo |
@@ -215,3 +224,4 @@ cd relatorio/latex && latexmk 01-main-document.tex
 33. `analises/32_factos_5vs.py` — **T1.1–T1.6, capítulo 2 (5 Vs)**: não mede nada de novo; junta os números que o capítulo 2 cita a partir das saídas gravadas (01, 02, 03, 12, 15, 16, 21, 22, 23, 26) e faz as contas derivadas (MiB/GiB, rácios entre as duas máquinas, medianas das cargas repetidas, carga incremental de 2024 vs recarga de tudo, percentagens); confere os números que aparecem em mais de um ficheiro e reconta no Parquet as linhas e os declarantes por ano → `resultados/32_factos_5vs.txt` (< 1 s; código 1 se uma conferência falhar). `DUCKDB_MEMORY_LIMIT` (omissão 4GB). Os números 30 e 31 são dos PRs #56 (T5.2) e #58 (mppc-dev).
 34. `analises/33_exemplo_apresentacao.py` — **T6.4, apresentação**: não mede nada de novo sobre a base; tira do `tm_long.parquet` (DuckDB, `DUCKDB_MEMORY_LIMIT`, omissão `4GB`) as linhas reais de um fluxo (Portugal → Espanha, azeite, Export: as 16 colunas de 2023 e 2024 e o fluxo inteiro, 78 linhas em 39 anos) e as linhas por unidade e por flag de todo o conjunto, para os slides "Os dados", "Unidades e flags" e "Das linhas da FAO aos documentos"; confere com os scripts 01, 02, 10 e 27 → `resultados/33_exemplo_apresentacao.txt` (~5 s; código 1 se uma conferência falhar).
 35. `analises/34_maquinas.py` — **T6.1, Apêndice D do relatório**: não mede nada sobre a base; grava a ficha da máquina onde corre (processador, núcleos e threads, RAM, tipo de máquina pelo chassis SMBIOS, sistema operativo, Python) e, se o MongoDB responder, o `hostInfo` e a cache do WiredTiger; só lê. Corre em Linux e em Windows (`--sufixo _mppc-dev` na máquina do mppc-dev) → `resultados/34_maquinas<sufixo>.txt` (< 1 s).
+36. `analises/35_demo_crud.py` — **T6.4, CRUD ao vivo na apresentação**: não mede nada de novo; menu no terminal com os casos da Tabela 4 (R1–R4, D1, C1, U1, U2, C2, U3, D2), cada um com explicação, o código pymongo e o resultado (e o plano do `explain` nas leituras). As operações são as do 27 (F1 e soft delete de `b2_operacoes.py`). Só escreve no protótipo (recusa a `faostat_trade`, que só lê em R2–R4); repõe-no (apaga as cargas simuladas e volta a escrever pela F1 o ficheiro real `preparado/2024_r174`) com a opção R, ao sair, depois de um Ctrl+C e ao arrancar se encontrar restos de uma demonstração anterior, e confere a impressão digital do 27. `--teste`: corre tudo sem perguntas → `resultados/35_demo_crud_teste.txt` (código 1 se alguma verificação falhar)

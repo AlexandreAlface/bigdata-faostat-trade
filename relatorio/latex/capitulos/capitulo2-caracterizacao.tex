@@ -153,8 +153,8 @@ laranja mostram o caminho de cada release novo (Velocidade); as caixas a traceja
                                     intermédio + manifesto};
 \node[caixa, right=of p22] (p23) {\textbf{23} Carregador\\ 1.ª carga: \texttt{insert\_many}\\ release novo: F1\\
                                     \texttt{loads} + verificações};
-\node[base, below=0.75cm of p23] (mdb) {\textbf{MongoDB} \texttt{faostat\_trade}\\ \texttt{trade\_flows} (B2),
-                                    \texttt{countries}, \texttt{items}, \texttt{flags}, \texttt{loads}; 4 índices};
+\node[base, below=0.75cm of p23] (mdb) {\textbf{MongoDB} \texttt{faostat\_trade}\\ \texttt{trade\_flows}\\ (um documento\\ por fluxo)\\
+                                    \texttt{countries}, \texttt{items},\\ \texttt{flags}, \texttt{loads}; 4 índices};
 \node[caixa, left=of mdb] (crud) {\textbf{27 / 28}\\ CRUD e consultas\\ (filtros de P1, P2, P3)};
 \node[fase2, left=of crud] (f2) {\textbf{Fase 2}: agregações,\\ visualizações; \ing{replica set},\\ \ing{sharding},
                                     \ing{Change Streams}};

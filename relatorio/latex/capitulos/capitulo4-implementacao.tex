@@ -159,7 +159,7 @@ confirma que o protótipo ficou igual.
 
 \begin{table}[!htb]
 \centering
-\caption{Casos CRUD: objetivo, operação e resultado}
+\caption[Casos CRUD: objetivo, operação e resultado]{Casos CRUD (a letra é a inicial em inglês: R ler, C criar, U atualizar, D apagar)}
 \label{tab:crud}
 {\footnotesize
 \begin{tabular}{@{}l >{\raggedright\arraybackslash}p{3.9cm} >{\raggedright\arraybackslash}p{2.4cm} >{\raggedright\arraybackslash}p{6.4cm}@{}}
@@ -202,30 +202,30 @@ já não traz.
 \section{Consultas}
 \label{sec:impl-consultas}
 
-As nove consultas de demonstração (Tabela~\ref{tab:consultas}, no Apêndice~\ref{ap:codigo}) correm na base completa e
-só leem (script 28). Seguem três regras. O intervalo de anos e o filtro dos valores retirados ficam dentro de um
+As nove consultas de demonstração, C1 a C9 (Tabela~\ref{tab:consultas}, no Apêndice~\ref{ap:codigo}), correm na base completa e
+só leem (script 28). Seguem três regras. O intervalo de anos e o filtro dos valores retirados ficam num
 \texttt{\$elemMatch}: sem ele, cada limite pode ser cumprido por um ano diferente do mesmo documento, e a P1 dos
 cereais devolvia 27.838 documentos em vez de 27.484 (script 26). Nunca se somam unidades diferentes. E uma flag
 ausente aparece como A. Usam só a linguagem de
-consulta (\texttt{find}, \texttt{distinct}, \texttt{countDocuments}). Cada resultado foi conferido contra o Parquet, calculado no DuckDB sem passar pelo MongoDB, e,
-quando já existia, contra outro script: 71 conferências, todas iguais. Seguem-se três consultas, uma por pergunta
+consulta (\texttt{find}, \texttt{distinct}, \texttt{countDocuments}). Cada resultado foi conferido contra o Parquet, calculado no DuckDB, fora do MongoDB, e,
+quando já existia, contra outro script: 71 conferências, todas iguais. Seguem-se três, uma por pergunta
 (Listagem~\ref{lst:consultas}).
 
-\textbf{C2: os cereais importados (P1).} A P1 compara as importações de cereais antes, durante e depois da pandemia,
+\textbf{Consulta C2: os cereais importados (P1).} A P1 compara as importações de cereais antes, durante e depois da pandemia,
 sempre com o mesmo grupo de países. Esta consulta conta os fluxos que a P1 vai somar: 23.948, de 130 declarantes e 15
 cereais. O índice \texttt{flow\_item} encontra os documentos pelo produto (lê 42.587, em 80~ms), e só depois se
 filtram os países e os anos.
 
-\textbf{C4: os exportadores de azeite (P2).} A P2 precisa de saber quem exporta cada produto em cada bloco de seis
+\textbf{Consulta C4: os exportadores de azeite (P2).} A P2 precisa de saber quem exporta cada produto em cada bloco de seis
 anos. No azeite, o número de exportadores passou de 112 em 2000--2005 para 122, 137 e 147 nos blocos seguintes, até
 2018--2023, e Portugal está nos quatro. No último bloco, a consulta lê só os 6.074 documentos de exportação de
 azeite, em 18~ms.
 
-\textbf{C8: até que ponto se pode confiar nos dados da Rússia (P3).} Desde 2022 a Rússia não declara as suas
+\textbf{Consulta C8: até que ponto se pode confiar nos dados da Rússia (P3).} Desde 2022 a Rússia não declara as suas
 exportações (consulta C6), por isso a P3 usa o que os outros países dizem ter-lhe comprado. Esta consulta mede a
-qualidade desses números. Em 2022 há 5.658 fluxos com toneladas, e 5.520 (97,6\%) são oficiais; dos 5.795 fluxos com
-valor em dólares, 5.754 (99,3\%) são oficiais. As toneladas são estimadas mais vezes do que os valores, como na base
-inteira (Secção~\ref{sec:veracidade}), por isso a resposta à P3 tem de dizer, para cada medida, que parte vem de
-números oficiais. A consulta chega a estes fluxos pelo índice único e lê só os 15.628 documentos das importações
+qualidade desses números. Em 2022, são oficiais 5.520 (97,6\%) dos 5.658 fluxos com toneladas e 5.754 (99,3\%)
+dos 5.795 com valor em dólares. As toneladas são estimadas mais vezes do que os valores, como na base
+inteira (Secção~\ref{sec:veracidade}), por isso a resposta à P3 tem de dizer que parte de cada medida vem de
+números oficiais. Pelo índice único, a consulta lê só os 15.628 documentos das importações
 vindas da Rússia (111~ms).
 % (A dedução sobre as consultas lentas C1 e C9 está no Capítulo 6, com a mesma consulta com e sem índice.)

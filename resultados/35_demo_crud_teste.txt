@@ -1,0 +1,248 @@
+A preparar a demonstração (MongoDB 8.0.38, faostat_trade_proto)…
+====================================================================================================
+35_demo_crud --teste — 2026-12-10T18:33:24+00:00 · MongoDB 8.0.38 · protótipo faostat_trade_proto · base completa faostat_trade (só lida)
+início: trade_flows 33.860 docs / 302.816 entradas, impressão digital b7bceaa098f05ddf, cargas [1, 2]; igual à do relatório (script 27): sim
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  R1 · Ler  Um fluxo pela chave: Portugal → Spain, Olive oil, com os nomes e a carga de cada ano
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  Lê um documento pela sua chave natural (declarante, parceiro, produto e sentido), que é o
+  índice único chave_unica. Os nomes vêm das coleções de referência e a origem de cada ano vem da
+  coleção loads, com $lookup: é assim que a base guarda de que release veio cada valor.
+
+  Código (pymongo)
+  │ Y = {"reporter_code": 174, "partner_code": 203, "item_code": 261, "flow": "Export"}
+  │ trade_flows.aggregate([
+  │   {"$match": Y},
+  │   {"$lookup": {"from": "countries", "localField": "partner_code",
+  │                "foreignField": "_id", "as": "parceiro"}},
+  │   {"$lookup": {"from": "items", "localField": "item_code",
+  │                "foreignField": "_id", "as": "produto"}},
+  │   {"$lookup": {"from": "loads", "localField": "years.load_id",
+  │                "foreignField": "_id", "as": "cargas"}}])
+
+  ✔ Portugal → Spain, Olive oil (CPC 2167), Export: 39 anos
+        ano  valor (mil USD)    toneladas   carga e release
+       2020          194.873     76.557,5   carga 1 · release 23/12/2025 (full), anos 1986–2023
+       2021          310.307     97.215,3   carga 1 · release 23/12/2025 (full), anos 1986–2023
+       2022          426.161    117.269,4   carga 1 · release 23/12/2025 (full), anos 1986–2023
+       2023          570.335     94.853,6   carga 1 · release 23/12/2025 (full), anos 1986–2023
+       2024          819.843    128.105,7   carga 2 · release 23/12/2025 (full), anos 2024–2024
+    plano: FETCH ← IXSCAN(chave_unica) · examinados 1 · devolvidos 1 · 0 ms
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  R2 · Ler  Exportações de Portugal com o ano 2024 em vigor (e as 3 maiores)
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  Conta os fluxos de exportação de Portugal que têm 2024 em vigor. O filtro do ano fica dentro de
+  $elemMatch, para olhar só para a entrada de 2024 e ignorar as entradas retiradas (soft delete).
+  No protótipo só há Portugal, por isso o MongoDB prefere o índice flow_item; na base completa
+  usa o declarante_flow.
+
+  Código (pymongo)
+  │ trade_flows.count_documents({"reporter_code": 174, "flow": "Export",
+  │     "years": {"$elemMatch": {"year": 2024,
+  │                              "removed_in_load_id": {"$exists": False}}}})
+
+  ✔ faostat_trade_proto: 8.783 fluxos
+    plano: FETCH ← IXSCAN(flow_item) · examinados 20.086 · devolvidos 8.783 · 46 ms
+  ✔ faostat_trade: 8.783 fluxos
+    plano: FETCH ← IXSCAN(declarante_flow) · examinados 20.086 · devolvidos 8.783 · 47 ms
+
+    as 3 maiores em 2024 (protótipo):
+      Spain, Olive oil: 819.843 mil USD
+      Brazil, Olive oil: 477.576 mil USD
+      Italy, Cigarettes: 380.484 mil USD
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  R3 · Ler (P1, pandemia)  Cereais importados com algum ano entre 2016 e 2023
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  O filtro da P1: importações de cereais (CPC a começar por 011) com algum ano em vigor entre
+  2016 e 2023. Corre no protótipo (só Portugal) e na base completa, onde usa o índice flow_item.
+  Não é a resposta à P1: essa precisa de somas (agregações), que ficam para a Fase 2.
+
+  Código (pymongo)
+  │ trade_flows.count_documents({"flow": "Import", "item_code": {"$in": cereais},
+  │     "years": {"$elemMatch": {"year": {"$gte": 2016, "$lte": 2023},
+  │                              "removed_in_load_id": {"$exists": False}}}})
+
+  ✔ faostat_trade_proto (Portugal): 267 fluxos
+    plano: FETCH ← IXSCAN(flow_item) · examinados 390 · devolvidos 267 · 1 ms
+  ✔ faostat_trade (todos os países): 27.484 fluxos
+    plano: FETCH ← IXSCAN(flow_item) · examinados 42.587 · devolvidos 27.484 · 89 ms
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  R4 · Ler (P3, Rússia)  Quem declara importar da Rússia entre 2017 e 2023
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  O filtro da P3: como a Rússia deixou de declarar, olha-se para o que os outros países dizem
+  ter-lhe comprado (parceiro = Rússia, sentido = importação). Usa o início do índice único
+  (partner_code, flow).
+
+  Código (pymongo)
+  │ trade_flows.count_documents({"partner_code": 185, "flow": "Import",
+  │     "years": {"$elemMatch": {"year": {"$gte": 2017, "$lte": 2023},
+  │                              "removed_in_load_id": {"$exists": False}}}})
+
+  ✔ faostat_trade_proto (Portugal): 60 fluxos
+    plano: FETCH ← IXSCAN(chave_unica) · examinados 93 · devolvidos 60 · 0 ms
+  ✔ faostat_trade (todos os países): 10.792 fluxos
+    plano: FETCH ← IXSCAN(chave_unica) · examinados 15.628 · devolvidos 10.792 · 37 ms
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  D1 · Apagar  Anular a carga de 2024 em dois fluxos (como se tivesse sido feita por engano)
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  X = Portugal → Denmark, Raw cane or beet sugar (centrifugal only) só tem o ano 2024. Y =
+  Portugal → Spain, Olive oil tem 39 anos.
+  Tentamos tirar o único ano de X (o validador recusa: um fluxo tem de ter pelo menos um ano),
+  por isso apaga-se o fluxo X inteiro; em Y tira-se só o ano 2024. É um Delete físico, só para
+  administração: o caso normal, quando um valor deixa de vir, é o soft delete (D2).
+
+  Código (pymongo)
+  │ X = {"reporter_code": 174, "partner_code": 54, "item_code": 162, "flow": "Export"}
+  │ Y = {"reporter_code": 174, "partner_code": 203, "item_code": 261, "flow": "Export"}
+  │ trade_flows.update_one(X, {"$pull": {"years": {"year": 2024}}})  # recusado
+  │ trade_flows.delete_one(X)
+  │ trade_flows.update_one(Y, {"$pull": {"years": {"year": 2024}}})
+    X antes: 1 ano(s) (2024–2024); últimos 1:
+        ano  valor (mil USD)       quantidade  carga  estado
+       2024           12.885       20.553,4 t      2  em vigor
+    Y antes: 39 ano(s) (1986–2024); últimos 2:
+        ano  valor (mil USD)       quantidade  carga  estado
+       2023          570.335       94.853,6 t      1  em vigor
+       2024          819.843      128.105,7 t      2  em vigor
+
+  ✔ $pull do único ano de X recusado pelo validador (código 121) → apaga-se o fluxo
+  ✔ delete_one(X): 1 documento apagado
+  ✔ $pull do 2024 de Y: 1 documento alterado
+
+    X depois: não existe
+    Y depois: 38 ano(s) (1986–2023); últimos 2:
+        ano  valor (mil USD)       quantidade  carga  estado
+       2022          426.161      117.269,4 t      1  em vigor
+       2023          570.335       94.853,6 t      1  em vigor
+
+    documentos no protótipo: 33.860 → 33.859
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  C1 · Criar  Um fluxo novo aparece num release: X volta, tal como vem no ficheiro real de 2024
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  A escrita das cargas é a F1: um upsert pela chave única. Se o fluxo não existe, cria-o; se
+  existe, substitui os anos que chegam e acrescenta os novos. É a mesma operação que o carregador
+  (script 23) usa em cada release.
+
+  Código (pymongo)
+  │ X = {"reporter_code": 174, "partner_code": 54, "item_code": 162, "flow": "Export"}
+  │ trade_flows.update_one(X,
+  │   [{"$set": {"years": {"$concatArrays": [
+  │       {"$filter": {"input": {"$ifNull": ["$years", []]}, "as": "a",
+  │                    "cond": {"$not": [{"$in": ["$$a.year", [2024]]}]}}},
+  │       {"$literal": anos_que_chegam}]}}}],
+  │   upsert=True)
+
+  ✔ F1: criados 1, alterados 0
+    X depois: 1 ano(s) (2024–2024); últimos 1:
+        ano  valor (mil USD)       quantidade  carga  estado
+       2024           12.885       20.553,4 t      2  em vigor
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  U1 · Atualizar  Chega o ano novo de um fluxo que já existia: o 2024 de Y volta
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  A mesma F1, agora num fluxo que já existe: os 38 anos que lá estão ficam iguais e o ano 2024 é
+  acrescentado (ou substituído, se já lá estivesse). Nada é apagado e nada fica repetido.
+
+  Código (pymongo)
+  │ Y = {"reporter_code": 174, "partner_code": 203, "item_code": 261, "flow": "Export"}
+  │ trade_flows.update_one(Y, [ ...a mesma F1, com o ano 2024 de Y... ], upsert=True)
+
+  ✔ F1: criados 0, alterados 1
+    Y depois: 39 ano(s) (1986–2024); últimos 3:
+        ano  valor (mil USD)       quantidade  carga  estado
+       2022          426.161      117.269,4 t      1  em vigor
+       2023          570.335       94.853,6 t      1  em vigor
+       2024          819.843      128.105,7 t      2  em vigor
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  U2 · Atualizar outra vez  A mesma carga corre duas vezes: nada muda
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  É a garantia da Velocidade: repetir ou retomar uma carga não duplica nada. A F1 substitui os
+  anos que chegam, por isso correr a mesma escrita outra vez deixa os documentos iguais.
+
+  Código (pymongo)
+  │ trade_flows.bulk_write([F1(X), F1(Y)], ordered=False)   # outra vez
+
+  ✔ criados 0, alterados 0, anos repetidos 0
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  C2 · Criar (recusado)  Inserir o mesmo fluxo duas vezes
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  Com insert_one (como na 1.ª carga), tentamos criar outra vez o fluxo Y. O índice único
+  chave_unica recusa: não pode haver dois documentos com o mesmo declarante, parceiro, produto e
+  sentido.
+
+  Código (pymongo)
+  │ Y = {"reporter_code": 174, "partner_code": 203, "item_code": 261, "flow": "Export"}
+  │ trade_flows.insert_one({**Y, "years": [...]})
+
+  ✔ recusado: código 11000 (índice único chave_unica); documentos 33.860 → 33.860
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  U3 · Atualizar (recusado)  Gravar um valor com o tipo errado
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  O valor vem do Parquet como número decimal (double). O validador da coleção só aceita inteiros
+  no valor, por isso recusa 819843.0 e aceitaria 819843. É assim que o validador protege a base
+  na escrita.
+
+  Código (pymongo)
+  │ Y = {"reporter_code": 174, "partner_code": 203, "item_code": 261, "flow": "Export"}
+  │ trade_flows.update_one(Y, {"$set": {"years.$[e].value_1000usd": 819843.0}},
+  │                        array_filters=[{"e.year": 2024}])
+
+  ✔ recusado pelo validador (código 121); Y continua com 819.843 em 2024
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  D2 · Soft delete [simulação]  O release seguinte deixa de trazer X e Y
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  Ainda não houve nenhum caso real (só há um release), por isso simula-se a ausência: uma carga 3
+  escreve o ficheiro real de 2024 de Portugal SEM X e Y. Nenhum valor é inventado. No fim da
+  carga, as entradas de 2024 que ela não trouxe ficam marcadas como retiradas
+  (removed_in_load_id), mas continuam guardadas.
+
+  Código (pymongo)
+  │ loads.insert_one({"_id": 3, "release_type": "full", "years_loaded": [2024], ...})
+  │ trade_flows.bulk_write([F1(fluxo) for fluxo in ficheiro_2024_sem_X_e_Y])
+  │ # no fim da carga: marcar as entradas de 2024 que ela não escreveu
+  │ trade_flows.update_many(
+  │   {"reporter_code": 174, "years": {"$elemMatch": {"year": {"$in": [2024]},
+  │       "load_id": {"$ne": 3}, "removed_in_load_id": {"$exists": False}}}},
+  │   {"$set": {"years.$[e].removed_in_load_id": 3}}, array_filters=[...])
+
+  ✔ carga 3: 14.413 fluxos escritos pela F1 em 2.0 s; 2 entradas marcadas como retiradas
+    X depois: 1 ano(s) (2024–2024); últimos 1:
+        ano  valor (mil USD)       quantidade  carga  estado
+       2024           12.885       20.553,4 t      2  retirado (carga 3)
+    Y depois: 39 ano(s) (1986–2024); últimos 2:
+        ano  valor (mil USD)       quantidade  carga  estado
+       2023          570.335       94.853,6 t      1  em vigor
+       2024          819.843      128.105,7 t      2  retirado (carga 3)
+
+    exportações de Portugal com 2024 em vigor: 8.781   ·   com 2024, sem olhar para a marca: 8.783
+  • por isso as consultas filtram a marca em cada ano ($elemMatch): sem isso contam valores
+    que o release já não traz
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  Estado  O protótipo agora, comparado com o início da demonstração
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    documentos 33.860 · entradas (documento + ano) 302.816 · cargas [1, 2, 3] · marcas 2
+    impressão digital da trade_flows: dca43b97aa8a6978   (início: b7bceaa098f05ddf)
+  • diferente do início: há alterações da demonstração (R repõe)
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  Repor  Voltar ao estado de partida
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  Apaga a carga simulada e volta a escrever pela F1 o ficheiro real de 2024 de Portugal, como a
+  carga 2 o escreveu. No fim, a impressão digital tem de ser igual à do início.
+  ✔ cargas simuladas apagadas 1; fluxos recriados 0, alterados 14415 (1.9 s)
+  ✔ impressão digital igual à do início
+
+====================================================================================================
+  ok    R1 lê Y pela chave
+  ok    R2 conta as exportações com 2024
+  ok    R3 filtro da P1 na base completa
+  ok    R4 filtro da P3 na base completa
+  ok    D1 recusa tirar o único ano (121)
+  ok    D1 apaga X e o 2024 de Y
+  ok    C1 recria X
+  ok    U1 repõe o 2024 de Y
+  ok    U2 não muda nada
+  ok    C2 recusado (11000)
+  ok    U3 recusado (121)
+  ok    D2 marca X e Y (2 entradas)
+  ok    Repor deixa o protótipo igual ao início
+
+OK: 13/13 verificações; protótipo igual ao início: sim
