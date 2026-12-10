@@ -94,7 +94,7 @@ verificações da carga de 2024 (−25,2\%), mas atrasava as da 1.ª carga (+12,
 \section{Preparação e carga}
 \label{sec:impl-carga}
 
-A preparação e a carga são dois scripts (D12; Figura~\ref{fig:arquitetura}). A \textbf{preparação} (script 22) corre
+A preparação e a carga são dois scripts (D12; Figura~\ref{fig:arquitetura}). A preparação (script 22) corre
 no DuckDB com um limite de memória de 4~GB. Primeiro verifica o que o validador não consegue ver: 0 linhas repetidas,
 0 unidades desconhecidas e 0 valores negativos ou nulos. Depois converte os dados (tira o apóstrofo dos códigos M49 e
 CPC, multiplica por 1000 as cabeças contadas em milhares e passa o valor e as cabeças a inteiros) e agrupa as linhas
@@ -102,7 +102,8 @@ em documentos B2. Os ficheiros intermédios são conferidos contra o Parquet de 
 26.313.458 anos e a mesma soma dos valores) antes de se escrever o manifesto, com o sha256 de cada um. A preparação
 demorou 21,3~s no portátil com 32~GB de RAM e 317,8~s no de 8~GB de RAM.
 
-A \textbf{carga} (script 23) cria as coleções, com os validadores e os quatro índices, antes de escrever os dados. A
+A carga (script 23) cria as coleções, com os validadores e os quatro índices, antes de escrever os dados
+(Listagem~\ref{lst:criacao}). A
 1.ª carga insere os documentos em blocos de 5.000 (\texttt{insert\_many}); as seguintes usam a F1
 (Listagem~\ref{lst:f1}), que numa só operação por documento substitui os anos que chegam e acrescenta os novos
 (Secção~\ref{sec:velocidade}). A carga fica registada em \texttt{loads} sem data de fim (\texttt{finished\_at}), que
@@ -162,7 +163,7 @@ confirma que o protótipo ficou igual.
 \hline\hline
 Caso & Objetivo & Operação & Resultado \\
 \hline
-R1 & histórico de um fluxo e a carga de cada ano & \texttt{find\_one} pela chave única & Portugal $\rightarrow$ Espanha, azeite: 39 anos; 2024 (819.843 mil USD) da carga 2; 1 documento examinado \\
+R1 & histórico de um fluxo e a carga de cada ano & \texttt{\$match} pela chave única, \texttt{\$lookup} & Portugal $\rightarrow$ Espanha, azeite: 39 anos; 2024 (819.843 mil USD) da carga 2; 1 documento examinado \\
 R2 & exportações de Portugal com 2024 em vigor & \texttt{find} com \texttt{\$elemMatch} & 8.783 fluxos; na base completa, \texttt{declarante\_flow}, 20.086 examinados, 48~ms \\
 R3, R4 & filtros da P1 (cereais, 2016--2023) e da P3 (Rússia) & contagem & base completa: 27.484 e 10.792 fluxos (\texttt{flow\_item}, \texttt{chave\_unica}) \\
 C1, U1 & fluxo novo; ano novo de um fluxo que já existia & F1 (\ing{upsert}) & 1 criado; 1 alterado \\
@@ -170,12 +171,12 @@ U2 & a mesma carga outra vez & F1 & 0 criados, 0 alterados, 0 anos repetidos \\
 C2 & o mesmo fluxo duas vezes & \texttt{insert\_one} & recusado: código 11000 (índice único) \\
 U3 & o valor com o tipo do Parquet (\texttt{double}) & \texttt{update\_one} & recusado: código 121 (validador) \\
 D1 & anular a carga de 2024 em dois fluxos & \texttt{\$pull}, \texttt{delete\_one} & \texttt{\$pull} do único ano de um fluxo recusado (121): apaga-se o fluxo; 33.860 $\rightarrow$ 33.859 documentos \\
-D2 & o release seguinte deixa de trazer dois fluxos (\textbf{simulação}) & carga 3 e marcação & 2 entradas marcadas, que continuam guardadas \\
+D2 & o release seguinte deixa de trazer dois fluxos (simulação) & carga 3 e marcação & 2 entradas marcadas, que continuam guardadas \\
 \hline
 \end{tabular}}
 
 \smallskip
-{\footnotesize Fonte: script 27 (\texttt{27\_crud\_faostat\_trade\_proto.txt}).}
+{\footnotesize Fonte: script 27 (\texttt{27\_crud\_faostat\_trade\_proto.txt}); código na Listagem~\ref{lst:crud}.}
 \end{table}
 
 O caso U2 mostra que a carga se pode repetir sem efeitos; os casos C2 e U3 mostram que o índice único e o validador

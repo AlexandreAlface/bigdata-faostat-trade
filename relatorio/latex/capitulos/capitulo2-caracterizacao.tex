@@ -121,12 +121,12 @@ agregações, ficam para a Fase 2.
 
 A arquitetura implementada processa os dados em lote e tem cinco camadas (Figura~\ref{fig:arquitetura}): aquisição
 (os ficheiros da FAO e o seu sha256), armazenamento colunar (Parquet), preparação (DuckDB), serviço (MongoDB) e
-consumo (CRUD e consultas). Cada camada responde a um dos Vs. O \textbf{Volume}, medido no portátil com 8~GB de RAM, impede
+consumo (CRUD e consultas). Cada camada responde a um dos Vs. O Volume, medido no portátil com 8~GB de RAM, impede
 ler o CSV para a memória, por isso o trabalho pesado é feito pelo DuckDB com um limite de memória fixo (4~GB; passa
-com 3) e o Python só coordena os passos. A \textbf{Velocidade} pede a carga incremental e repetível da
-Secção~\ref{sec:velocidade}. A \textbf{Veracidade} pede que a origem de cada número se mantenha (sha256 dos ficheiros,
-flag de cada medida, carga de cada ano) e que cada carga seja verificada contra o Parquet. A \textbf{Variedade} e o
-\textbf{Valor} pedem documentos desenhados para as três perguntas, com índices para os seus filtros.
+com 3) e o Python só coordena os passos. A Velocidade pede a carga incremental e repetível da
+Secção~\ref{sec:velocidade}. A Veracidade pede que a origem de cada número se mantenha (sha256 dos ficheiros,
+flag de cada medida, carga de cada ano) e que cada carga seja verificada contra o Parquet. A Variedade e o
+Valor pedem documentos desenhados para as três perguntas, com índices para os seus filtros.
 \deducao nenhum V, sozinho, faria deste conjunto um caso de Big Data, mas juntos justificam esta arquitetura. Não é
 preciso processar em contínuo (streaming), porque os dados só mudam uma vez por ano; a distribuição por várias
 máquinas discute-se no Capítulo~\ref{cap:cap}.

@@ -18,16 +18,16 @@ pequenas (cerca de 15~KB; D8).
 \textbf{Comparação de modelos.} A Tabela~\ref{tab:comparacao-nosql} compara os quatro tipos de base NoSQL e o
 relacional em sete critérios: só o MongoDB foi medido nos nossos dados (med.); os outros, pela documentação (lit.).
 
-\textbf{Porque não os outros modelos.} Numa base \textbf{chave-valor} pura (Memcached, ou strings no Redis) só se
+\textbf{Porque não os outros modelos.} Numa base chave-valor pura (Memcached, ou strings no Redis) só se
 procura pela chave exata: não há índices secundários nem agregações, e cada atualização obriga a ler, alterar e voltar
 a escrever o valor inteiro, em 941 mil séries \parencite{redis_datatypes}. Mesmo com hashes, os 2,20~GiB
-descomprimidos teriam de caber na memória (dedução). Uma base de \textbf{colunas largas}
+descomprimidos teriam de caber na memória (dedução). Uma base de colunas largas
 (wide-column, como o Cassandra) não faz junções e obriga a duplicar
 tabelas, uma por consulta \parencite{cassandra_datamodeling}: dividir pelo sentido daria só duas partições, enormes
 (1,74 e 1,58 milhões de séries), e a duplicação tornaria mais pesadas as cargas e o soft delete. Uma base de
-\textbf{grafos} (Neo4j) é forte quando é preciso seguir várias ligações seguidas \parencite{neo4j_concepts}, mas a P1
+grafos (Neo4j) é forte quando é preciso seguir várias ligações seguidas \parencite{neo4j_concepts}, mas a P1
 e a P2 não seguem nenhuma e a P3 segue uma só, num grafo muito denso (221 países e 3,32 milhões de séries; dedução);
-só compensaria para seguir reexportações ($A \to B \to C$). O modelo \textbf{relacional} (PostgreSQL) também serviria:
+só compensaria para seguir reexportações ($A \to B \to C$). O modelo relacional (PostgreSQL) também serviria:
 o CSV é uniforme, e há chaves estrangeiras, SQL maduro, \texttt{ON CONFLICT} para as
 cargas e registo de escrita (WAL) \parencite{postgresql_docs}. Mas o trabalho é sobre NoSQL
 \parencite{brito2026_enunciado}, e o MongoDB acrescenta três vantagens: junta 1 a 39 anos num só documento, o que
@@ -49,13 +49,13 @@ origem \parencite{mongodb_changestreams}; e combina com o Parquet e o DuckDB da 
 \hline\hline
 \textbf{Critério} & \textbf{Documento} (MongoDB, med.) & \textbf{Chave-Valor} (lit.) & \textbf{Wide-Column} (Cassandra, lit.) & \textbf{Grafo} (Neo4j, lit.) & \textbf{Relacional} (PostgreSQL, lit.) \\
 \hline
-1. Filtros multi-atrib. & \textbf{Forte:} 4 índices (P1, P3, país, \texttt{F1}) & Fraco: chave exata; valor opaco & Limitado: tabelas por consulta & Moderado: foco em travessias & \textbf{Forte:} B-tree e otimizador \\
-2. Agregações largas & \textbf{Bom:} pipeline (P1 362~ms; P2 23~s) & Inadequado: na aplicação & Fraco no motor base (ded.) & Fraco p/ varrimentos & \textbf{Muito forte:} SQL (\texttt{GROUP BY}) \\
-3. Estrutura/Variedade & \textbf{Bom:} 1--39 anos num doc. BSON & Moderado: blob opaco & Bom em séries; duplica dados & Moderado: tabela plana & \textbf{Bom:} 1~bit/\texttt{NULL}; 23~B/tuplo (ded.) \\
-4. Carga inc. (D2) & \textbf{Bom:} \texttt{F1} atómica + Change Streams & Read-modify-write (salvo \texttt{Hash}) & Complexo: cópias + soft delete & Moderado em 941k fluxos & \textbf{Muito bom:} \texttt{ON CONFLICT} + WAL \\
-5. Relações (0--1 salto) & \textbf{Muito bom:} \texttt{\$lookup} em ${\approx}15$~KB & Fraco: sem junções & Fraco: sem joins & Desajustado (0--1 salto) & \textbf{Muito forte:} \texttt{JOIN} nativo \\
-6. Validação & \textbf{Bom:} \texttt{\$jsonSchema}/\texttt{\$expr}; sem FK & Fraco: sem validação & Limitado: sem FK & Moderado: restrições limit. & \textbf{Muito forte:} \texttt{FK} + \texttt{CHECK} \\
-7. Escala e 8~GB de RAM & \textbf{Muito bom:} RS/sharding; 506~MiB & RAM crítica em Redis (ded.) & \textbf{Excelente} em escrita & Fraco: sharding denso (ded.) & Replicação forte; sharding ext. \\
+1. Filtros multi-atrib. & Forte: 4 índices (P1, P3, país, \texttt{F1}) & Fraco: chave exata; valor opaco & Limitado: tabelas por consulta & Moderado: foco em travessias & Forte: B-tree e otimizador \\
+2. Agregações largas & Bom: pipeline (P1 362~ms; P2 23~s) & Inadequado: na aplicação & Fraco no motor base (ded.) & Fraco p/ varrimentos & Muito forte: SQL (\texttt{GROUP BY}) \\
+3. Estrutura/Variedade & Bom: 1--39 anos num doc. BSON & Moderado: blob opaco & Bom em séries; duplica dados & Moderado: tabela plana & Bom: 1~bit/\texttt{NULL}; 23~B/tuplo (ded.) \\
+4. Carga inc. (D2) & Bom: \texttt{F1} atómica + Change Streams & Read-modify-write (salvo \texttt{Hash}) & Complexo: cópias + soft delete & Moderado em 941k fluxos & Muito bom: \texttt{ON CONFLICT} + WAL \\
+5. Relações (0--1 salto) & Muito bom: \texttt{\$lookup} em ${\approx}15$~KB & Fraco: sem junções & Fraco: sem joins & Desajustado (0--1 salto) & Muito forte: \texttt{JOIN} nativo \\
+6. Validação & Bom: \texttt{\$jsonSchema}/\texttt{\$expr}; sem FK & Fraco: sem validação & Limitado: sem FK & Moderado: restrições limit. & Muito forte: \texttt{FK} + \texttt{CHECK} \\
+7. Escala e 8~GB de RAM & Muito bom: RS/sharding; 506~MiB & RAM crítica em Redis (ded.) & Excelente em escrita & Fraco: sharding denso (ded.) & Replicação forte; sharding ext. \\
 \hline
 \end{tabular}
 \end{table}

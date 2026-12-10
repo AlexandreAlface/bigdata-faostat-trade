@@ -4,14 +4,135 @@
 % Não conta para as 20 páginas (AlexandreAlface, 2026-12-07). O código completo está no repositório
 % (analises/22_preparar.py, 23_carregar.py, b2_operacoes.py, 27_crud.py, 28_consultas.py); aqui fica o que o
 % Capítulo 4 cita: o validador da trade_flows e a lista das nove consultas.
+% 2026-12-10 (T6.1, #31; AlexandreAlface: "faltou o CRUD"): acrescentadas as listagens da criação (script 23) e
+% do CRUD (script 27, parte B, e b2_operacoes.marcar_removidos). Excertos copiados do código, sem as docstrings e
+% sem o registo dos resultados; os comentários sem acentos, como na listagem das consultas.
 % listagens/validador_trade_flows.json: gerado a 2026-12-07 a partir de modelacao/T3.5_propostas/
 % AlexandreAlface_validadores.json (b2 + b2_expr, como o script 23 os junta), sem os campos "description"/"title".
 
 O código completo da preparação, da carga, do CRUD e das consultas está no repositório (\texttt{analises/}). Este
-apêndice tem o validador da coleção principal (Listagem~\ref{lst:validador}), tal como o script 23 o cria, sem as
-descrições dos campos, e a lista das nove consultas de demonstração (Tabela~\ref{tab:consultas}).
+apêndice tem o código de criação da base (Listagem~\ref{lst:criacao}), o validador da coleção principal
+(Listagem~\ref{lst:validador}), tal como o script 23 o cria, sem as descrições dos campos, o código das operações
+CRUD (Listagem~\ref{lst:crud}) e a lista das nove consultas de demonstração (Tabela~\ref{tab:consultas}).
+
+\begin{lstlisting}[language=Python,basicstyle=\ttfamily\scriptsize,caption={Criação das coleções, dos validadores e dos índices, e 1.ª carga (excertos do script 23)},label=lst:criacao]
+CHAVE = [("partner_code", 1), ("flow", 1),
+         ("reporter_code", 1), ("item_code", 1)]  # indice unico (D11)
+IDX_DECLARANTE = [("reporter_code", 1), ("flow", 1)]
+IDX_PRODUTO = [("flow", 1), ("item_code", 1)]
+MOTOR = {"trade_flows": {"wiredTiger": {
+    "configString": "block_compressor=zstd"}}}
+
+VALIDADORES = {
+    "trade_flows": {"$and": [{"$jsonSchema": v["b2"]["$jsonSchema"]},
+                             v["b2_expr"]]},
+    "countries": v["countries"], "items": v["items"],
+    "loads": v["loads"], "flags": v["flags"]}
+existentes = {c["name"]: c.get("options", {})
+              for c in db.list_collections()}
+for nome, val in VALIDADORES.items():
+    if nome not in existentes:
+        extra = {"storageEngine": MOTOR[nome]} if nome in MOTOR else {}
+        db.create_collection(nome, validator=val,
+                             validationLevel="strict",
+                             validationAction="error", **extra)
+    # ... (se ja existe com outro validador ou compressor: carga recusada)
+tf = db.trade_flows
+tf.create_index(CHAVE, unique=True, name="chave_unica")
+tf.create_index(IDX_DECLARANTE, name="declarante_flow")
+tf.create_index(IDX_PRODUTO, name="flow_item")
+
+# 1.a carga (colecao vazia): insert_many em blocos de 5.000 documentos;
+# as cargas seguintes usam a F1 (Capitulo 4)
+forma = ("insert_many" if docs_before == 0
+         and tf.find_one({}, {"_id": 1}) is None else "F1")
+# ... (para cada bloco lido dos ficheiros intermedios)
+if forma == "insert_many":
+    inseridos += len(tf.insert_many(docs, ordered=False).inserted_ids)
+else:
+    r = tf.bulk_write([op_f1(d) for d in docs], ordered=False)
+    # ... (contadores de criados e modificados)
+\end{lstlisting}
 
 \lstinputlisting[caption={Validador da \texttt{trade\_flows}: \texttt{\$jsonSchema} e ano máximo com \texttt{\$\$NOW}},label=lst:validador]{listagens/validador_trade_flows.json}
+
+\clearpage % a listagem do CRUD começa numa página nova (o título ficava sozinho no fim da anterior)
+\begin{lstlisting}[language=Python,basicstyle=\ttfamily\scriptsize,caption={Operações CRUD da Tabela~\ref{tab:crud} (excertos do script 27 e, no D2, de \texttt{b2\_operacoes.py})},label=lst:crud]
+# ano em vigor = nao marcado pelo soft delete
+EM_VIGOR = {"removed_in_load_id": {"$exists": False}}
+
+# ---- Read
+# R1: um fluxo pela chave unica, com os nomes e a carga de cada ano
+def ler_fluxo(db, k):
+    return next(db.trade_flows.aggregate([
+        {"$match": k},
+        {"$lookup": {"from": "countries", "localField": "reporter_code",
+                     "foreignField": "_id", "as": "declarante"}},
+        {"$lookup": {"from": "countries", "localField": "partner_code",
+                     "foreignField": "_id", "as": "parceiro"}},
+        {"$lookup": {"from": "items", "localField": "item_code",
+                     "foreignField": "_id", "as": "produto"}},
+        {"$lookup": {"from": "loads", "localField": "years.load_id",
+                     "foreignField": "_id", "as": "cargas"}},
+        {"$lookup": {"from": "loads",
+                     "localField": "years.removed_in_load_id",
+                     "foreignField": "_id",
+                     "as": "cargas_que_removeram"}}]), None)
+
+# R2: fluxos de um pais declarante com o ano a em vigor
+def fluxos_com_ano(db, pais, sentido, a):
+    f = {"reporter_code": pais, "flow": sentido,
+         "years": {"$elemMatch": {"year": a, **EM_VIGOR}}}
+    return f, db.trade_flows.count_documents(f)
+
+# R3: importacoes de cereais com algum ano em vigor em 2016-2023 (P1)
+def filtro_p1(db, pais=None):
+    f = {"flow": "Import", "item_code": {"$in": cereais(db)},
+         "years": {"$elemMatch": {"year": {"$gte": 2016, "$lte": 2023},
+                                  **EM_VIGOR}}}
+    return {"reporter_code": pais, **f} if pais else f
+
+# R4: quem declara importar da Russia, 2017-2023 (P3)
+def filtro_p3(pais=None):
+    f = {"partner_code": RUSSIA, "flow": "Import",
+         "years": {"$elemMatch": {"year": {"$gte": 2017, "$lte": 2023},
+                                  **EM_VIGOR}}}
+    return {"reporter_code": pais, **f} if pais else f
+
+# ---- Create e Update
+# C1, U1, U2: a F1 do carregador (Capitulo 4): cria o fluxo se nao
+# existe; substitui ou acrescenta o ano se existe
+def escrever_f1(docs):
+    return tf.bulk_write([op_f1(d) for d in docs], ordered=False)
+
+# C2: insert_one; o indice chave_unica recusa um fluxo repetido
+def criar_fluxo(doc):
+    return tf.insert_one(doc)
+
+# U3: muda o valor de um ano; o validador confere o tipo
+def mudar_valor(k, a, valor):
+    return tf.update_one(k, {"$set": {"years.$[e].value_1000usd": valor}},
+                         array_filters=[{"e.year": a}])
+
+# ---- Delete
+# D1: apaga um fluxo inteiro (administracao)
+def apagar_fluxo(k):
+    return tf.delete_one(k)
+
+# D1: apaga um ano; recusado pelo validador se for o unico (minItems 1)
+def apagar_ano(k, a):
+    return tf.update_one(k, {"$pull": {"years": {"year": a}}})
+
+# D2: soft delete: marca, sem apagar, o que o release deixou de trazer
+def marcar_removidos(tf, load):
+    if load["release_type"] != "full":
+        return None
+    f, cond = filtro_soft_delete(load)
+    tf.update_many(f,
+                   {"$set": {"years.$[e].removed_in_load_id": load["_id"]}},
+                   array_filters=[{f"e.{k}": v for k, v in cond.items()}])
+    return contar_marcadas(tf, load["_id"])
+\end{lstlisting}
 
 \begin{table}[!htb]
 \centering
