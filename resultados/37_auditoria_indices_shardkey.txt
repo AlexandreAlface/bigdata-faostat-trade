@@ -1,0 +1,71 @@
+=== F3 (#71) — Auditoria formal: Índices vs. Shard Key (faostat_trade) ===
+Servidor MongoDB: 8.0.23 | Modo: só leitura (0 alterações)
+Shard key proposta (D15) em trade_flows:  {'partner_code': 1, 'flow': 1, 'reporter_code': 1} (ranged)
+Shard key proposta (D15) em mirror_flows: {'exporter_code': 1, 'importer_code': 1} (ranged, Fase 2)
+
+1. INVENTÁRIO DOS ÍNDICES REAIS DE trade_flows E REGRAS MONGODB 8.0
+------------------------------------------------------------------------------
+  _id_             |   36.2 MiB | unique=False sparse=False hashed=False
+                   | campos: {'_id': 1}
+                   | relação: unicidade apenas LOCAL por shard (_id)
+  chave_unica      |   80.3 MiB | unique=True  sparse=False hashed=False
+                   | campos: {'partner_code': 1, 'flow': 1, 'reporter_code': 1, 'item_code': 1}
+                   | relação: SUPORTA SHARD KEY (prefixo exato) + unicidade global
+  declarante_flow  |   22.9 MiB | unique=False sparse=False hashed=False
+                   | campos: {'reporter_code': 1, 'flow': 1}
+                   | relação: NÃO contém prefixo -> scatter-gather + IXSCAN local
+  flow_item        |   21.2 MiB | unique=False sparse=False hashed=False
+                   | campos: {'flow': 1, 'item_code': 1}
+                   | relação: NÃO contém prefixo -> scatter-gather + IXSCAN local
+
+  Índice de suporte à shard key: ['chave_unica'] -> OK (0 índices extra necessários)
+  Tipos dos campos da shard key no $jsonSchema: {'partner_code': 'int', 'flow': "enum(['Import', 'Export'])", 'reporter_code': 'int'} (não-multikey: OK)
+  Conflitos de índices unique sem prefixo da shard key: [] -> OK (0 conflitos)
+
+2. PROVA EMPÍRICA: PORQUÊ sh.shardCollection SEM unique: true
+------------------------------------------------------------------------------
+  Triplo (partner=203 Espanha, flow=Export, reporter=174 Portugal): 416 documentos (produtos distintos)
+  Maior triplo da base: (Germany 79, Import, Austria 11) -> 458 documentos
+  Total de triplos distintos (cardinalidade): 58,215 (confere com script 31: 58.215 -> OK)
+  Conclusão: como um mesmo triplo da shard key tem até 458 documentos, executar
+    sh.shardCollection('faostat_trade.trade_flows', {partner_code: 1, flow: 1, reporter_code: 1}, true)
+  FALHARIA (exigiria unicidade nos 3 campos). O comando correto é SEM unique: true:
+    sh.shardCollection('faostat_trade.trade_flows', {partner_code: 1, flow: 1, reporter_code: 1})
+  mantendo a unicidade global nos 4 campos através do índice composto `chave_unica`.
+
+3. ENCAMINHAMENTO NO mongos E ÍNDICE LOCAL POR CONSULTA (trade_flows)
+------------------------------------------------------------------------------
+  R1 / C3                        | targeted (shard key completa -> 1 shard)
+                                 | plano local em cada shard: chave_unica
+  P3 / R4 / C7 / C8              | targeted (prefixo partner_code+flow -> subconjunto de shards)
+                                 | plano local em cada shard: chave_unica (prefixo 2 campos)
+  R2 / C6 (por declarante)       | scatter-gather (todos os shards em paralelo)
+                                 | plano local em cada shard: declarante_flow (IXSCAN local)
+  P1 cereais / R3 / C2           | scatter-gather (todos os shards em paralelo)
+                                 | plano local em cada shard: flow_item (IXSCAN local)
+  P2 azeite / C4 / C5            | scatter-gather (todos os shards em paralelo)
+                                 | plano local em cada shard: flow_item (IXSCAN local)
+  P1 painel / C1 (Import 2019)   | scatter-gather (todos os shards em paralelo)
+                                 | plano local em cada shard: flow_item ou COLLSCAN (52,5%)
+  C9 (declarantes 2023 vs 2024)  | scatter-gather (todos os shards em paralelo)
+                                 | plano local em cada shard: COLLSCAN local em cada shard
+
+4. AUDITORIA DAS OPERAÇÕES DE ESCRITA PARA COMPATIBILIDADE COM SHARDING
+------------------------------------------------------------------------------
+  b2_operacoes.op_f1 (UpdateOne + upsert por chave completa):     OK (targeted 1 shard)
+  b2_operacoes.marcar_removidos (update_many — soft delete):      OK (broadcast controlado)
+  27_crud.py Parte B (delete_one/update_one por chave k):         OK (targeted 1 shard)
+  27_crud.py Parte A (testes unitários em base temporária):       3 chamadas update_one por _id (fora de produção; registado por rigor)
+
+5. RELAÇÃO ÍNDICES <-> SHARD KEY NA COLEÇÃO DERIVADA mirror_flows (FASE 2, #22)
+------------------------------------------------------------------------------
+  Shard key proposta (D15):          {'exporter_code': 1, 'importer_code': 1} (card. 34.495; máx. 15.490 docs = 0,08%)
+  Índice único proposto (D19):       chave_unica_mirror = {'exporter_code': 1, 'importer_code': 1, 'item_code': 1, 'year': 1} (unique=True)
+  Shard key é prefixo do único?:     OK (unicidade global + 0 índice extra)
+  Comando sh.shardCollection (Fase 2, SEM unique: true):
+    sh.shardCollection('faostat_trade.mirror_flows', {exporter_code: 1, importer_code: 1})
+  Rota P3 (Rússia exportador, exporter_code=185): targeted (prefixo exporter_code -> subconjunto de shards)
+  Rota escrita $merge / Change Streams (por chave completa): targeted (shard key completa -> 1 shard)
+  Índices secundários opcionais (ex.: {year: 1, item_code: 1}): só criar na Fase 2 após medir seletividade.
+
+Resumo final da auditoria F3: falhas = 0

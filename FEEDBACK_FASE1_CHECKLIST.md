@@ -16,7 +16,7 @@ Documento de trabalho partilhado entre **mppc-dev** e **AlexandreAlface** para a
 |---|---|---|---|---|---|
 | **F1** | Arquitetura Big Data segundo os modelos da aula (Lambda, Kappa, ...) | Cap. 2 (§2.6, Fig. 1) / Relatório Fase 2 + `DECISOES.md` | `mppc-dev` | #69 · `f2-f1-arquitetura-mppc-dev` | 🟡 Em curso *(falta leitura humana `A13–A17` + revisão PR)* |
 | **F2** | Estrutura/esquema do MongoDB (coleções, exemplos JSON, normalizado vs. *embedded*) | Cap. 4 (§4.2) / Relatório Fase 2 + `modelacao/esquema_final.md` | `mppc-dev` | #70 · `f2-f2-esquema-mongodb-mppc-dev` | 🟡 Em curso *(falta revisão PR + integração Fase 2)* |
-| **F3** | Relação entre os índices e a *shard key* (`trade_flows` e `mirror_flows`) | Cap. 4 (§4.3) + Cap. 5 (§5.3) / Relatório Fase 2 + testes cluster | *a definir* | #71 | 🔴 Por iniciar |
+| **F3** | Relação entre os índices e a *shard key* (`trade_flows` e `mirror_flows`) | Cap. 4 (§4.3) + Cap. 5 (§5.3) / Relatório Fase 2 + testes cluster | `mppc-dev` | #71 · `f2-f3-indices-shardkey-mppc-dev` | 🟡 Em curso *(auditoria feita; falta teste no cluster Fase 2 + revisão PR)* |
 | **F4** | Sincronização de registos (`DECISOES.md`, `REFERENCIAS.md`, `ia/REGISTO_USO_IA.md`) | Repositório + revisão cruzada | Ambos | *—* | 🟡 Em curso |
 
 *Legenda de estado:* 🔴 Por iniciar · 🟡 Em curso · 🟢 Concluído e revisto
@@ -89,28 +89,28 @@ Documento de trabalho partilhado entre **mppc-dev** e **AlexandreAlface** para a
   4. Falta definir e validar os **índices da coleção derivada `mirror_flows`** (Issue #22 / T3.10) e comprovar que a sua *shard key* `{exporter_code: 1, importer_code: 1}` é prefixo do seu índice único (marcado como «Sim» na Tabela 6, mas sem índice ainda especificado).
 
 ### Checklist F3
-- [ ] **F3.1 — Verificar as regras oficiais do MongoDB 8.0** (fontes `A8`, `A9` e `G11` em `docs/fontes/REFERENCIAS.md`):
-  - [ ] Regra do *shard key index*: índice exato ou composto onde a *shard key* é prefixo (não-multikey, não-sparse, não-texto, não-geo).
-  - [ ] Regra de índices `unique` em coleções *sharded*: só são permitidos no `_id` (unicidade apenas por *shard*), na própria *shard key*, ou num índice composto cujo prefixo é a *shard key* (nunca em índices *hashed*).
-  - [ ] Diferença entre `unique: true` no `createIndex` (em `chave_unica`, 4 campos) vs. `unique: true` no `sh.shardCollection` (que exigiria unicidade apenas nos 3 campos da *shard key* — **não** aplicável aqui, pois há vários produtos por par bilateral).
-- [ ] **F3.2 — Construir a matriz completa «Índice × Relação com a *Shard Key*» para `trade_flows`**:
-  - [ ] `_id_` (`{_id}`): não contém a *shard key* → unicidade apenas local por *shard* (mitigada por `ObjectId`); consultas por `_id` fazem *scatter-gather*.
-  - [ ] `chave_unica` (`{partner_code, flow, reporter_code, item_code}`, `unique: true`): contém a *shard key* como prefixo → **índice de suporte à *shard key***, garante **unicidade global** sem índice extra, consultas/escritas ***targeted*** (P3 pelo prefixo `partner_code + flow`, R1, F1).
-  - [ ] `declarante_flow` (`{reporter_code, flow}`): não contém o prefixo da *shard key* → consultas por declarante (R2, C6) fazem ***scatter-gather*** entre *shards*, usando `IXSCAN` local em cada *shard* — avaliar e documentar este compromisso (e se faz sentido mantê-lo ou ajustar).
-  - [ ] `flow_item` (`{flow, item_code}`): não contém o prefixo da *shard key* → P1 e P2 fazem ***scatter-gather***, usando `IXSCAN` local em cada *shard* (paraleliza a P2; reduz docs lidos em cada *shard* na P1).
-- [ ] **F3.3 — Definir e verificar a relação índices ↔ *shard key* da coleção `mirror_flows` (Fase 2, T3.10 / #22)**:
-  - [ ] Especificar o índice único de `mirror_flows` (ex.: `{exporter_code: 1, importer_code: 1, item_code: 1, year: 1}`) confirmando que `{exporter_code: 1, importer_code: 1}` é seu prefixo exato.
-  - [ ] Especificar eventuais índices secundários de `mirror_flows` e classificar cada consulta sobre ela como *targeted* ou *scatter-gather*.
-- [ ] **F3.4 — Auditar as operações de escrita do código existente para compatibilidade com *sharding***:
-  - [ ] `op_f1` (`UpdateOne(..., upsert=True)` em `analises/b2_operacoes.py`): confirmar que o filtro `chave(doc)` inclui os 3 campos da *shard key* por igualdade.
-  - [ ] `mudar_valor` (`update_one`), `apagar_fluxo` (`delete_one`), `apagar_ano` (`update_one`) em `analises/27_crud.py`: confirmar que todos filtram por `k` (chave única completa → inclui *shard key*).
-  - [ ] `marcar_removidos` (`update_many` em `analises/b2_operacoes.py`): confirmar comportamento de *broadcast* (`multi: true`) em coleção *sharded* e impacto no `mongos`.
-- [ ] **F3.5 — Validação experimental no *sharded cluster* da Fase 2 (scripts em `analises/` → `resultados/`)**:
+- [x] **F3.1 — Verificar as regras oficiais do MongoDB 8.0** *(mppc-dev, 2026-12-29 — conferidas contra `A8`, `A9`, `G11` e auditadas na `faostat_trade` pelo script `37`)*:
+  - [x] Regra do *shard key index*: `chave_unica` contém `{partner_code, flow, reporter_code}` como prefixo exato, é não-*multikey* (`$jsonSchema` escalar), não-*sparse*, não-*partial* e não-*hashed* → `0` índices extra.
+  - [x] Regra de índices `unique` em coleções *sharded*: `0` conflitos (só `chave_unica` é `unique` além de `_id_`, que fica com unicidade local por *shard*).
+  - [x] Diferença entre `unique: true` no `createIndex` vs. `sh.shardCollection`: provado na base (`416` docs em PT→ES Export, máx. `458` em AT←DE, `58.215` triplos) que `sh.shardCollection` deve correr **sem** `unique: true`.
+- [x] **F3.2 — Construir a matriz completa «Índice × Relação com a *Shard Key*» para `trade_flows`** *(mppc-dev, 2026-12-29 — `resultados/37_auditoria_indices_shardkey.txt` e `relatorio/07_indices_shard_key_f3.md`)*:
+  - [x] `_id_` (`{_id}`): unicidade apenas local por *shard* (`ObjectId`); *scatter-gather* (nenhuma consulta nossa filtra só por `_id`).
+  - [x] `chave_unica` (`{partner_code, flow, reporter_code, item_code}`, `unique: true`): suporta a *shard key*, unicidade global, *targeted* em `P3`/`R4`/`C7`/`C8`, `R1`/`C3` e `F1`.
+  - [x] `declarante_flow` (`{reporter_code, flow}`): *scatter-gather* entre *shards* com `IXSCAN` local (`R2`, `C6`) — compromisso aceite e documentado.
+  - [x] `flow_item` (`{flow, item_code}`): *scatter-gather* com `IXSCAN` local (`P1` cereais, `P2` azeite — paraleliza a `P2`).
+- [x] **F3.3 — Definir e verificar a relação índices ↔ *shard key* da coleção `mirror_flows` (Fase 2, T3.10 / #22)** *(mppc-dev, 2026-12-29 — registado em **D19**)*:
+  - [x] Especificado índice único `chave_unica_mirror`: `{exporter_code: 1, importer_code: 1, item_code: 1, year: 1}` (`unique: true`), tendo a *shard key* `{exporter_code: 1, importer_code: 1}` como prefixo exato (`0` índice extra; `P3` por Rússia exportador e escritas `$merge`/*Change Streams* ficam *targeted*).
+  - [x] Índices secundários opcionais (ex.: `{year: 1, item_code: 1}`) adiados para medição de seletividade na Fase 2.
+- [x] **F3.4 — Auditar as operações de escrita do código existente para compatibilidade com *sharding*** *(mppc-dev, 2026-12-29 — script `37`, `0` falhas)*:
+  - [x] `op_f1` (`UpdateOne(..., upsert=True)` em `analises/b2_operacoes.py`): filtra por `chave(doc)` → *targeted* `1` *shard*.
+  - [x] `mudar_valor`, `apagar_fluxo`, `apagar_ano` (Parte B de `analises/27_crud.py`): filtram pela chave completa `k` → *targeted* `1` *shard* *(registadas por rigor `3` chamadas `update_one` por `_id` apenas nos testes unitários descartáveis da Parte A)*.
+  - [x] `marcar_removidos` (`update_many` em `analises/b2_operacoes.py`): *broadcast* controlado uma vez no fim de cada carga `full`.
+- [ ] **F3.5 — Validação experimental no *sharded cluster* da Fase 2 (scripts em `analises/` → `resultados/`)** *(roteiro pronto em `relatorio/07_indices_shard_key_f3.md`; executar quando o sharded cluster da Fase 2 estiver operacional)*:
   - [ ] Executar `sh.shardCollection("faostat_trade.trade_flows", {partner_code: 1, flow: 1, reporter_code: 1})` com `chave_unica` já existente e confirmar via `getIndexes()` que **não** é criado nenhum índice extra e que o `sh.status()` reconhece a coleção como *sharded*.
   - [ ] Testar a inserção de um documento duplicado em `trade_flows` através do `mongos` e registar a recusa global (erro `11000`).
   - [ ] Executar `explain("executionStats")` via `mongos` para consultas representativas de cada índice (`chave_unica` → P3/R1 *targeted*; `declarante_flow` → R2/C6 *scatter-gather*; `flow_item` → C2/C4 *scatter-gather*) e guardar os resultados em `resultados/`.
   - [ ] Repetir a verificação de `sh.shardCollection`, índices e `explain` para `mirror_flows`.
-- [ ] **F3.6 — Atualizar `DECISOES.md` (D10/D11/D15)** se alguma verificação alterar índices ou *shard key*, redigir a secção no relatório da Fase 2 e submeter a revisão cruzada pelo colega.
+- [ ] **F3.6 — Atualizar `DECISOES.md`, redigir a secção no relatório da Fase 2 e submeter a revisão cruzada pelo colega** — ***D19** registada e rascunho pronto em `relatorio/07_indices_shard_key_f3.md` (`mppc-dev`, 2026-12-29); **falta revisão de `AlexandreAlface` e integração dos resultados de `F3.5` no LaTeX da Fase 2***.
 
 ---
 
@@ -134,3 +134,4 @@ Documento de trabalho partilhado entre **mppc-dev** e **AlexandreAlface** para a
 | 2026-12-29 | mppc-dev | Criação da checklist + F4 (Issues) | Diagnóstico dos 3 pontos do feedback da docente face à `main` (`9053277`), criação de `FEEDBACK_FASE1_CHECKLIST.md` e abertura das Issues #69 (F1, atribuída a `mppc-dev`), #70 (F2) e #71 (F3) | `FEEDBACK_FASE1_CHECKLIST.md` · #69, #70, #71 |
 | 2026-12-29 | mppc-dev | F1.1, F1.2 (URLs), F1.3, F1.4, F1.5 (rascunho) | Inventário dos slides da UC, **D17** em `DECISOES.md` (Lambda simplificada *Cold Path* + *Change Feed* na Fase 2; Kappa/IoT rejeitadas), fontes `A13–A17` (`a ler`), diagrama vetorial `arquitetura_lambda_changefeed.pdf` e rascunho `relatorio/05_enquadramento_arquitetura_f1.md` | `DECISOES.md`, `REFERENCIAS.md`, `relatorio/05_enquadramento_arquitetura_f1.md`, `arquitetura_lambda_changefeed.pdf` · #69 |
 | 2026-12-29 | mppc-dev | F2.1–F2.4, F2.5 (rascunho) | Extração real das 5 coleções (`analises/36_exemplos_esquema.py` → `resultados/36_exemplos_esquema.txt`, `26/26` OK), **D18** em `DECISOES.md`, tabela *Embedded* vs. *Normalizado*, diagrama vetorial `esquema_mongodb_colecoes.pdf` e rascunho `relatorio/06_esquema_mongodb_f2.md` | `analises/36_exemplos_esquema.py`, `resultados/36_exemplos_esquema.txt`, `relatorio/06_esquema_mongodb_f2.md`, `esquema_mongodb_colecoes.pdf` · #70 |
+| 2026-12-29 | mppc-dev | F3.1–F3.4, F3.6 (D19 + rascunho) | Auditoria formal Índices ↔ *Shard Key* (`analises/37_auditoria_indices_shardkey.py` → `resultados/37_auditoria_indices_shardkey.txt`, `0` falhas), **D19** em `DECISOES.md` (incl. `chave_unica_mirror` para `mirror_flows`) e rascunho `relatorio/07_indices_shard_key_f3.md` com roteiro `F3.5` | `analises/37_auditoria_indices_shardkey.py`, `resultados/37_auditoria_indices_shardkey.txt`, `relatorio/07_indices_shard_key_f3.md` · #71 |
