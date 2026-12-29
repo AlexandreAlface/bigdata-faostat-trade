@@ -14,7 +14,7 @@ Documento de trabalho partilhado entre **mppc-dev** e **AlexandreAlface** para a
 
 | # | Ponto do feedback | Alvo principal | Responsável | Issue / Branch | Estado |
 |---|---|---|---|---|---|
-| **F1** | Arquitetura Big Data segundo os modelos da aula (Lambda, Kappa, ...) | Cap. 2 (§2.6, Fig. 1) / Relatório Fase 2 + `DECISOES.md` | `mppc-dev` | #69 | 🟡 Em curso |
+| **F1** | Arquitetura Big Data segundo os modelos da aula (Lambda, Kappa, ...) | Cap. 2 (§2.6, Fig. 1) / Relatório Fase 2 + `DECISOES.md` | `mppc-dev` | #69 · `f2-f1-arquitetura-mppc-dev` | 🟡 Em curso *(falta leitura humana `A13–A17` + revisão PR)* |
 | **F2** | Estrutura/esquema do MongoDB (coleções, exemplos JSON, normalizado vs. *embedded*) | Cap. 4 (§4.2) / Relatório Fase 2 + `modelacao/esquema_final.md` | *a definir* | #70 | 🔴 Por iniciar |
 | **F3** | Relação entre os índices e a *shard key* (`trade_flows` e `mirror_flows`) | Cap. 4 (§4.3) + Cap. 5 (§5.3) / Relatório Fase 2 + testes cluster | *a definir* | #71 | 🔴 Por iniciar |
 | **F4** | Sincronização de registos (`DECISOES.md`, `REFERENCIAS.md`, `ia/REGISTO_USO_IA.md`) | Repositório + revisão cruzada | Ambos | *—* | 🟡 Em curso |
@@ -40,17 +40,17 @@ Documento de trabalho partilhado entre **mppc-dev** e **AlexandreAlface** para a
 - **O que faltou:** enquadrar formalmente a arquitetura nas **arquiteturas de referência de Big Data lecionadas na UC** (Lambda, Kappa, *Batch* pura / outras abordadas nas aulas), mapear explicitamente as nossas componentes a cada camada e justificar porque se adota ou dispensa cada camada.
 
 ### Checklist F1
-- [ ] **F1.1 — Levantar a lista exata de arquiteturas abordadas nas aulas da docente** *(ex.: Batch, Lambda, Kappa, Medallion/Lakehouse, etc.)* a partir dos slides/apontamentos da UC, para não omitir nenhum modelo relevante.
-- [ ] **F1.2 — Reunir e ler fontes bibliográficas formais** para as arquiteturas de referência (ex.: Marz & Warren para Lambda; Kreps para Kappa; documentação oficial / materiais da UC) e registá-las em `docs/fontes/REFERENCIAS.md` (estado `a ler` → `verificada` após leitura).
-- [ ] **F1.3 — Decidir e documentar o enquadramento arquitetural do projeto em `DECISOES.md`** (decisão em grupo):
-  - [ ] Mapear explicitamente o nosso pipeline às camadas da **Arquitetura Lambda**:
-    - *Batch Layer* (ficheiros imutáveis da FAO + `sha256` → Parquet → preparação DuckDB);
-    - *Serving Layer* (MongoDB `trade_flows` + coleções de referência + coleção derivada `mirror_flows` + índices);
-    - *Speed Layer* (justificar a ausência de *streaming* contínuo na ingestão devido à periodicidade anual da FAO, e clarificar se/como os **Change Streams** da Fase 2 atuam como atualização reativa quase em tempo real entre `trade_flows` e `mirror_flows` / alertas de qualidade).
-  - [ ] Justificar explicitamente porque a **Arquitetura Kappa** (tudo como *stream* imutável, ex.: Kafka) não é adequada ao caso FAOSTAT (releases anuais em lote, sem fluxo contínuo de eventos).
-  - [ ] Comparar com quaisquer outras arquiteturas identificadas em **F1.1**.
-- [ ] **F1.4 — Atualizar o diagrama de arquitetura** (versão revista da Fig. 1 do Cap. 2 ou novo diagrama na Fase 2) rotulando claramente as camadas segundo a taxonomia da aula (*Batch Layer*, *Serving Layer*, ausência justificada de *Speed Layer* / papel dos *Change Streams*).
-- [ ] **F1.5 — Redigir a secção revista** (para o relatório da Fase 2 e/ou adenda de revisão) e submeter a revisão cruzada pelo colega.
+- [x] **F1.1 — Levantar a lista exata de arquiteturas abordadas nas aulas da docente** *(mppc-dev, 2026-12-29 — extraído dos PDFs da UC: Lambda, Kappa, Microsoft Big Data, IoT, Emerging Change Feed, Emerging Medallion Bronze→Silver→Gold e NIST Reference Architecture, além de Análise Descritiva/Preditiva/Prescritiva)*.
+- [ ] **F1.2 — Reunir e ler fontes bibliográficas formais** para as arquiteturas de referência e registá-las em `docs/fontes/REFERENCIAS.md` — *URLs HTTP 200 registados como `A13–A17` (`mppc-dev`, 2026-12-29, estado `a ler`); **falta leitura humana pelo grupo para passar a `verificada` (Regra 4)***.
+- [x] **F1.3 — Decidir e documentar o enquadramento arquitetural do projeto em `DECISOES.md`** *(mppc-dev, 2026-12-29 — registada **D17**, Opção A: Lambda simplificada — Cold Path + Padrão Emergente Change Feed na Fase 2)*:
+  - [x] Mapear explicitamente o nosso pipeline às camadas da **Arquitetura Lambda**:
+    - *Batch Layer* (zips da FAO + `sha256` → `tm_long.parquet` → DuckDB 4 GB + carregador incremental `F1`);
+    - *Serving Layer* (MongoDB `trade_flows` + referências + 4 índices + vista derivada `mirror_flows`);
+    - *Speed Layer* (dispensada na ingestão por haver 1–2 releases/ano; **Change Streams** da Fase 2 enquadrados no **Padrão Emergente *Change Feed*** como camada reativa sobre `trade_flows` → `mirror_flows` / alertas).
+  - [x] Justificar explicitamente porque a **Arquitetura Kappa** (tudo como *stream* imutável, ex.: Kafka) não é adequada ao caso FAOSTAT (releases anuais em lote, sem fluxo contínuo de eventos).
+  - [x] Comparar com todas as restantes arquiteturas identificadas em **F1.1** (Microsoft, Medallion, IoT e NIST).
+- [x] **F1.4 — Atualizar o diagrama de arquitetura** *(mppc-dev, 2026-12-29 — criado `relatorio/latex/figuras/gerar_fig_arquitetura_lambda.py` → `arquitetura_lambda_changefeed.pdf`, verificado visualmente)*.
+- [ ] **F1.5 — Redigir a secção revista e submeter a revisão cruzada pelo colega** — *rascunho completo escrito em `relatorio/05_enquadramento_arquitetura_f1.md` (`mppc-dev`, 2026-12-29); **falta revisão de `AlexandreAlface` e integração no LaTeX da Fase 2***.
 
 ---
 
@@ -132,3 +132,4 @@ Documento de trabalho partilhado entre **mppc-dev** e **AlexandreAlface** para a
 | Data | Quem | Item(s) | Resumo do que foi feito | Ficheiro / PR |
 |---|---|---|---|---|
 | 2026-12-29 | mppc-dev | Criação da checklist + F4 (Issues) | Diagnóstico dos 3 pontos do feedback da docente face à `main` (`9053277`), criação de `FEEDBACK_FASE1_CHECKLIST.md` e abertura das Issues #69 (F1, atribuída a `mppc-dev`), #70 (F2) e #71 (F3) | `FEEDBACK_FASE1_CHECKLIST.md` · #69, #70, #71 |
+| 2026-12-29 | mppc-dev | F1.1, F1.2 (URLs), F1.3, F1.4, F1.5 (rascunho) | Inventário dos slides da UC, **D17** em `DECISOES.md` (Lambda simplificada *Cold Path* + *Change Feed* na Fase 2; Kappa/IoT rejeitadas), fontes `A13–A17` (`a ler`), diagrama vetorial `arquitetura_lambda_changefeed.pdf` e rascunho `relatorio/05_enquadramento_arquitetura_f1.md` | `DECISOES.md`, `REFERENCIAS.md`, `relatorio/05_enquadramento_arquitetura_f1.md`, `arquitetura_lambda_changefeed.pdf` · #69 |
