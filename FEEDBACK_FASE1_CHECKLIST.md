@@ -16,7 +16,7 @@ Documento de trabalho partilhado entre **mppc-dev** e **AlexandreAlface** para a
 | # | Ponto do feedback | Alvo principal | Responsável | Issue / Branch | Estado |
 |---|---|---|---|---|---|
 | **FB1** | Arquitetura Big Data segundo os modelos da aula (Lambda, Kappa, ...) | Cap. 2 (§2.6, Fig. 1) / Relatório Fase 2 + `DECISOES.md` | `mppc-dev` | #69 · `f2-f1-arquitetura-mppc-dev` | 🟡 Em curso *(revisão #73 aplicada; falta leitura humana `A13–A17`)* |
-| **FB2** | Estrutura/esquema do MongoDB (coleções, exemplos JSON, normalizado vs. *embedded*) | Cap. 4 (§4.2) / Relatório Fase 2 + `modelacao/esquema_final.md` | *a definir* | #70 | 🔴 Por iniciar |
+| **FB2** | Estrutura/esquema do MongoDB (coleções, exemplos JSON, normalizado vs. *embedded*) | Cap. 4 (§4.2) / Relatório Fase 2 + `modelacao/esquema_final.md` | `mppc-dev` | #70 · `f2-f2-esquema-mongodb-mppc-dev` | 🟡 Em curso *(revisão #74 aplicada; falta merge + integração Fase 2)* |
 | **FB3** | Relação entre os índices e a *shard key* (`trade_flows` e `mirror_flows`) | Cap. 4 (§4.3) + Cap. 5 (§5.3) / Relatório Fase 2 + testes cluster | *a definir* | #71 | 🔴 Por iniciar |
 | **FB4** | Sincronização de registos (`DECISOES.md`, `REFERENCIAS.md`, `ia/REGISTO_USO_IA.md`) | Repositório + revisão cruzada | Ambos | *—* | 🟡 Em curso |
 
@@ -63,19 +63,19 @@ Documento de trabalho partilhado entre **mppc-dev** e **AlexandreAlface** para a
 - **O que faltou:** um exemplo completo e legível da estrutura de **todas as coleções**, um **esquema visual das relações entre coleções**, e uma distinção explícita do que está **embutido (*embedded*)** versus **normalizado (*referenced*)**, com a respetiva justificação.
 
 ### Checklist FB2
-- [ ] **FB2.1 — Extrair exemplos JSON reais e completos da base `faostat_trade`** (via script em `analises/` → `resultados/`, Regra 5 — zero dados fabricados) para todas as coleções:
-  - [ ] `trade_flows` — exemplos representativos ilustrando `years[]`, `quantity` (`t`, `head`, `number`), `flag_*` não oficial, `load_id` e `removed_in_load_id` (caso simulado de *soft delete*).
-  - [ ] `countries` (ex.: Portugal, `_id: 174`, `name`, `m49`).
-  - [ ] `items` (ex.: azeite, ovinos e abelhas, `_id`, `name`, `cpc`, `quantity_units`).
-  - [ ] `flags` (`A`, `E`, `I`, `X`).
-  - [ ] `loads` (`_id: 2`, `release`, `release_type`, `years_loaded`, `started_at`, `finished_at`, `source_files[]`, contadores).
-  - [ ] `mirror_flows` (coleção derivada C da Fase 2 — definir/confirmar o esquema JSON na tarefa T3.10 / Issue #22).
-- [ ] **FB2.2 — Criar uma tabela-resumo explícita «Normalizado (*Referenced*) vs. Embutido (*Embedded*)»**:
-  - [ ] **Embutido (*embedded*):** `trade_flows.years[]` (1–39 entradas, máx. `4.344 B ≪ 16 MiB`), `years.quantity`, `years.flag_*` (código opcional), `items.quantity_units[]`, `loads.source_files[]` / `years_loaded[]` e `mirror_flows.by_exporter` / `by_importer`.
-  - [ ] **Normalizado (*referenced*):** `countries` (221), `items` (572), `flags` (4) e `loads` — explicando as chaves de ligação e a poupança medida de nomes repetidos.
-- [ ] **FB2.3 — Criar um diagrama visual do esquema de dados do MongoDB** mostrando todas as coleções, os campos principais, o que está *embedded* (caixas aninhadas) e as setas de referência entre coleções normalizadas, com cardinalidades.
-- [ ] **FB2.4 — Conferir alinhamento total** entre os exemplos JSON, o diagrama, `modelacao/esquema_final.md` e os validadores `$jsonSchema` reais em `modelacao/T3.5_propostas/AlexandreAlface_validadores.json` / `analises/23_carregar.py`.
-- [ ] **FB2.5 — Integrar no relatório (e na apresentação da Fase 2)** e submeter a revisão cruzada pelo colega.
+- [x] **FB2.1 — Extrair exemplos JSON reais e determinísticos da base `faostat_trade`** *(mppc-dev, 2026-12-29 — `analises/36_exemplos_esquema.py` → `resultados/36_exemplos_esquema.txt`, `23/23` verificações OK, 0 dados fabricados, chaves fixas em todos os exemplos)*:
+  - [x] `trade_flows` — exemplos reais determinísticos cobrindo `years[]` (`1..39`), `quantity` com `t` + `head` juntos (Ovinos PT→FR `174/68/976`), unidade `number` + zero explícito (Abelhas TR→QA `223/179/1181`), flag não oficial (`flag_t: "I"`, PT←IT `174/106/831`), `load_id` `1` e `2`, e nota de `removed_in_load_id` (caso simulado D2).
+  - [x] `countries` (Portugal `_id: 174`, Espanha `203`, França `68`).
+  - [x] `items` (Azeite `261` `["t"]`, Ovinos `976` `["head", "t"]` CPC `"02122"`, Abelhas `1181` `["number"]`).
+  - [x] `flags` (`A`, `E`, `I`, `X`).
+  - [x] `loads` (`_id: 2`, com arrays embutidos `years_loaded[]` e `source_files[]` com `sha256`).
+  - [x] `mirror_flows` (coleção derivada C da Fase 2 — esquema alvo alinhado com `D11`/`D15` em **D18**, **confirmado por `AlexandreAlface`** na revisão do PR #74 para implementação na T3.10 `#22`, com nota de exclusão dos `30.365` registos de auto-comércio).
+- [x] **FB2.2 — Criar uma tabela-resumo explícita «Normalizado (*Referenced*) vs. Embutido (*Embedded*)»** *(mppc-dev, 2026-12-29 — em `relatorio/06_esquema_mongodb_fb2.md` e `D18`)*:
+  - [x] **Embutido (*embedded*):** `trade_flows.years[]`, `years.quantity`, `years.flag_*` (código opcional), `items.quantity_units[]`, `loads.source_files[]`/`years_loaded[]` e `mirror_flows.by_exporter`/`by_importer`.
+  - [x] **Normalizado (*referenced*):** `countries` (221), `items` (572), `flags` (4) e `loads` (ligações por código; evitam repetir `151,4 MiB` de nomes em `trade_flows` — `6,7%` do BSON, script `36`, vs. `2.467 MiB` no CSV, script `11` — ocupando `0,21 MiB` com índices no conjunto e permitindo atualização única de `loads.finished_at`).
+- [x] **FB2.3 — Criar um diagrama visual do esquema de dados do MongoDB** *(mppc-dev, 2026-12-29 — `relatorio/latex/figuras/gerar_fig_esquema_mongodb.py` → `esquema_mongodb_colecoes.pdf`, redesenhado a 15 cm com todas as correções da revisão #74 e verificado visualmente)*.
+- [x] **FB2.4 — Conferir alinhamento total** entre os exemplos JSON, o diagrama, `modelacao/esquema_final.md` e os validadores `$jsonSchema` reais *(verificado automaticamente pelo script `36`: `5/5` validadores da base idênticos ao ficheiro `AlexandreAlface_validadores.json`, `zstd` verificado na `trade_flows` e `0` códigos órfãos confirmados em toda a `trade_flows`; diagrama vetorial conferido manualmente/visualmente contra a base e os validadores)*.
+- [ ] **FB2.5 — Integrar no relatório (e na apresentação da Fase 2) e submeter a revisão cruzada pelo colega** — *rascunho atualizado em `relatorio/06_esquema_mongodb_fb2.md` com todos os pontos da revisão #74 (`mppc-dev`, 2026-12-29); **falta merge do PR #74 e integração no LaTeX da Fase 2***.
 
 ---
 
@@ -123,3 +123,4 @@ Documento de trabalho partilhado entre **mppc-dev** e **AlexandreAlface** para a
 | 2026-12-29 | mppc-dev | Criação da checklist + FB4 (Issues) | Diagnóstico dos 3 pontos do feedback da docente face à `main` (`9053277`), criação de `FEEDBACK_FASE1_CHECKLIST.md` e abertura das Issues #69 (FB1, atribuída a `mppc-dev`), #70 (FB2) e #71 (FB3) | `FEEDBACK_FASE1_CHECKLIST.md` · #69, #70, #71 |
 | 2026-12-29 | mppc-dev | Revisão PR #72 (`AlexandreAlface`) | Retirado o comentário pessoal completo da docente (mantidos só os 3 pontos a melhorar) e renomeados `F1`–`F4` para `FB1`–`FB4` para não colidir com a operação de carga `F1` | `FEEDBACK_FASE1_CHECKLIST.md` · PR #72 |
 | 2026-12-29 | mppc-dev | FB1.1, FB1.2 (URLs), FB1.3, FB1.4, FB1.5 (revisão PR #73) | Inventário dos slides da UC, **D17** confirmada por `AlexandreAlface`, correções de revisão no texto (`relatorio/05_enquadramento_arquitetura_fb1.md`), fontes `A13–A17` (`A15`/`A17` corrigidas, `a ler`) e diagrama vetorial redesenhado a 15 cm (`arquitetura_lambda_changefeed.pdf`) | `DECISOES.md`, `REFERENCIAS.md`, `relatorio/05_enquadramento_arquitetura_fb1.md`, `arquitetura_lambda_changefeed.pdf` · #69, PR #73 |
+| 2026-12-29 | mppc-dev | FB2.1–FB2.4, FB2.5 (revisão PR #74) | **D18** e esquema alvo `mirror_flows` confirmados por `AlexandreAlface`; script `36` atualizado (`23/23` OK: comparação exata dos 5 validadores, `zstd`, `0` órfãos em toda a `trade_flows`, `151,4 MiB` de nomes repetidos em `trade_flows`, `0,21 MiB` das 4 referências, `30.365` auto-comércio e 4 exemplos determinísticos), correções de revisão em `relatorio/06_esquema_mongodb_fb2.md` e `CONTEXTO.md` (`21` recusados + `6` aceites), diagrama redesenhado a 15 cm (`esquema_mongodb_colecoes.pdf`) | `analises/36_exemplos_esquema.py`, `resultados/36_exemplos_esquema.txt`, `relatorio/06_esquema_mongodb_fb2.md`, `esquema_mongodb_colecoes.pdf`, `CONTEXTO.md`, `DECISOES.md` · #70, PR #74 |
