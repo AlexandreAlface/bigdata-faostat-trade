@@ -1,0 +1,258 @@
+=== F2 (#70) — Exemplos reais e verificação do esquema MongoDB (faostat_trade) ===
+Servidor MongoDB: 8.0.23 | Modo: só leitura (0 alterações)
+
+1. INVENTÁRIO DAS COLEÇÕES E OPÇÕES
+------------------------------------------------------------------------
+  trade_flows  | docs= 3,319,673 | validador=strict/error | compressor=block_compressor=zstd
+               | índices: _id_, chave_unica, declarante_flow, flow_item
+  countries    | docs=       221 | validador=strict/error | compressor=(omissão WiredTiger)
+               | índices: _id_
+  items        | docs=       572 | validador=strict/error | compressor=(omissão WiredTiger)
+               | índices: _id_
+  flags        | docs=         4 | validador=strict/error | compressor=(omissão WiredTiger)
+               | índices: _id_
+  loads        | docs=         2 | validador=strict/error | compressor=(omissão WiredTiger)
+               | índices: _id_
+  Alinhamento com modelacao\T3.5_propostas\AlexandreAlface_validadores.json: OK (chaves: ['_comentario', 'b2', 'b2_expr', 'countries', 'flags', 'items', 'loads'])
+
+2. COLEÇÕES NORMALIZADAS (REFERÊNCIA) — DOCUMENTOS REAIS
+------------------------------------------------------------------------
+2.1 countries (221 países; ex.: Portugal 174, Espanha 203, França 68):
+{
+  "_id": 174,
+  "name": "Portugal",
+  "m49": "620"
+}
+{
+  "_id": 203,
+  "name": "Spain",
+  "m49": "724"
+}
+{
+  "_id": 68,
+  "name": "France",
+  "m49": "250"
+}
+
+2.2 items (572 produtos; ex.: Azeite 261 [t], Ovinos 976 [head, t], Abelhas 1181 [number]):
+{
+  "_id": 261,
+  "name": "Olive oil",
+  "cpc": "2167",
+  "quantity_units": [
+    "t"
+  ]
+}
+{
+  "_id": 976,
+  "name": "Sheep",
+  "cpc": "02122",
+  "quantity_units": [
+    "head",
+    "t"
+  ]
+}
+{
+  "_id": 1181,
+  "name": "Bees",
+  "cpc": "02196",
+  "quantity_units": [
+    "number"
+  ]
+}
+
+2.3 flags (4 códigos de qualidade da FAO):
+  {"_id": "A", "description": "Official figure"}
+  {"_id": "E", "description": "Estimated value"}
+  {"_id": "I", "description": "Value imputed by a receiving agency"}
+  {"_id": "X", "description": "Figure from external organization"}
+
+2.4 loads (registo da carga 2 — 2024; contém arrays embutidos years_loaded[] e source_files[]):
+{
+  "_id": 2,
+  "release": {
+    "$date": "2025-12-23T00:00:00Z"
+  },
+  "release_type": "full",
+  "years_loaded": [
+    2024
+  ],
+  "started_at": {
+    "$date": "2026-12-06T20:23:56.589Z"
+  },
+  "source_files": [
+    {
+      "file": "Trade_DetailedTradeMatrix_E_All_Data_(Normalized).zip",
+      "sha256": "75b7ff8de04e7ae01f4b68150353cc0961fcbd5b0497c5f81338844345e348ec"
+    },
+    {
+      "file": "Trade_DetailedTradeMatrix_E_All_Data.zip",
+      "sha256": "edf36ebefc487862077deb44d421a784facb647cf38a5002a0f98ad9cbbdd90e"
+    },
+    {
+      "file": "dados/processados/tm_long.parquet",
+      "sha256": "3e5b2c740b5133ffdfd9acde69cf3d7bb3cef3fa8f2076732e30ce0ae00eb161"
+    },
+    {
+      "file": "dados/processados/preparado/2024/trade_flows.parquet",
+      "sha256": "1420b15448921c269da1365fd253e42a66fd1fba7f9e8b3f7738aaa570823856"
+    },
+    {
+      "file": "dados/processados/preparado/2024/countries.parquet",
+      "sha256": "8d9630a601d73aba62bb2af993bd7dc5d246b016de15770bb40c88524c01bd15"
+    },
+    {
+      "file": "dados/processados/preparado/2024/items.parquet",
+      "sha256": "fac592dd258eab11d98ff33c32f3b230a6806d4e7042d24ee0a76e022e295906"
+    },
+    {
+      "file": "dados/processados/preparado/2024/flags.parquet",
+      "sha256": "3d74386d6083bf75076b5cb4aff1484f36d3ce9d280e49581db6c516f2553fc8"
+    }
+  ],
+  "docs_before": 3264379,
+  "docs_created": 55294,
+  "docs_updated": 941016,
+  "finished_at": {
+    "$date": "2026-12-06T20:32:17.753Z"
+  },
+  "rows_read": 996310
+}
+
+3. COLEÇÃO PRINCIPAL trade_flows — DOCUMENTOS REAIS (COM SUBDOCUMENTOS EMBUTIDOS)
+------------------------------------------------------------------------
+3.1 Azeite PT (174) -> ES (203), Export (total 39 anos embutidos; mostrados 1986, 2023, 2024):
+{
+  "_id": {
+    "$oid": "6b15c1dfdf77cf1734e07c45"
+  },
+  "reporter_code": 174,
+  "partner_code": 203,
+  "item_code": 261,
+  "flow": "Export",
+  "years": [
+    {
+      "year": 1986,
+      "quantity": {
+        "t": 1135.0
+      },
+      "value_1000usd": 564,
+      "load_id": 1
+    },
+    {
+      "year": 2023,
+      "quantity": {
+        "t": 94853.63
+      },
+      "value_1000usd": 570335,
+      "load_id": 1
+    },
+    {
+      "year": 2024,
+      "quantity": {
+        "t": 128105.7
+      },
+      "value_1000usd": 819843,
+      "load_id": 2
+    }
+  ]
+}
+
+3.2 Ovinos PT (174) -> FR (68), Export (total 29 anos; mostrados 2 anos com t e head juntos):
+{
+  "_id": {
+    "$oid": "6b15c1f8df77cf1734e432e6"
+  },
+  "reporter_code": 174,
+  "partner_code": 68,
+  "item_code": 976,
+  "flow": "Export",
+  "years": [
+    {
+      "year": 2023,
+      "quantity": {
+        "t": 1323.66,
+        "head": 32238
+      },
+      "value_1000usd": 5236,
+      "load_id": 1
+    },
+    {
+      "year": 2024,
+      "quantity": {
+        "t": 100.44,
+        "head": 2540
+      },
+      "value_1000usd": 354,
+      "load_id": 2
+    }
+  ]
+}
+
+3.3 Fluxo real com flag não oficial: PT (174) Import com Italy (106), Other manufactured tobacco and manufactured tobacco substitutes; 'homogenized' or 'reconstituted' tobacco; tobacco extracts and essences (831) (total 13 anos; contraste entre ano oficial sem campo flag_* e ano com flag não-A):
+{
+  "_id": {
+    "$oid": "6b15c1ecdf77cf1734e273d6"
+  },
+  "reporter_code": 174,
+  "partner_code": 106,
+  "item_code": 831,
+  "flow": "Import",
+  "years": [
+    {
+      "year": 2021,
+      "quantity": {
+        "t": 1286.85
+      },
+      "value_1000usd": 77110,
+      "load_id": 1
+    },
+    {
+      "year": 2022,
+      "quantity": {
+        "t": 1.42
+      },
+      "value_1000usd": 81,
+      "flag_t": "I",
+      "load_id": 1
+    }
+  ]
+}
+
+3.4 Fluxo real com unidade number (Abelhas 1181): Türkiye (223) -> Qatar (179), Export (total 7 anos; mostrados 2 anos):
+{
+  "_id": {
+    "$oid": "6b15c1c2df77cf1734dc40c7"
+  },
+  "reporter_code": 223,
+  "partner_code": 179,
+  "item_code": 1181,
+  "flow": "Export",
+  "years": [
+    {
+      "year": 2023,
+      "quantity": {
+        "number": 0
+      },
+      "value_1000usd": 16,
+      "load_id": 1
+    },
+    {
+      "year": 2024,
+      "quantity": {
+        "number": 0
+      },
+      "value_1000usd": 22,
+      "load_id": 2
+    }
+  ]
+}
+
+4. VERIFICAÇÃO DE INTEGRIDADE REFERENCIAL DOS EXEMPLOS EXTRAÍDOS
+------------------------------------------------------------------------
+  Exemplo 3.1: reporter=True, partner=True, item=True, loads=[1, 2](True), flags=[](True) -> OK
+  Exemplo 3.2: reporter=True, partner=True, item=True, loads=[1, 2](True), flags=[](True) -> OK
+  Exemplo 3.3: reporter=True, partner=True, item=True, loads=[1](True), flags=['I'](True) -> OK
+  Exemplo 3.4: reporter=True, partner=True, item=True, loads=[1, 2](True), flags=[](True) -> OK
+
+Resumo final: 20 verificações referenciais + 6 verificações estruturais | falhas = 0

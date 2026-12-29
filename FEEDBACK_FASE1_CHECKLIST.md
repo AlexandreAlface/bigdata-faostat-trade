@@ -15,7 +15,7 @@ Documento de trabalho partilhado entre **mppc-dev** e **AlexandreAlface** para a
 | # | Ponto do feedback | Alvo principal | Responsável | Issue / Branch | Estado |
 |---|---|---|---|---|---|
 | **F1** | Arquitetura Big Data segundo os modelos da aula (Lambda, Kappa, ...) | Cap. 2 (§2.6, Fig. 1) / Relatório Fase 2 + `DECISOES.md` | `mppc-dev` | #69 · `f2-f1-arquitetura-mppc-dev` | 🟡 Em curso *(falta leitura humana `A13–A17` + revisão PR)* |
-| **F2** | Estrutura/esquema do MongoDB (coleções, exemplos JSON, normalizado vs. *embedded*) | Cap. 4 (§4.2) / Relatório Fase 2 + `modelacao/esquema_final.md` | *a definir* | #70 | 🔴 Por iniciar |
+| **F2** | Estrutura/esquema do MongoDB (coleções, exemplos JSON, normalizado vs. *embedded*) | Cap. 4 (§4.2) / Relatório Fase 2 + `modelacao/esquema_final.md` | `mppc-dev` | #70 · `f2-f2-esquema-mongodb-mppc-dev` | 🟡 Em curso *(falta revisão PR + integração Fase 2)* |
 | **F3** | Relação entre os índices e a *shard key* (`trade_flows` e `mirror_flows`) | Cap. 4 (§4.3) + Cap. 5 (§5.3) / Relatório Fase 2 + testes cluster | *a definir* | #71 | 🔴 Por iniciar |
 | **F4** | Sincronização de registos (`DECISOES.md`, `REFERENCIAS.md`, `ia/REGISTO_USO_IA.md`) | Repositório + revisão cruzada | Ambos | *—* | 🟡 Em curso |
 
@@ -62,19 +62,19 @@ Documento de trabalho partilhado entre **mppc-dev** e **AlexandreAlface** para a
 - **O que faltou:** um exemplo completo e legível da estrutura de **todas as coleções**, um **esquema visual das relações entre coleções**, e uma distinção explícita do que está **embutido (*embedded*)** versus **normalizado (*referenced*)**, com a respetiva justificação.
 
 ### Checklist F2
-- [ ] **F2.1 — Extrair exemplos JSON reais e completos da base `faostat_trade`** (via script em `analises/` ou consulta verificada em `resultados/`, cumprindo a Regra 5 — zero dados fabricados) para todas as coleções:
-  - [ ] `trade_flows` — um exemplo representativo que ilustre subdocumento em `years[]`, `quantity` (`t` e nota/exemplo de `head`/`number`), `flag_*` não oficial (ex.: `E` ou `I`), `load_id` e a presença opcional de `removed_in_load_id` (caso simulado de *soft delete*).
-  - [ ] `countries` (ex.: Portugal, `_id: 174`, `name`, `m49`).
-  - [ ] `items` (ex.: azeite ou ovinos, `_id`, `name`, `cpc`, `quantity_units`).
-  - [ ] `flags` (ex.: `_id: "I"`, `description`).
-  - [ ] `loads` (ex.: `_id: 2`, `release`, `release_type`, `years_loaded`, `started_at`, `finished_at`, `source_files[]`, contadores).
-  - [ ] `mirror_flows` (coleção derivada C da Fase 2 — definir/confirmar o esquema JSON exato na tarefa T3.10 / Issue #22).
-- [ ] **F2.2 — Criar uma tabela-resumo explícita «Normalizado (*Referenced*) vs. Embutido (*Embedded*)»**:
-  - [ ] **Embutido (*embedded*):** `trade_flows.years[]` (1–39 entradas, relação *1-to-few* limitada, máx. 4.344 B ≪ 16 MiB), `years.quantity` (objeto com unidades separadas), `years.flag_*` (opcional, ausente = `"A"`), e `loads.source_files[]` / `loads.years_loaded[]` — com justificação pelo padrão de acesso.
-  - [ ] **Normalizado (*referenced*):** `countries` (221), `items` (572), `flags` (4), `loads` (registo de cargas) e `mirror_flows` (coleção derivada) — explicando as chaves de ligação (`reporter_code`/`partner_code` → `countries._id`, `item_code` → `items._id`, `years.load_id`/`removed_in_load_id` → `loads._id`, `years.flag_*` → `flags._id`) e o ganho medido (evitar 2.467 MiB de nomes repetidos, atualização única de `loads.finished_at`, integridade verificada no carregador).
-- [ ] **F2.3 — Criar um diagrama visual do esquema de dados do MongoDB** (ex.: figura vetorial em PDF/TikZ/Python como `figuras/gerar_fig_cap5.py`) mostrando todas as coleções, os campos principais, o que está *embedded* (caixas aninhadas) e as setas de referência entre coleções normalizadas, com cardinalidades (`1:N`, `N:1`, `1..39`).
-- [ ] **F2.4 — Conferir alinhamento total** entre os exemplos JSON, o diagrama, `modelacao/esquema_final.md` e os validadores `$jsonSchema` reais em `modelacao/T3.5_propostas/AlexandreAlface_validadores.json` / `analises/23_carregar.py`.
-- [ ] **F2.5 — Integrar no relatório (e na apresentação da Fase 2)** e submeter a revisão cruzada pelo colega.
+- [x] **F2.1 — Extrair exemplos JSON reais e completos da base `faostat_trade`** *(mppc-dev, 2026-12-29 — `analises/36_exemplos_esquema.py` → `resultados/36_exemplos_esquema.txt`, `26/26` verificações OK, 0 dados fabricados)*:
+  - [x] `trade_flows` — exemplos reais cobrindo `years[]` (`1..39`), `quantity` com `t` + `head` juntos (Ovinos PT→FR), unidade `number` + zero explícito (Abelhas TR→QA), flag não oficial (`flag_t: "I"`, PT←IT), `load_id` `1` e `2`, e nota de `removed_in_load_id` (caso simulado D2).
+  - [x] `countries` (Portugal `_id: 174`, Espanha `203`, França `68`).
+  - [x] `items` (Azeite `261` `["t"]`, Ovinos `976` `["head", "t"]` CPC `"02122"`, Abelhas `1181` `["number"]`).
+  - [x] `flags` (`A`, `E`, `I`, `X`).
+  - [x] `loads` (`_id: 2`, com arrays embutidos `years_loaded[]` e `source_files[]` com `sha256`).
+  - [x] `mirror_flows` (coleção derivada C da Fase 2 — esquema alvo alinhado com `D11`/`D15` proposto em **D18**, por implementar e confirmar com `AlexandreAlface` na T3.10 `#22`).
+- [x] **F2.2 — Criar uma tabela-resumo explícita «Normalizado (*Referenced*) vs. Embutido (*Embedded*)»** *(mppc-dev, 2026-12-29 — em `relatorio/06_esquema_mongodb_f2.md` e `D18`)*:
+  - [x] **Embutido (*embedded*):** `trade_flows.years[]`, `years.quantity`, `years.flag_*` (código opcional), `items.quantity_units[]`, `loads.source_files[]`/`years_loaded[]` e `mirror_flows.by_exporter`/`by_importer`.
+  - [x] **Normalizado (*referenced*):** `countries` (221), `items` (572), `flags` (4) e `loads` (ligações por código, poupança de `2.467 MiB`, `< 0,2 MiB` no total, atualização única de `loads.finished_at`).
+- [x] **F2.3 — Criar um diagrama visual do esquema de dados do MongoDB** *(mppc-dev, 2026-12-29 — `relatorio/latex/figuras/gerar_fig_esquema_mongodb.py` → `esquema_mongodb_colecoes.pdf`, verificado visualmente)*.
+- [x] **F2.4 — Conferir alinhamento total** entre os exemplos JSON, o diagrama, `modelacao/esquema_final.md` e os validadores `$jsonSchema` reais *(verificado automaticamente pelo script `36`: `5/5` coleções `strict`/`error`, `zstd` na `trade_flows`, `20/20` chaves referenciais OK)*.
+- [ ] **F2.5 — Integrar no relatório (e na apresentação da Fase 2) e submeter a revisão cruzada pelo colega** — *rascunho completo em `relatorio/06_esquema_mongodb_f2.md` (`mppc-dev`, 2026-12-29); **falta revisão de `AlexandreAlface` (incluindo confirmação do esquema alvo de `mirror_flows` para `#22`) e integração no LaTeX da Fase 2***.
 
 ---
 
@@ -133,3 +133,4 @@ Documento de trabalho partilhado entre **mppc-dev** e **AlexandreAlface** para a
 |---|---|---|---|---|
 | 2026-12-29 | mppc-dev | Criação da checklist + F4 (Issues) | Diagnóstico dos 3 pontos do feedback da docente face à `main` (`9053277`), criação de `FEEDBACK_FASE1_CHECKLIST.md` e abertura das Issues #69 (F1, atribuída a `mppc-dev`), #70 (F2) e #71 (F3) | `FEEDBACK_FASE1_CHECKLIST.md` · #69, #70, #71 |
 | 2026-12-29 | mppc-dev | F1.1, F1.2 (URLs), F1.3, F1.4, F1.5 (rascunho) | Inventário dos slides da UC, **D17** em `DECISOES.md` (Lambda simplificada *Cold Path* + *Change Feed* na Fase 2; Kappa/IoT rejeitadas), fontes `A13–A17` (`a ler`), diagrama vetorial `arquitetura_lambda_changefeed.pdf` e rascunho `relatorio/05_enquadramento_arquitetura_f1.md` | `DECISOES.md`, `REFERENCIAS.md`, `relatorio/05_enquadramento_arquitetura_f1.md`, `arquitetura_lambda_changefeed.pdf` · #69 |
+| 2026-12-29 | mppc-dev | F2.1–F2.4, F2.5 (rascunho) | Extração real das 5 coleções (`analises/36_exemplos_esquema.py` → `resultados/36_exemplos_esquema.txt`, `26/26` OK), **D18** em `DECISOES.md`, tabela *Embedded* vs. *Normalizado*, diagrama vetorial `esquema_mongodb_colecoes.pdf` e rascunho `relatorio/06_esquema_mongodb_f2.md` | `analises/36_exemplos_esquema.py`, `resultados/36_exemplos_esquema.txt`, `relatorio/06_esquema_mongodb_f2.md`, `esquema_mongodb_colecoes.pdf` · #70 |
