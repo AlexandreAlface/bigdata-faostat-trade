@@ -1,23 +1,38 @@
-=== F2 (#70) — Exemplos reais e verificação do esquema MongoDB (faostat_trade) ===
+=== FB2 (#70) — Exemplos reais e verificação completa do esquema MongoDB (faostat_trade) ===
 Servidor MongoDB: 8.0.23 | Modo: só leitura (0 alterações)
 
-1. INVENTÁRIO DAS COLEÇÕES E OPÇÕES
-------------------------------------------------------------------------
-  trade_flows  | docs= 3,319,673 | validador=strict/error | compressor=block_compressor=zstd
+1. INVENTÁRIO DAS COLEÇÕES, VALIDADORES ($jsonSchema) E COMPRESSOR
+------------------------------------------------------------------------------
+  trade_flows  | docs= 3,319,673 | validador=strict/error | igual ao JSON=True | comp=block_compressor=zstd (zstd OK: True)
                | índices: _id_, chave_unica, declarante_flow, flow_item
-  countries    | docs=       221 | validador=strict/error | compressor=(omissão WiredTiger)
+  countries    | docs=       221 | validador=strict/error | igual ao JSON=True | comp=(omissão WiredTiger)
                | índices: _id_
-  items        | docs=       572 | validador=strict/error | compressor=(omissão WiredTiger)
+  items        | docs=       572 | validador=strict/error | igual ao JSON=True | comp=(omissão WiredTiger)
                | índices: _id_
-  flags        | docs=         4 | validador=strict/error | compressor=(omissão WiredTiger)
+  flags        | docs=         4 | validador=strict/error | igual ao JSON=True | comp=(omissão WiredTiger)
                | índices: _id_
-  loads        | docs=         2 | validador=strict/error | compressor=(omissão WiredTiger)
+  loads        | docs=         2 | validador=strict/error | igual ao JSON=True | comp=(omissão WiredTiger)
                | índices: _id_
-  Alinhamento com modelacao\T3.5_propostas\AlexandreAlface_validadores.json: OK (chaves: ['_comentario', 'b2', 'b2_expr', 'countries', 'flags', 'items', 'loads'])
+  Tamanho em disco das 4 coleções de referência (dados + índices): 0.21 MiB (dados 0.11 + índices 0.10 MiB)
 
-2. COLEÇÕES NORMALIZADAS (REFERÊNCIA) — DOCUMENTOS REAIS
-------------------------------------------------------------------------
-2.1 countries (221 países; ex.: Portugal 174, Espanha 203, França 68):
+2. VERIFICAÇÃO DE INTEGRIDADE REFERENCIAL NA BASE INTEIRA (trade_flows COMPLETA)
+------------------------------------------------------------------------------
+  reporter_code -> countries._id           | distintos= 195 | órfãos=0 -> OK
+  partner_code -> countries._id            | distintos= 220 | órfãos=0 -> OK
+  item_code -> items._id                   | distintos= 558 | órfãos=0 -> OK
+  years.load_id -> loads._id               | distintos=   2 | órfãos=0 -> OK
+  years.removed_in_load_id -> loads._id    | distintos=   0 | órfãos=0 -> OK
+  years.flag_* -> flags._id                | distintos=   3 | órfãos=0 -> OK
+  Valores encontrados: loads=[1, 2], removed_in_load_id=[], flags=['E', 'I', 'X']
+
+3. MEDIÇÕES NO PARQUET (DuckDB, 4 GB RAM): NOMES EM trade_flows E AUTO-COMÉRCIO EM mirror_flows
+------------------------------------------------------------------------------
+  Nomes repetidos nos 3,319,673 documentos de trade_flows (só texto UTF-8): 151.4 MiB (6.7% dos 2.249,8 MiB de BSON; vs 2.467 MiB nas 52,4 M linhas do CSV)
+  mirror_flows (fluxos bilaterais anuais): sem auto-comércio = 18,740,781 | auto-comércio (exporter=importer) = 30,365 | total com auto-comércio = 18,771,146
+
+4. COLEÇÕES NORMALIZADAS (REFERÊNCIA) — DOCUMENTOS REAIS (CHAVES FIXAS)
+------------------------------------------------------------------------------
+4.1 countries (221 países; ex.: Portugal 174, Espanha 203, França 68):
 {
   "_id": 174,
   "name": "Portugal",
@@ -34,7 +49,7 @@ Servidor MongoDB: 8.0.23 | Modo: só leitura (0 alterações)
   "m49": "250"
 }
 
-2.2 items (572 produtos; ex.: Azeite 261 [t], Ovinos 976 [head, t], Abelhas 1181 [number]):
+4.2 items (572 produtos; ex.: Azeite 261 [t], Ovinos 976 [head, t], Abelhas 1181 [number]):
 {
   "_id": 261,
   "name": "Olive oil",
@@ -61,13 +76,13 @@ Servidor MongoDB: 8.0.23 | Modo: só leitura (0 alterações)
   ]
 }
 
-2.3 flags (4 códigos de qualidade da FAO):
+4.3 flags (4 códigos de qualidade da FAO):
   {"_id": "A", "description": "Official figure"}
   {"_id": "E", "description": "Estimated value"}
   {"_id": "I", "description": "Value imputed by a receiving agency"}
   {"_id": "X", "description": "Figure from external organization"}
 
-2.4 loads (registo da carga 2 — 2024; contém arrays embutidos years_loaded[] e source_files[]):
+4.4 loads (registo da carga 2 — 2024; arrays embutidos years_loaded[] e source_files[]):
 {
   "_id": 2,
   "release": {
@@ -119,9 +134,9 @@ Servidor MongoDB: 8.0.23 | Modo: só leitura (0 alterações)
   "rows_read": 996310
 }
 
-3. COLEÇÃO PRINCIPAL trade_flows — DOCUMENTOS REAIS (COM SUBDOCUMENTOS EMBUTIDOS)
-------------------------------------------------------------------------
-3.1 Azeite PT (174) -> ES (203), Export (total 39 anos embutidos; mostrados 1986, 2023, 2024):
+5. COLEÇÃO PRINCIPAL trade_flows — DOCUMENTOS REAIS DETERMINÍSTICOS (CHAVES FIXAS)
+------------------------------------------------------------------------------
+5.1 Azeite PT (174) -> ES (203), Export (total 39 anos; mostrados 1986, 2023, 2024):
 {
   "_id": {
     "$oid": "6b15c1dfdf77cf1734e07c45"
@@ -158,7 +173,7 @@ Servidor MongoDB: 8.0.23 | Modo: só leitura (0 alterações)
   ]
 }
 
-3.2 Ovinos PT (174) -> FR (68), Export (total 29 anos; mostrados 2 anos com t e head juntos):
+5.2 Ovinos PT (174) -> FR (68), Export (total 29 anos; mostrados 2 anos com t e head juntos):
 {
   "_id": {
     "$oid": "6b15c1f8df77cf1734e432e6"
@@ -189,7 +204,7 @@ Servidor MongoDB: 8.0.23 | Modo: só leitura (0 alterações)
   ]
 }
 
-3.3 Fluxo real com flag não oficial: PT (174) Import com Italy (106), Other manufactured tobacco and manufactured tobacco substitutes; 'homogenized' or 'reconstituted' tobacco; tobacco extracts and essences (831) (total 13 anos; contraste entre ano oficial sem campo flag_* e ano com flag não-A):
+5.3 Fluxo fixo com flag não oficial: PT (174) Import de Itália (106), item 831 (total 13 anos; 2021 oficial vs 2022 flag_t='I'):
 {
   "_id": {
     "$oid": "6b15c1ecdf77cf1734e273d6"
@@ -219,7 +234,7 @@ Servidor MongoDB: 8.0.23 | Modo: só leitura (0 alterações)
   ]
 }
 
-3.4 Fluxo real com unidade number (Abelhas 1181): Türkiye (223) -> Qatar (179), Export (total 7 anos; mostrados 2 anos):
+5.4 Fluxo fixo com unidade number (Abelhas 1181): Türkiye (223) -> Qatar (179), Export (total 7 anos; 2023-2024 com zero explícito):
 {
   "_id": {
     "$oid": "6b15c1c2df77cf1734dc40c7"
@@ -248,11 +263,4 @@ Servidor MongoDB: 8.0.23 | Modo: só leitura (0 alterações)
   ]
 }
 
-4. VERIFICAÇÃO DE INTEGRIDADE REFERENCIAL DOS EXEMPLOS EXTRAÍDOS
-------------------------------------------------------------------------
-  Exemplo 3.1: reporter=True, partner=True, item=True, loads=[1, 2](True), flags=[](True) -> OK
-  Exemplo 3.2: reporter=True, partner=True, item=True, loads=[1, 2](True), flags=[](True) -> OK
-  Exemplo 3.3: reporter=True, partner=True, item=True, loads=[1](True), flags=['I'](True) -> OK
-  Exemplo 3.4: reporter=True, partner=True, item=True, loads=[1, 2](True), flags=[](True) -> OK
-
-Resumo final: 20 verificações referenciais + 6 verificações estruturais | falhas = 0
+Resumo final: 23 verificações executadas (validadores exatos, zstd, 0 órfãos na base inteira, DuckDB Parquet, 4 exemplos fixos) | falhas = 0

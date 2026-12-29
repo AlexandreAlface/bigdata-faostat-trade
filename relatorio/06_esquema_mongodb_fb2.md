@@ -1,14 +1,14 @@
-# Estrutura e Esquema Documental do MongoDB (`faostat_trade`) — Normalizado vs. *Embedded* (F2, #70)
+# Estrutura e Esquema Documental do MongoDB (`faostat_trade`) — Normalizado vs. *Embedded* (FB2, #70)
 
-*Rascunho de secção para integração no relatório da Fase 2 (e revisão cruzada de `AlexandreAlface`), em resposta direta ao 2.º comentário do feedback da docente da Fase 1: «Apresentar um exemplo da estrutura/esquema do MongoDB usado, permitindo compreender as coleções, os documentos e quais são normalizados ou embedded».*
+*Rascunho de secção para integração no relatório da Fase 2 (revisto e confirmado por `AlexandreAlface` no PR #74), em resposta direta ao 2.º comentário do feedback da docente da Fase 1: «Apresentar um exemplo da estrutura/esquema do MongoDB usado, permitindo compreender as coleções, os documentos e quais são normalizados ou embedded».*
 
-*Fontes e evidências:* esquema técnico `modelacao/esquema_final.md`, validadores `modelacao/T3.5_propostas/AlexandreAlface_validadores.json`, extração só de leitura e verificação referencial `analises/36_exemplos_esquema.py` → `resultados/36_exemplos_esquema.txt` (`26/26` verificações OK, `0` falhas), decisões `D5`, `D7`, `D8`, `D11` e `D15` em `DECISOES.md`. *Diagrama vetorial:* `relatorio/latex/figuras/esquema_mongodb_colecoes.pdf` (`gerar_fig_esquema_mongodb.py`).
+*Fontes e evidências:* esquema técnico `modelacao/esquema_final.md`, validadores `modelacao/T3.5_propostas/AlexandreAlface_validadores.json`, extração só de leitura e verificação integral `analises/36_exemplos_esquema.py` → `resultados/36_exemplos_esquema.txt` (`23/23` verificações OK, `0` falhas — validadores das 5 coleções idênticos ao JSON, `zstd` verificado, `0` códigos órfãos em toda a `trade_flows`, medições DuckDB no Parquet e 4 documentos determinísticos), decisões `D5`, `D7`, `D8`, `D11`, `D15` e `D18` em `DECISOES.md`. *Diagrama vetorial:* `relatorio/latex/figuras/esquema_mongodb_colecoes.pdf` (`gerar_fig_esquema_mongodb.py`, dimensionado a `15 cm`).
 
 ---
 
 ## 1. Visão geral das coleções da base `faostat_trade`
 
-A base de dados `faostat_trade` (MongoDB 8.0) combina deliberadamente **modelação embutida (*embedded*)** — para os dados acedidos sempre em conjunto numa relação *1-para-poucos* limitada — com **modelação normalizada (*referenced*)** — para tabelas de referência pequenas e metadados de carga, evitando repetir `2.467 MiB` de texto (script `11`). Todas as cinco coleções em produção aplicam validação estrita na escrita (`$jsonSchema`, `validationLevel: "strict"`, `validationAction: "error"`). Na Fase 2 (Issue `#22`), junta-se a coleção derivada `mirror_flows` (*soft state*).
+A base de dados `faostat_trade` (MongoDB 8.0) combina deliberadamente **modelação embutida (*embedded*)** — para os dados acedidos sempre em conjunto numa relação *1-para-poucos* limitada — com **modelação normalizada (*referenced*)** — para tabelas de referência pequenas e metadados de carga, evitando repetir `151,4 MiB` de texto de nomes nos `3.319.673` documentos de `trade_flows` (`6,7%` dos `2.249,8 MiB` de BSON — script `36`; nas `52,4 M` linhas do CSV esses nomes repetidos ocupavam `2.467 MiB`, script `11`). Separar os nomes ocupa apenas `~15 KB` em texto (script `11`) — `0,21 MiB` em disco com índices para o conjunto das quatro coleções de referência (script `36`) — e estes só se juntam na apresentação final via `$lookup` (D8). Todas as cinco coleções em produção aplicam validação estrita na escrita (`$jsonSchema`, `validationLevel: "strict"`, `validationAction: "error"`). Na Fase 2 (Issue `#22`), junta-se a coleção derivada `mirror_flows` (*soft state*).
 
 O diagrama `esquema_mongodb_colecoes.pdf` sintetiza todas as coleções, os subdocumentos aninhados (*embedded*) e as referências normalizadas com respetivas cardinalidades.
 
@@ -66,7 +66,7 @@ Cada documento representa um fluxo único `(partner_code, flow, reporter_code, i
 
 *(Nota de esquema: para abelhas — `item_code: 1181`, ex. Türkiye `223` → Qatar `179` — o objeto `quantity` guarda `{"number": 0}`, distinguindo zero explícito de ausência `{}`; e quando um release futuro deixar de trazer um ano, essa entrada recebe o campo opcional `"removed_in_load_id": <int>` sem ser apagada, demonstrado por simulação no caso CRUD `D2`, script `27`.)*
 
-### 2.2 Coleções normalizadas (*referenced*) — `< 0,2 MiB` no conjunto
+### 2.2 Coleções normalizadas (*referenced*) — cerca de `0,2 MiB` no conjunto (`0,21 MiB` com índices)
 
 **`countries` (`221` documentos — `195` declarantes, `220` parceiros; `_id` = código FAO):**
 ```json
@@ -111,9 +111,9 @@ Cada documento representa um fluxo único `(partner_code, flow, reporter_code, i
 ```
 *(No documento real existem 7 entradas em `source_files[]` — os 2 zips da FAO, o Parquet base e os 4 Parquet intermédios — gravados na íntegra em `resultados/36_exemplos_esquema.txt`.)*
 
-### 2.3 Coleção derivada prevista para a Fase 2: `mirror_flows` (`18.740.781` documentos, *soft state*, Issue `#22`)
+### 2.3 Coleção derivada prevista para a Fase 2: `mirror_flows` (`18.740.781` documentos sem auto-comércio, *soft state*, Issue `#22`)
 
-*(Esquema alvo proposto para a Fase 2, alinhado com `D11` e `D15` — nomes em inglês, só códigos referenciados e unidades separadas; por implementar via `$merge` / *Change Streams* e confirmar com `AlexandreAlface` na T3.10 `#22`.)*
+*(Esquema alvo para a Fase 2, alinhado com `D11` e `D15` — nomes em inglês, só códigos referenciados e unidades separadas — confirmado pelo grupo na revisão do PR #74 para implementação via `$merge` / *Change Streams* na T3.10 `#22`.)*
 
 ```json
 {
@@ -126,7 +126,7 @@ Cada documento representa um fluxo único `(partner_code, flow, reporter_code, i
   "by_importer": { "quantity": { "t": 6591.28 },  "value_1000usd": 18967, "load_id": 1 }
 }
 ```
-*(Os valores de 2023 para o vinho Portugal `174` → Espanha `203` são reais do dataset — ver `modelacao/padroes_de_acesso.md` — apresentados aqui com a convenção de campos da `D11`/`D15`. Quando apenas um país declara — `59,8%` dos fluxos bilaterais, script `12` — o subdocumento em falta é omitido.)*
+*(Os valores de 2023 para o vinho Portugal `174` → Espanha `203` são reais do dataset — ver `modelacao/padroes_de_acesso.md` — apresentados aqui com a convenção de campos da `D11`/`D15`. Quando apenas um país declara — `59,8%` dos fluxos bilaterais, script `12` — o subdocumento em falta é omitido. **Nota sobre auto-comércio:** o total de `18.740.781` documentos exclui `30.365` registos em que `exporter_code == importer_code` — medido no script `36`, coerente com o script `12` — porque `mirror_flows` compara declarações de dois países distintos e no auto-comércio existe apenas um país; se o `$merge` da T3.10 `#22` não filtrar `reporter_code != partner_code`, o total será `18.771.146` documentos.)*
 
 ---
 
@@ -140,9 +140,9 @@ Cada documento representa um fluxo único `(partner_code, flow, reporter_code, i
 | `items.quantity_units[]` | **Embedded** | Array de strings em `items` | `0..2` por produto | Lista curta e fixa das unidades de cada produto, usada diretamente na P2. |
 | `loads.years_loaded[]` e `loads.source_files[]` | **Embedded** | Arrays dentro de `loads` | `1..39` anos; `7` ficheiros | Metadados de auditoria exclusivos daquela carga (`sha256`), sempre lidos em conjunto com o registo da carga. |
 | `mirror_flows.by_exporter` / `by_importer` *(Fase 2)* | **Embedded** | Subobjetos opcionais em `mirror_flows` | `0..1` cada | Junta os dois lados do mesmo fluxo (FOB vs. CIF) num único documento para comparação direta sem auto-*join*. |
-| `countries` (`221`) | **Normalizada (*Referenced*)** | Coleção própria ← `reporter_code`, `partner_code` (e `exporter_code`/`importer_code`) | `N:1` (2 referências) | Evita repetir nomes de países (`2.467 MiB` com produtos nas `52,4 M` linhas, script `11`) e centraliza códigos M49 com zeros à esquerda (`25` países). |
+| `countries` (`221`) | **Normalizada (*Referenced*)** | Coleção própria ← `reporter_code`, `partner_code` (e `exporter_code`/`importer_code`) | `N:1` (2 referências) | Evita repetir nomes de países e produtos em `trade_flows` (`151,4 MiB` de texto nos `3,32 M` documentos, `6,7%` do BSON — script `36`; `2.467 MiB` nas `52,4 M` linhas do CSV, script `11`), ocupando `~15 KB` em texto (`0,21 MiB` com índices para as 4 coleções de referência), e centraliza códigos M49 com zeros à esquerda (`25` países). |
 | `items` (`572`) | **Normalizada (*Referenced*)** | Coleção própria ← `item_code` | `N:1` | Evita duplicação de descrições longas de produtos e centraliza códigos hierárquicos CPC (ex.: prefixo `011` para cereais na P1). |
 | `flags` (`4`) | **Normalizada (*Referenced*)** | Coleção própria ← `flag_*` | `N:1` | Tabela de domínio com apenas 4 descrições oficiais da FAO; juntada via `$lookup` apenas na apresentação final. |
-| `loads` (`2` atual) | **Normalizada (*Referenced*)** | Coleção própria ← `years.load_id`, `years.removed_in_load_id` | `N:1` | Evita copiar `release`, datas e `7` hashes `sha256` para `996.310` documentos em cada carga (poupando `~602 MiB` de BSON face a repetir datas por ano — script `16`) e permite marcar `finished_at` atomicamente num único documento. |
+| `loads` (`2` atual) | **Normalizada (*Referenced*)** | Coleção própria ← `years.load_id`, `years.removed_in_load_id` | `N:1` | Evita copiar `release`, datas e `7` hashes `sha256` para os documentos escritos em cada carga (`3.264.379` na carga inicial `1986–2023` e `996.310` na carga anual de `2024`, poupando `~602 MiB` de BSON face a repetir datas por ano — script `16`) e permite marcar `finished_at` atomicamente num único documento. |
 
-**Garantia de integridade sem chaves estrangeiras nativas:** como o MongoDB não impõe `FOREIGN KEY` entre coleções normalizadas, a integridade é assegurada em duas camadas — na escrita pelo validador `$jsonSchema` (`strict`/`error`, `0` recusas reais, `27/27` testes de erro bloqueados) e no fecho de cada carga pelas verificações pós-carga do script `23` (`0` códigos órfãos em `countries`, `items`, `flags` e `loads`, confirmado novamente pelo script `36`).
+**Garantia de integridade sem chaves estrangeiras nativas:** como o MongoDB não impõe `FOREIGN KEY` entre coleções normalizadas, a integridade é assegurada em duas camadas — na escrita pelo validador `$jsonSchema` (`strict`/`error`, `0` recusas reais e `27 de 27` testes com o resultado esperado no script `17`: `21` recusados e `6` aceites) e no fecho de cada carga pelas verificações pós-carga do script `23` (`0` códigos órfãos em `countries`, `items`, `flags` e `loads`, confirmado novamente sobre a coleção `trade_flows` inteira pelo script `36`: `195` declarantes, `220` parceiros, `558` produtos, cargas `1` e `2` e flags `E`, `I` e `X`).

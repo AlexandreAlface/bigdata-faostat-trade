@@ -1,22 +1,28 @@
-"""F3 (#71) — Auditoria formal da relação entre índices e shard key (só de leitura).
+"""FB3 (#71) — Auditoria formal da relação entre índices e shard key (só de leitura).
 
 Verifica diretamente sobre a base `faostat_trade` (sem alterar nada) e sobre os ficheiros
 de código (`b2_operacoes.py`, `23_carregar.py`, `27_crud.py`) todas as regras do MongoDB 8.0
 relativas à relação entre índices e shard key:
-  1. Inventário real dos 4 índices de `trade_flows` (campos, tamanhos, flags unique/sparse/partial/hashed).
+  1. Inventário real dos 4 índices de `trade_flows` e validação contra os tipos proibidos
+     em MongoDB 8.0 Limits [A19]: descendente, parcial, geoespacial, multikey, texto e wildcard
+     (sem incluir sparse, que não consta da lista oficial de limites).
   2. Verificação de prefixo da shard key `{partner_code: 1, flow: 1, reporter_code: 1}` sobre
      `chave_unica`, ausência de conflitos de unicidade e prova empírica de que a shard key de
      3 campos não é única por si só (porquê NÃO passar `unique: true` ao `sh.shardCollection`).
-  3. Classificação de encaminhamento (`targeted` vs `scatter-gather` com `IXSCAN` local)
-     para os 4 índices e para as consultas C1–C9 / R1–R4.
-  4. Verificação da compatibilidade das operações de escrita (`op_f1`, CRUD Parte B, `marcar_removidos`).
-  5. Verificação da especificação de índices ↔ shard key da coleção derivada `mirror_flows` (Fase 2, #22).
+  3. Classificação prevista de encaminhamento (`Dedução:` `targeted` vs `scatter-gather` com
+     `IXSCAN` local) para os 4 índices e consultas C1–C9 / R1–R4 (por medir em FB3.5 no cluster).
+  4. Auditoria estática (AST + texto) das operações de escrita em `23_carregar.py`,
+     `b2_operacoes.py` e `27_crud.py`.
+  5. Verificação da relação índices <-> shard key <-> `$merge` [A18] na coleção derivada
+     `mirror_flows` (Fase 2, #22): `chave_unica_mirror` tem de existir antes do primeiro `$merge`,
+     com `on` exato contendo a shard key inteira.
 
 Uso:  .venv/Scripts/python.exe analises/37_auditoria_indices_shardkey.py
 """
 from __future__ import annotations
 
 import argparse
+import ast
 import os
 import re
 import sys
@@ -33,6 +39,21 @@ if hasattr(sys.stdout, "reconfigure"):
 SHARD_KEY_TF = [("partner_code", 1), ("flow", 1), ("reporter_code", 1)]
 SHARD_KEY_MF = [("exporter_code", 1), ("importer_code", 1)]
 UNIQUE_IDX_MF = [("exporter_code", 1), ("importer_code", 1), ("item_code", 1), ("year", 1)]
+MERGE_ON_MF = ["exporter_code", "importer_code", "item_code", "year"]
+
+WRITE_METHODS = {
+    "insert_one",
+    "insert_many",
+    "update_one",
+    "update_many",
+    "replace_one",
+    "delete_one",
+    "delete_many",
+    "bulk_write",
+    "find_one_and_update",
+    "find_one_and_replace",
+    "find_one_and_delete",
+}
 
 
 def is_prefix(prefix: list[tuple[str, int]], full: list[tuple[str, int]]) -> bool:
@@ -40,11 +61,12 @@ def is_prefix(prefix: list[tuple[str, int]], full: list[tuple[str, int]]) -> boo
 
 
 def routing_for_filter(filter_fields: set[str], shard_key: list[tuple[str, int]]) -> str:
-    """No MongoDB (ranged sharding), uma consulta é targeted se incluir pelo menos o 1.º campo
-    (prefixo) da shard key por igualdade/intervalo; caso contrário faz scatter-gather."""
+    """Dedução a partir das regras de ranged sharding [A8]/[A9]: uma consulta é targeted se
+    incluir pelo menos o 1.º campo (prefixo) da shard key; caso contrário faz scatter-gather.
+    (Por validar experimentalmente via explain no mongos em FB3.5.)"""
     sk_names = [k for k, _ in shard_key]
     if all(k in filter_fields for k in sk_names):
-        return "targeted (shard key completa -> 1 shard)"
+        return "Dedução: targeted (shard key completa -> 1 shard)"
     if sk_names[0] in filter_fields:
         matched = []
         for k in sk_names:
@@ -52,12 +74,44 @@ def routing_for_filter(filter_fields: set[str], shard_key: list[tuple[str, int]]
                 matched.append(k)
             else:
                 break
-        return f"targeted (prefixo {'+'.join(matched)} -> subconjunto de shards)"
-    return "scatter-gather (todos os shards em paralelo)"
+        return f"Dedução: targeted (prefixo {'+'.join(matched)} -> subconjunto de shards)"
+    return "Dedução: scatter-gather (todos os shards em paralelo)"
+
+
+def auditar_escritas_23(path: Path) -> tuple[list[tuple[int, str, str]], bool]:
+    """Percorre a AST de analises/23_carregar.py e devolve todas as chamadas de escrita
+    sobre a coleção `tf` (trade_flows) + confirmação de chamada a `marcar_removidos(tf, ...)`."""
+    src = path.read_text(encoding="utf-8")
+    tree = ast.parse(src, filename=str(path))
+    linhas_src = src.splitlines()
+    escritas_tf: list[tuple[int, str, str]] = []
+    chama_marcar = False
+
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Call):
+            if (
+                isinstance(node.func, ast.Attribute)
+                and isinstance(node.func.value, ast.Name)
+                and node.func.value.id == "tf"
+                and node.func.attr in WRITE_METHODS
+            ):
+                snippet = linhas_src[node.lineno - 1].strip()
+                escritas_tf.append((node.lineno, node.func.attr, snippet))
+            elif (
+                isinstance(node.func, ast.Name)
+                and node.func.id == "marcar_removidos"
+                and node.args
+                and isinstance(node.args[0], ast.Name)
+                and node.args[0].id == "tf"
+            ):
+                chama_marcar = True
+
+    escritas_tf.sort(key=lambda x: x[0])
+    return escritas_tf, chama_marcar
 
 
 def main() -> int:
-    ap = argparse.ArgumentParser(description="Audita relação entre índices e shard key (F3, #71).")
+    ap = argparse.ArgumentParser(description="Audita relação entre índices e shard key (FB3, #71).")
     ap.add_argument("--uri", default=os.environ.get("MONGO_URI", "mongodb://127.0.0.1:27017"))
     ap.add_argument("--db", default="faostat_trade")
     ap.add_argument("--out", default=str(OUT_DEFAULT))
@@ -73,44 +127,18 @@ def main() -> int:
 
     falhas = 0
     ver = client.admin.command("buildInfo")["version"]
-    out(f"=== F3 (#71) — Auditoria formal: Índices vs. Shard Key ({args.db}) ===")
+    out(f"=== FB3 (#71) — Auditoria formal: Índices vs. Shard Key ({args.db}) ===")
     out(f"Servidor MongoDB: {ver} | Modo: só leitura (0 alterações)")
     out(f"Shard key proposta (D15) em trade_flows:  {dict(SHARD_KEY_TF)} (ranged)")
     out(f"Shard key proposta (D15) em mirror_flows: {dict(SHARD_KEY_MF)} (ranged, Fase 2)")
     out()
 
-    # 1. Inventário real de índices e regras do MongoDB 8.0
-    out("1. INVENTÁRIO DOS ÍNDICES REAIS DE trade_flows E REGRAS MONGODB 8.0")
+    # 1. Inventário real de índices e regras do MongoDB 8.0 ([A9], [A19])
+    out("1. INVENTÁRIO DOS ÍNDICES REAIS DE trade_flows E REGRAS MONGODB 8.0 ([A9], [A19])")
     out("-" * 78)
     stats = db.command("collStats", "trade_flows")
     idx_sizes = stats.get("indexSizes", {})
     indexes = list(tf.list_indexes())
-
-    suporta_sk = []
-    unique_conflict = []
-    for idx in indexes:
-        name = idx["name"]
-        key_list = [(k, v) for k, v in idx["key"].items()]
-        is_unique = bool(idx.get("unique", False))
-        is_sparse = bool(idx.get("sparse", False))
-        is_partial = "partialFilterExpression" in idx
-        has_hashed = any(v == "hashed" for _, v in key_list)
-        pref_ok = is_prefix(SHARD_KEY_TF, key_list)
-        size_mib = idx_sizes.get(name, 0) / (1024 * 1024)
-
-        if pref_ok and not is_sparse and not is_partial and not has_hashed:
-            suporta_sk.append(name)
-        if is_unique and name != "_id_" and not pref_ok:
-            unique_conflict.append(name)
-
-        rel = (
-            "SUPORTA SHARD KEY (prefixo exato) + unicidade global"
-            if pref_ok
-            else ("unicidade apenas LOCAL por shard (_id)" if name == "_id_" else "NÃO contém prefixo -> scatter-gather + IXSCAN local")
-        )
-        out(f"  {name:<16} | {size_mib:>6.1f} MiB | unique={str(is_unique):<5} sparse={str(is_sparse):<5} hashed={str(has_hashed):<5}")
-        out(f"                   | campos: {dict(key_list)}")
-        out(f"                   | relação: {rel}")
 
     # Verificar que os 3 campos da shard key são escalares (não array -> nunca multikey) no $jsonSchema
     col_opts = next(c["options"] for c in db.list_collections(filter={"name": "trade_flows"}))
@@ -132,6 +160,45 @@ def main() -> int:
         desc, esc = descrever_tipo(props[k])
         tipos_sk[k] = desc
         sk_nao_multikey = sk_nao_multikey and esc
+
+    suporta_sk = []
+    unique_conflict = []
+    for idx in indexes:
+        name = idx["name"]
+        key_list = [(k, v) for k, v in idx["key"].items()]
+        is_unique = bool(idx.get("unique", False))
+        # Lista oficial de tipos proibidos para shard key index em MongoDB 8.0 Limits [A19]:
+        # descendente (-1), parcial, geoespacial, multikey, texto e wildcard (sem sparse).
+        has_desc = any(v == -1 for _, v in key_list)
+        is_partial = "partialFilterExpression" in idx
+        has_geo = any(v in ("2d", "2dsphere", "geoHaystack") for _, v in key_list)
+        has_text = any(v == "text" for _, v in key_list)
+        has_wildcard = any("$**" in k for k, _ in key_list)
+        has_hashed = any(v == "hashed" for _, v in key_list)
+        pref_ok = is_prefix(SHARD_KEY_TF, key_list)
+        size_mib = idx_sizes.get(name, 0) / (1024 * 1024)
+
+        proibido_a19 = has_desc or is_partial or has_geo or has_text or has_wildcard
+        if pref_ok and not proibido_a19 and not has_hashed and sk_nao_multikey:
+            suporta_sk.append(name)
+        if is_unique and name != "_id_" and not pref_ok:
+            unique_conflict.append(name)
+
+        rel = (
+            "SUPORTA SHARD KEY (prefixo exato, cumpre [A19]) + unicidade global [A9]"
+            if pref_ok
+            else (
+                "unicidade apenas LOCAL por shard (_id)"
+                if name == "_id_"
+                else "NÃO contém prefixo -> Dedução: scatter-gather + IXSCAN local (por medir em FB3.5)"
+            )
+        )
+        out(
+            f"  {name:<16} | {size_mib:>6.1f} MiB | unique={str(is_unique):<5} "
+            f"desc={str(has_desc):<5} partial={str(is_partial):<5} geo/txt/wc={str(has_geo or has_text or has_wildcard):<5} hashed={str(has_hashed):<5}"
+        )
+        out(f"                   | campos: {dict(key_list)}")
+        out(f"                   | relação: {rel}")
 
     ok_suporte = suporta_sk == ["chave_unica"]
     ok_sem_conflito = len(unique_conflict) == 0
@@ -172,8 +239,8 @@ def main() -> int:
     out("  mantendo a unicidade global nos 4 campos através do índice composto `chave_unica`.")
     out()
 
-    # 3. Encaminhamento no mongos para consultas (C1–C9 e R1–R4)
-    out("3. ENCAMINHAMENTO NO mongos E ÍNDICE LOCAL POR CONSULTA (trade_flows)")
+    # 3. Encaminhamento previsto no mongos para consultas (C1–C9 e R1–R4) — DEDUÇÃO
+    out("3. ENCAMINHAMENTO PREVISTO NO mongos (Dedução: derivado das regras [A8]/[A9]; por medir em FB3.5)")
     out("-" * 78)
     consultas = [
         ("R1 / C3", {"partner_code", "flow", "reporter_code", "item_code"}, "chave_unica"),
@@ -187,12 +254,18 @@ def main() -> int:
     for nome, campos, idx_local in consultas:
         rota = routing_for_filter(campos, SHARD_KEY_TF)
         out(f"  {nome:<30} | {rota}")
-        out(f"  {'':<30} | plano local em cada shard: {idx_local}")
+        out(f"  {'':<30} | plano local previsto em cada shard: {idx_local}")
     out()
 
-    # 4. Auditoria estática das operações de escrita no código real
-    out("4. AUDITORIA DAS OPERAÇÕES DE ESCRITA PARA COMPATIBILIDADE COM SHARDING")
+    # 4. Auditoria estática (AST + texto) das operações de escrita no código real
+    out("4. AUDITORIA DAS OPERAÇÕES DE ESCRITA (23_carregar.py, b2_operacoes.py, 27_crud.py)")
     out("-" * 78)
+    carregar_path = ROOT / "analises" / "23_carregar.py"
+    escritas_23, chama_marcar_23 = auditar_escritas_23(carregar_path)
+    metodos_23 = [m for _, m, _ in escritas_23]
+    usa_op_f1_no_23 = any("op_f1(" in snip for _, m, snip in escritas_23 if m == "bulk_write")
+    ok_23 = metodos_23 == ["insert_many", "bulk_write"] and usa_op_f1_no_23 and chama_marcar_23
+
     b2_ops = (ROOT / "analises" / "b2_operacoes.py").read_text(encoding="utf-8")
     crud_py = (ROOT / "analises" / "27_crud.py").read_text(encoding="utf-8")
 
@@ -209,34 +282,44 @@ def main() -> int:
             'return tf.update_one(k, {"$set"',
         )
     )
-    # Apanhar também os update_one por _id da Parte A (base temporária de teste) por rigor
     part_a_id_updates = len(re.findall(r'tt\.update_one\(\{"_id":', crud_py))
 
-    if not (has_campos_chave and has_op_f1_chave and has_marcar_many and has_crud_k):
+    if not (ok_23 and has_campos_chave and has_op_f1_chave and has_marcar_many and has_crud_k):
         falhas += 1
 
-    out(f"  b2_operacoes.op_f1 (UpdateOne + upsert por chave completa):     {'OK (targeted 1 shard)' if has_op_f1_chave else 'FALHA'}")
-    out(f"  b2_operacoes.marcar_removidos (update_many — soft delete):      {'OK (broadcast controlado)' if has_marcar_many else 'FALHA'}")
-    out(f"  27_crud.py Parte B (delete_one/update_one por chave k):         {'OK (targeted 1 shard)' if has_crud_k else 'FALHA'}")
+    det_23 = ", ".join(f"L{ln} tf.{m}()" for ln, m, _ in escritas_23)
+    out(f"  23_carregar.py (AST em trade_flows):                            {'OK' if ok_23 else 'FALHA'} ({det_23} [op_f1] + marcar_removidos)")
+    out(f"  b2_operacoes.op_f1 (UpdateOne + upsert por chave completa):     {'OK' if has_op_f1_chave else 'FALHA'} -> Dedução: targeted 1 shard")
+    out(f"  b2_operacoes.marcar_removidos (update_many — soft delete):      {'OK' if has_marcar_many else 'FALHA'} -> Dedução: broadcast controlado")
+    out(f"  27_crud.py Parte B (delete_one/update_one por chave k):         {'OK' if has_crud_k else 'FALHA'} -> Dedução: targeted 1 shard")
     out(f"  27_crud.py Parte A (testes unitários em base temporária):       {part_a_id_updates} chamadas update_one por _id (fora de produção; registado por rigor)")
     out()
 
-    # 5. Especificação de índices ↔ shard key da coleção derivada mirror_flows (Fase 2, #22)
-    out("5. RELAÇÃO ÍNDICES <-> SHARD KEY NA COLEÇÃO DERIVADA mirror_flows (FASE 2, #22)")
+    # 5. Especificação de índices <-> shard key <-> $merge na coleção derivada mirror_flows (Fase 2, #22)
+    out("5. RELAÇÃO ÍNDICES <-> SHARD KEY <-> $merge EM mirror_flows (FASE 2, #22; [A18])")
     out("-" * 78)
     mf_prefix_ok = is_prefix(SHARD_KEY_MF, UNIQUE_IDX_MF)
-    if not mf_prefix_ok:
+    mf_merge_on_exact = [k for k, _ in UNIQUE_IDX_MF] == MERGE_ON_MF
+    mf_merge_has_sk = all(k in MERGE_ON_MF for k, _ in SHARD_KEY_MF)
+    if not (mf_prefix_ok and mf_merge_on_exact and mf_merge_has_sk):
         falhas += 1
+
     out(f"  Shard key proposta (D15):          {dict(SHARD_KEY_MF)} (card. 34.495; máx. 15.490 docs = 0,08%)")
     out(f"  Índice único proposto (D19):       chave_unica_mirror = {dict(UNIQUE_IDX_MF)} (unique=True)")
     out(f"  Shard key é prefixo do único?:     {'OK (unicidade global + 0 índice extra)' if mf_prefix_ok else 'FALHA'}")
+    out(f"  $merge on = {MERGE_ON_MF}:")
+    out(f"    - Coincide exatamente com chave_unica_mirror?: {'OK' if mf_merge_on_exact else 'FALHA'} [A18]")
+    out(f"    - Contém a shard key inteira?:                 {'OK' if mf_merge_has_sk else 'FALHA'} [A18]")
+    out("    - Ordem obrigatória: criar chave_unica_mirror ANTES do primeiro $merge (sem índice único o $merge")
+    out("      dá erro; sem `on`, procura também por `_id` — Dedução: sendo `_id` novo em cada corrida,")
+    out("      nunca encontraria o documento antigo).")
     out("  Comando sh.shardCollection (Fase 2, SEM unique: true):")
     out("    sh.shardCollection('faostat_trade.mirror_flows', {exporter_code: 1, importer_code: 1})")
     out(f"  Rota P3 (Rússia exportador, exporter_code=185): {routing_for_filter({'exporter_code'}, SHARD_KEY_MF)}")
     out(f"  Rota escrita $merge / Change Streams (por chave completa): {routing_for_filter({'exporter_code', 'importer_code', 'item_code', 'year'}, SHARD_KEY_MF)}")
     out("  Índices secundários opcionais (ex.: {year: 1, item_code: 1}): só criar na Fase 2 após medir seletividade.")
     out()
-    out(f"Resumo final da auditoria F3: falhas = {falhas}")
+    out(f"Resumo final da auditoria FB3: falhas = {falhas}")
 
     texto = "\n".join(linhas) + "\n"
     out_path = Path(args.out)
