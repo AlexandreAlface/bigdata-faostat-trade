@@ -162,6 +162,8 @@ cd relatorio/latex && latexmk 01-main-document.tex
 |---|---|
 | `DECISOES.md` | Registo de decisões, alternativas e porquê (exigido pelo enunciado) |
 | `PLANO_FASE1.md` | Mapa das tarefas da Fase 1 por critério de avaliação (IDs T*.*, Issues #n) e ordem sugerida; o estado vive nas Issues |
+| `PLANO_FASE2.md` | Mapa das tarefas da Fase 2 por critério de avaliação (IDs F2-*.*, Issues `#10`, `#14`, `#22`, `#38`, `#69–#71`, `#76–#94`) e ordem de trabalho na Issue `#95` |
+| `FEEDBACK_FASE1_CHECKLIST.md` | Checklist partilhada dos 3 pontos a melhorar indicados pela docente na Fase 1 (`FB1–FB3`) |
 | `CONTEXTO.md` | Para retomar numa sessão nova: factos medidos (com a fonte), o que foi posto de parte, armadilhas, ambiente |
 | `CLAUDE.md` | Instruções lidas automaticamente pelo Claude Code em cada sessão (papel de tutor, regras, registo) |
 | `COLABORACAO.md` | Como os dois membros trabalham: Issues, uma branch por tarefa, PRs revistos pelo outro, checklist |
