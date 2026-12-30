@@ -180,6 +180,5 @@ para não haver duas versões. Termos usados lá: P1/P2/P3 (perguntas), modelos 
   o contentor `t52_mongodb` (porta 27018, volume `t52_mongodb_data`) e os dumps em `dados/backups/t52/` (fora do Git); corre o
   `mongodump`/`mongorestore` num contentor descartável da imagem (`--entrypoint`: o da imagem passa para o uid 999, que não escreve na
   pasta montada); o compose com Podman precisa do serviço (`podman system service` + `DOCKER_HOST`, ou `podman.socket`). Docker e Podman disponíveis. Máquina: 31 GiB RAM, 20 CPUs, ~880 GB livres; portátil com i7-13650HX (14 núcleos, 20 threads; `resultados/34_maquinas.txt`, 2026-12-08). O portátil do mppc-dev tem um i7-9750H (indicado pelo grupo, não medido; 12 CPUs medidos).
-- Fase final (intenção do grupo, 2026-12-06, por confirmar): MongoDB Atlas (AWS); até lá, só local. Endereço e base
-  por `MONGO_URI`/`MONGO_DB` (D12).
-- Repositório: GitHub privado `AlexandreAlface/bigdata-faostat-trade`, colaborador `mppc-dev`.
+- Fase 2 (D20, 2026-12-30, proposta para revisão de `AlexandreAlface`; revê a intenção preliminar de 2026-12-06 de usar MongoDB Atlas): clusters (*replica set* e *sharded cluster*) em **Docker/Podman local** e visualizações em **Python**. Endereço e base continuam por `MONGO_URI`/`MONGO_DB` (D12).
+- Repositório: GitHub público (desde 2026-12-10) `AlexandreAlface/bigdata-faostat-trade`, colaborador `mppc-dev`.
